@@ -289,6 +289,7 @@ void main() {
         formatA: SourceFormat.xlsx,
         formatB: SourceFormat.xlsx,
         config: cfg,
+        persistRawOverride: true,
       );
 
       final restored = await db.loadSession('wb-session-01');
@@ -306,9 +307,9 @@ void main() {
       expect(restored.warnings, contains('Doanh thu Q1: Cảnh báo mẫu'));
     });
 
-    test('Privacy control: persistRawCellValues = false omits raw cell strings from SQLite', () async {
-      db.persistRawCellValues = false;
-      addTearDown(() => db.persistRawCellValues = true);
+    test('Privacy control: persistRawCellValues is true by default and can be toggled to false in app_preferences table', () async {
+      // Default must persist raw cell values so reopening recent comparisons displays full details
+      expect(db.persistRawCellValues, isTrue);
 
       final snap = InputSnapshot(
         id: 'snap',
@@ -343,6 +344,7 @@ void main() {
         matchedRecords: 1,
       );
 
+      db.persistRawCellValues = false;
       await db.saveSession(
         result: res,
         labelA: 'A.csv',
@@ -357,6 +359,114 @@ void main() {
       expect(loaded!.cells.single.a.rawLexeme, isNull);
       expect(loaded.cells.single.b.rawLexeme, isNull);
       expect(loaded.count(DecisionStatus.different), 1);
+
+      // Persist privacy settings to SQLite app_preferences and reload
+      await db.savePrivacyPreferences(
+        autoSave: false,
+        persistRaw: true,
+        maxRetained: 7,
+      );
+      db.autoSaveHistory = true;
+      db.persistRawCellValues = false;
+      db.maxRetainedSessions = 20;
+
+      await db.loadPrivacyPreferences();
+      expect(db.autoSaveHistory, isFalse);
+      expect(db.persistRawCellValues, isTrue);
+      expect(db.maxRetainedSessions, 7);
+
+      // Reset to defaults for subsequent tests
+      await db.savePrivacyPreferences(
+        autoSave: true,
+        persistRaw: true,
+        maxRetained: 20,
+      );
+    });
+
+    test('Saves, queries, and restores >100,000 cells (105,000 cells) without truncation and with bounded-memory pagination', () async {
+      final snap = InputSnapshot(
+        id: 'snap-105k',
+        binding: const ImportBinding('art-105k', 1, 1, 1),
+        fields: [const TableField('col', 'Col')],
+        records: const [],
+        fullValidation: true,
+        ocrReviewed: false,
+      );
+      final plan = FrozenPlan('plan-105k', 1, snap, snap, ComparisonConfiguration(
+        mappings: const [FieldMapping('col', 'col')],
+      ));
+
+      const totalCount = 105000;
+      final largeCells = List<CellDifference>.generate(
+        totalCount,
+        (i) => CellDifference(
+          id: 'cell-105k-$i',
+          rowA: 'r-$i',
+          rowB: 'r-$i',
+          mapping: const FieldMapping('col', 'col'),
+          a: SourceCell(CellKind.text, rawLexeme: 'A_$i'),
+          b: SourceCell(CellKind.text, rawLexeme: i % 10 == 0 ? 'B_$i' : 'A_$i'),
+          locationA: 'Sheet1!A${i + 1}',
+          locationB: 'Sheet1!A${i + 1}',
+          decision: ComparisonDecision(
+            status: i % 10 == 0 ? DecisionStatus.different : DecisionStatus.exact,
+            ruleId: i % 10 == 0 ? 'rule/diff' : 'rule/exact',
+          ),
+        ),
+        growable: false,
+      );
+
+      final result105k = ComparisonResult(
+        id: 'session-105k',
+        plan: plan,
+        cells: largeCells,
+        structural: const [],
+        unresolvedRecords: const [],
+        matchedRecords: totalCount,
+      );
+
+      await db.saveSession(
+        result: result105k,
+        labelA: 'BigA.csv',
+        labelB: 'BigB.csv',
+        formatA: SourceFormat.csv,
+        formatB: SourceFormat.csv,
+        config: plan.config,
+        persistRawOverride: true,
+      );
+
+      // Verify full count > 100,000 in SQLite (no 100k ceiling!)
+      final storedTotal = await db.countCells(sessionId: 'session-105k');
+      expect(storedTotal, 105000);
+
+      final storedDiffs = await db.countCells(
+        sessionId: 'session-105k',
+        statusFilter: DecisionStatus.different,
+      );
+      expect(storedDiffs, 10500);
+
+      // Verify disk-backed window query beyond the old 100,000 ceiling
+      final tailWindow = await db.queryCells(
+        sessionId: 'session-105k',
+        offset: 104995,
+        limit: 10,
+      );
+      expect(tailWindow.length, 5);
+      expect(tailWindow.last.id, 'cell-105k-104999');
+      expect(tailWindow.last.a.rawLexeme, 'A_104999');
+
+      // Verify bounded-memory loadSession (maxInMemoryCells = 500) plus full loadSession
+      final boundedRestore = await db.loadSession(
+        'session-105k',
+        maxInMemoryCells: 500,
+      );
+      expect(boundedRestore, isNotNull);
+      expect(boundedRestore!.cells.length, 500);
+
+      final fullRestore = await db.loadSession('session-105k');
+      expect(fullRestore, isNotNull);
+      expect(fullRestore!.cells.length, 105000);
+      expect(fullRestore.cells[104999].id, 'cell-105k-104999');
     });
   });
 }

@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:typed_data';
 
 import 'package:excelcompare_core/excelcompare_core.dart';
 import 'package:flutter/material.dart';
@@ -8,12 +7,14 @@ import 'package:flutter/services.dart';
 import '../../../application/workflow_controller.dart';
 import '../../../design_system/design_system.dart';
 import '../../../domain/workflow.dart';
-import '../../shared/text_difference_evidence.dart';
+import '../../../l10n/app_localizations.dart';
+import '../../results/presentation/result_diff_helpers.dart';
 import '../widgets/mobile_aligned_grid.dart';
 import '../widgets/workflow_common_widgets.dart';
-import '../../../l10n/app_localizations.dart';
 
 export '../../export/presentation/export_screen_view.dart';
+export '../../results/presentation/difference_detail_view.dart';
+export '../../results/presentation/result_diff_helpers.dart';
 
 enum _ChangeFilter {
   all,
@@ -74,6 +75,9 @@ class _ResultsScreenViewState extends State<ResultsScreenView> {
   static const int _pageSize = 5;
   final GlobalKey _cardsSectionKey = GlobalKey();
 
+  List<CellDifference> _diskBackedCellsWindow = const [];
+  int _diskBackedWindowOffset = 0;
+
   WorkflowController get flow => widget.flow;
 
   @override
@@ -86,6 +90,42 @@ class _ResultsScreenViewState extends State<ResultsScreenView> {
       DecisionStatus.exact => _ChangeFilter.same,
       null => _ChangeFilter.all,
     };
+  }
+
+  Future<void> _fetchDiskBackedPageIfNeeded(int page, int inMemoryCount) async {
+    final sessionId = flow.activeDiskBackedSessionId;
+    if (sessionId == null) return;
+    final startIdx = (page - 1) * _pageSize;
+    if (startIdx < inMemoryCount) {
+      if (_diskBackedCellsWindow.isNotEmpty && mounted) {
+        setState(() {
+          _diskBackedCellsWindow = const [];
+          _diskBackedWindowOffset = 0;
+        });
+      }
+      return;
+    }
+    final statusFilter = switch (_filter) {
+      _ChangeFilter.modified ||
+      _ChangeFilter.added ||
+      _ChangeFilter.removed => DecisionStatus.different,
+      _ChangeFilter.unresolved => DecisionStatus.unresolved,
+      _ChangeFilter.equivalent => DecisionStatus.equivalent,
+      _ChangeFilter.same => DecisionStatus.exact,
+      _ChangeFilter.all => null,
+    };
+    final cells = await flow.queryDiskBackedCellsPage(
+      sessionId: sessionId,
+      sheetPairId: flow.selectedSheetPairId,
+      statusFilter: statusFilter,
+      pageIndex: page - 1,
+      limit: _pageSize,
+    );
+    if (!mounted) return;
+    setState(() {
+      _diskBackedWindowOffset = startIdx;
+      _diskBackedCellsWindow = cells;
+    });
   }
 
   bool _autoFocusingScroll = false;
@@ -113,18 +153,17 @@ class _ResultsScreenViewState extends State<ResultsScreenView> {
     if (MediaQuery.maybeOf(context)?.disableAnimations == true) return false;
     final metrics = notification.metrics;
     if (metrics.axis != Axis.vertical) return false;
-    // When user scrolls down from the top header into the transition area,
-    // auto-focus onto the difference cards section so the page fits the screen.
     if (metrics.pixels >= 48 && metrics.pixels <= 190 && metrics.maxScrollExtent > 190) {
       _scrollToCards();
     }
     return false;
   }
 
-  void _goToPage(int page) {
+  void _goToPage(int page, {int inMemoryCount = 0}) {
     setState(() {
       _currentPage = page;
     });
+    unawaited(_fetchDiskBackedPageIfNeeded(page, inMemoryCount));
     _scrollToCards();
   }
 
@@ -132,6 +171,8 @@ class _ResultsScreenViewState extends State<ResultsScreenView> {
     setState(() {
       _filter = value;
       _currentPage = 1;
+      _diskBackedCellsWindow = const [];
+      _diskBackedWindowOffset = 0;
     });
     flow.filterResults(switch (value) {
       _ChangeFilter.modified => DecisionStatus.different,
@@ -148,8 +189,6 @@ class _ResultsScreenViewState extends State<ResultsScreenView> {
     final l10n = context.l10n;
     final result = flow.displayedResult!;
 
-    // Classify all cells into Added, Removed, Modified, etc., while preserving
-    // natural worksheet order in [allCellItems] so Sheet 1 (e.g. Planned) stays first.
     final allCellItems = <CellDifferenceItem>[];
     final modifiedCells = <CellDifference>[];
     final addedCells = <CellDifference>[];
@@ -166,8 +205,8 @@ class _ResultsScreenViewState extends State<ResultsScreenView> {
       } else if (cell.decision.status == DecisionStatus.exact) {
         exactCells.add(cell);
       } else {
-        final aEmpty = _isCellEmpty(cell.a);
-        final bEmpty = _isCellEmpty(cell.b);
+        final aEmpty = isSourceCellEmpty(cell.a);
+        final bEmpty = isSourceCellEmpty(cell.b);
         if (aEmpty && !bEmpty) {
           addedCells.add(cell);
           allCellItems.add(CellDifferenceItem(cell, DiffCategory.added));
@@ -191,11 +230,11 @@ class _ResultsScreenViewState extends State<ResultsScreenView> {
     final modifiedCount = modifiedCells.length;
     final addedCount = addedCells.length + addedStructural.length;
     final removedCount = removedCells.length + removedStructural.length;
-    final unresolvedCount = unresolvedCells.length +
-        result.unresolvedRecords.length;
+    final unresolvedCellCount = unresolvedCells.length;
+    final unresolvedRecordGroupCount = result.unresolvedRecords.length;
+    final unresolvedCount = unresolvedCellCount + unresolvedRecordGroupCount;
     final total = modifiedCount + addedCount + removedCount;
 
-    // Filter items based on selected category
     final List<DifferenceDisplayItem> items = switch (_filter) {
       _ChangeFilter.all => [
         ...allCellItems,
@@ -230,7 +269,25 @@ class _ResultsScreenViewState extends State<ResultsScreenView> {
     final totalItems = items.length;
     final totalPages = (totalItems / _pageSize).ceil().clamp(1, 999999);
     final safePage = _currentPage.clamp(1, totalPages);
-    final pagedItems = items.skip((safePage - 1) * _pageSize).take(_pageSize).toList();
+    final pagedItems = (_diskBackedCellsWindow.isNotEmpty &&
+            (safePage - 1) * _pageSize == _diskBackedWindowOffset)
+        ? [
+            for (final c in _diskBackedCellsWindow)
+              CellDifferenceItem(
+                c,
+                switch (c.decision.status) {
+                  DecisionStatus.unresolved => DiffCategory.unresolved,
+                  DecisionStatus.equivalent => DiffCategory.equivalent,
+                  DecisionStatus.exact => DiffCategory.same,
+                  DecisionStatus.different => isSourceCellEmpty(c.a)
+                      ? DiffCategory.added
+                      : (isSourceCellEmpty(c.b)
+                            ? DiffCategory.removed
+                            : DiffCategory.modified),
+                },
+              ),
+          ]
+        : items.skip((safePage - 1) * _pageSize).take(_pageSize).toList();
 
     final sheets = flow.result!.sheetResults;
     final displayedWarnings = flow.selectedSheetPairId == null
@@ -372,7 +429,10 @@ class _ResultsScreenViewState extends State<ResultsScreenView> {
                                   borderRadius: BorderRadius.circular(6),
                                 ),
                                 child: Text(
-                                  l10n.reviewUnresolvedCount(unresolvedCount),
+                                  unresolvedCellCount > 0 &&
+                                          unresolvedRecordGroupCount > 0
+                                      ? '${l10n.reviewUnresolvedCount(unresolvedCount)} (${l10n.isVietnamese ? "$unresolvedCellCount ô · $unresolvedRecordGroupCount nhóm bản ghi" : "$unresolvedCellCount cells · $unresolvedRecordGroupCount record groups"})'
+                                      : l10n.reviewUnresolvedCount(unresolvedCount),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
@@ -797,7 +857,6 @@ class _ResultsScreenViewState extends State<ResultsScreenView> {
       }
     }
 
-    // Prefer Place over Cells (drawingAnchor) images for this sheet
     scanSnapshot(flow.slot(SourceSide.a).snapshot, drawingOnly: true);
     scanSnapshot(flow.slot(SourceSide.b).snapshot, drawingOnly: true);
 
@@ -881,13 +940,13 @@ class _ResultsScreenViewState extends State<ResultsScreenView> {
                   ),
                 ),
                 if (isImageNotice)
-                  _badge(
+                  buildResultBadge(
                     l10n.placeOverCellsBadge,
                     const Color(0xFFB45309),
                     const Color(0xFFFEF3C7),
                   )
                 else
-                  _badge(
+                  buildResultBadge(
                     l10n.isVietnamese ? 'Thông báo' : 'Notice',
                     DytavaColors.primaryDark,
                     DytavaColors.primaryLight,
@@ -942,7 +1001,6 @@ class _ResultsScreenViewState extends State<ResultsScreenView> {
     final l10n = context.l10n;
     final safePage = _currentPage.clamp(1, totalPages);
 
-    // Compute visible page window (up to 5 page buttons)
     const maxButtons = 5;
     int startPage = (safePage - 2).clamp(1, totalPages);
     int endPage = (startPage + maxButtons - 1).clamp(1, totalPages);
@@ -966,7 +1024,9 @@ class _ResultsScreenViewState extends State<ResultsScreenView> {
                 IconButton(
                   key: const ValueKey('results-prev-page'),
                   icon: const Icon(Icons.chevron_left_rounded, size: 22),
-                  onPressed: safePage > 1 ? () => _goToPage(safePage - 1) : null,
+                  onPressed: safePage > 1
+                      ? () => _goToPage(safePage - 1, inMemoryCount: totalItems)
+                      : null,
                   tooltip: l10n.previousPage,
                   visualDensity: VisualDensity.compact,
                 ),
@@ -977,7 +1037,9 @@ class _ResultsScreenViewState extends State<ResultsScreenView> {
                     child: InkWell(
                       key: ValueKey('results-page-$p'),
                       borderRadius: BorderRadius.circular(10),
-                      onTap: p == safePage ? null : () => _goToPage(p),
+                      onTap: p == safePage
+                          ? null
+                          : () => _goToPage(p, inMemoryCount: totalItems),
                       child: Container(
                         constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
                         padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -1007,7 +1069,9 @@ class _ResultsScreenViewState extends State<ResultsScreenView> {
                 IconButton(
                   key: const ValueKey('results-next-page'),
                   icon: const Icon(Icons.chevron_right_rounded, size: 22),
-                  onPressed: safePage < totalPages ? () => _goToPage(safePage + 1) : null,
+                  onPressed: safePage < totalPages
+                      ? () => _goToPage(safePage + 1, inMemoryCount: totalItems)
+                      : null,
                   tooltip: l10n.nextPage,
                   visualDensity: VisualDensity.compact,
                 ),
@@ -1096,7 +1160,7 @@ class _ResultsScreenViewState extends State<ResultsScreenView> {
                     children: [
                       Expanded(
                         child: Text(
-                          _cellLocation(flow, cell, SourceSide.a),
+                          formatCellLocation(flow, cell, SourceSide.a),
                           style: const TextStyle(
                             fontFamily: DytavaTypography.primaryFont,
                             fontSize: 15,
@@ -1106,7 +1170,7 @@ class _ResultsScreenViewState extends State<ResultsScreenView> {
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
-                      _badge(label, color, bg),
+                      buildResultBadge(label, color, bg),
                     ],
                   ),
                   const SizedBox(height: 12),
@@ -1129,14 +1193,13 @@ class _ResultsScreenViewState extends State<ResultsScreenView> {
         cell.b.imageBytes != null &&
         cell.b.imageBytes!.isNotEmpty;
 
-    // Requirement 2a: ADDED -> ONLY show Updated box (original is omitted)
     if (category == DiffCategory.added) {
-      return _singleValueBox(
+      return buildSingleResultValueBox(
         label: l10n.isVietnamese ? 'Cập nhật' : 'Updated',
         labelColor: const Color(0xFF5B7065),
         bg: const Color(0xFFE8F2EC),
         child: isBImage
-            ? _renderedCellImage(cell.b, height: 68)
+            ? buildRenderedCellImage(cell.b, height: 68)
             : Text(
                 cell.b.rawLexeme ?? '',
                 maxLines: 3,
@@ -1151,12 +1214,11 @@ class _ResultsScreenViewState extends State<ResultsScreenView> {
       );
     }
 
-    // REMOVED -> show Original and Updated with red dash
     if (category == DiffCategory.removed) {
       return Row(
         children: [
           Expanded(
-            child: _value(
+            child: buildResultValueBox(
               l10n.isVietnamese ? 'Gốc' : 'Original',
               cell.a.rawLexeme ?? '—',
               const Color(0xFFF3F5F4),
@@ -1166,7 +1228,7 @@ class _ResultsScreenViewState extends State<ResultsScreenView> {
           ),
           const SizedBox(width: 12),
           Expanded(
-            child: _singleValueBox(
+            child: buildSingleResultValueBox(
               label: l10n.isVietnamese ? 'Cập nhật' : 'Updated',
               labelColor: const Color(0xFF64748B),
               bg: const Color(0xFFFCECEB),
@@ -1185,12 +1247,11 @@ class _ResultsScreenViewState extends State<ResultsScreenView> {
       );
     }
 
-    // MODIFIED / other
     if (isAImage || isBImage) {
       return Row(
         children: [
           Expanded(
-            child: _value(
+            child: buildResultValueBox(
               l10n.isVietnamese ? 'Gốc' : 'Original',
               cell.a.rawLexeme ?? '—',
               const Color(0xFFF3F5F4),
@@ -1200,7 +1261,7 @@ class _ResultsScreenViewState extends State<ResultsScreenView> {
           ),
           const SizedBox(width: 12),
           Expanded(
-            child: _value(
+            child: buildResultValueBox(
               l10n.isVietnamese ? 'Cập nhật' : 'Updated',
               cell.b.rawLexeme ?? '—',
               const Color(0xFFFDF3DC),
@@ -1215,12 +1276,32 @@ class _ResultsScreenViewState extends State<ResultsScreenView> {
     final rawA = cell.a.rawLexeme ?? '';
     final rawB = cell.b.rawLexeme ?? '';
 
-    // Requirement 2b: Numeric or similar atomic types -> render original and updated side-by-side
-    if (_isNumericOrAtomic(rawA, rawB)) {
+    if (rawA.isEmpty && rawB.isEmpty) {
+      return buildSingleResultValueBox(
+        label: l10n.isVietnamese ? 'Chi tiết' : 'Details',
+        labelColor: const Color(0xFF64748B),
+        bg: const Color(0xFFFDF3DC),
+        child: Text(
+          cell.decision.explanation?.isNotEmpty == true
+              ? cell.decision.explanation!
+              : (l10n.isVietnamese
+                    ? 'Giá trị đã thay đổi (chế độ chỉ lưu thống kê)'
+                    : 'Value changed (summary-only privacy mode)'),
+          style: const TextStyle(
+            fontFamily: DytavaTypography.primaryFont,
+            fontSize: 13.5,
+            fontWeight: FontWeight.w600,
+            color: Color(0xFF8D5411),
+          ),
+        ),
+      );
+    }
+
+    if (isNumericOrAtomicValue(rawA, rawB)) {
       return Row(
         children: [
           Expanded(
-            child: _value(
+            child: buildResultValueBox(
               l10n.isVietnamese ? 'Gốc' : 'Original',
               rawA.isEmpty ? '—' : rawA,
               const Color(0xFFF3F5F4),
@@ -1229,7 +1310,7 @@ class _ResultsScreenViewState extends State<ResultsScreenView> {
           ),
           const SizedBox(width: 12),
           Expanded(
-            child: _value(
+            child: buildResultValueBox(
               l10n.isVietnamese ? 'Cập nhật' : 'Updated',
               rawB.isEmpty ? '—' : rawB,
               const Color(0xFFFDF3DC),
@@ -1240,14 +1321,11 @@ class _ResultsScreenViewState extends State<ResultsScreenView> {
       );
     }
 
-    // Requirement 2b: Text editing -> single Updated box with inline diff:
-    // Italicized content, red strikethrough old content, green new content,
-    // prioritizing changed points, multiple change points separated by "|".
-    return _singleValueBox(
+    return buildSingleResultValueBox(
       label: l10n.isVietnamese ? 'Cập nhật' : 'Updated',
       labelColor: const Color(0xFF64748B),
       bg: const Color(0xFFFDF3DC),
-      child: _buildInlineTextDiff(rawA, rawB),
+      child: buildInlineTextDiff(rawA, rawB),
     );
   }
 
@@ -1312,12 +1390,12 @@ class _ResultsScreenViewState extends State<ResultsScreenView> {
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                  _badge(label, color, bg),
+                  buildResultBadge(label, color, bg),
                 ],
               ),
               const SizedBox(height: 12),
               if (isAdded)
-                _singleValueBox(
+                buildSingleResultValueBox(
                   label: l10n.isVietnamese ? 'Cập nhật' : 'Updated',
                   labelColor: const Color(0xFF5B7065),
                   bg: const Color(0xFFE8F2EC),
@@ -1335,7 +1413,7 @@ class _ResultsScreenViewState extends State<ResultsScreenView> {
                 Row(
                   children: [
                     Expanded(
-                      child: _value(
+                      child: buildResultValueBox(
                         l10n.isVietnamese ? 'Gốc' : 'Original',
                         '${change.kind.replaceAll('_', ' ').toLowerCase()} · File ${change.side.name.toUpperCase()}',
                         const Color(0xFFF3F5F4),
@@ -1344,7 +1422,7 @@ class _ResultsScreenViewState extends State<ResultsScreenView> {
                     ),
                     const SizedBox(width: 12),
                     Expanded(
-                      child: _singleValueBox(
+                      child: buildSingleResultValueBox(
                         label: l10n.isVietnamese ? 'Cập nhật' : 'Updated',
                         labelColor: const Color(0xFF64748B),
                         bg: const Color(0xFFFCECEB),
@@ -1368,1482 +1446,3 @@ class _ResultsScreenViewState extends State<ResultsScreenView> {
     );
   }
 }
-
-Widget _singleValueBox({
-  required String label,
-  required Color labelColor,
-  required Color bg,
-  required Widget child,
-}) => Container(
-  width: double.infinity,
-  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-  decoration: BoxDecoration(
-    color: bg,
-    borderRadius: BorderRadius.circular(12),
-  ),
-  child: Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(
-        label,
-        style: TextStyle(
-          fontFamily: DytavaTypography.primaryFont,
-          fontSize: 11.5,
-          color: labelColor,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
-      const SizedBox(height: 4),
-      child,
-    ],
-  ),
-);
-
-bool _isCellEmpty(SourceCell cell) {
-  if (cell.kind == CellKind.missing) return true;
-  if (cell.kind == CellKind.image) {
-    return cell.imageBytes == null || cell.imageBytes!.isEmpty;
-  }
-  return cell.rawLexeme == null || cell.rawLexeme!.trim().isEmpty;
-}
-
-bool _isNumericOrAtomic(String a, String b) {
-  final sA = a.trim();
-  final sB = b.trim();
-  if (sA.isEmpty || sB.isEmpty) return false;
-
-  // Numeric, currency, percentage, accounting format
-  final numPattern = RegExp(
-    r'^([\$€£¥₫]|USD|VND|EUR)?\s*[-+(]?[0-9]+([.,][0-9]+)*[)]?\s*([%đ₫]|USD|VND|EUR)?$',
-    caseSensitive: false,
-  );
-  if (numPattern.hasMatch(sA) && numPattern.hasMatch(sB)) return true;
-
-  // Booleans
-  final boolA = sA.toLowerCase();
-  final boolB = sB.toLowerCase();
-  if ((boolA == 'true' || boolA == 'false') &&
-      (boolB == 'true' || boolB == 'false')) {
-    return true;
-  }
-
-  // Dates or times (e.g. 2026-11-24, 24/11/2026, 10:45)
-  final dateTimePattern = RegExp(
-    r'^(\d{1,4}[-/.]\d{1,2}[-/.]\d{1,4}|\d{1,2}:\d{2}(:\d{2})?)$',
-  );
-  if (dateTimePattern.hasMatch(sA) && dateTimePattern.hasMatch(sB)) {
-    return true;
-  }
-
-  // Formulas
-  if (sA.startsWith('=') && sB.startsWith('=')) return true;
-
-  // Short atomic tokens (<= 4 chars without spaces)
-  if (!sA.contains(' ') &&
-      !sB.contains(' ') &&
-      sA.length <= 4 &&
-      sB.length <= 4) {
-    return true;
-  }
-
-  return false;
-}
-
-class _DiffOp {
-  final int type; // 0: equal, -1: delete, 1: insert
-  final String text;
-  const _DiffOp(this.type, this.text);
-}
-
-class _DiffHunk {
-  final String prefix;
-  final List<_DiffOp> ops;
-  final String suffix;
-  const _DiffHunk({
-    required this.prefix,
-    required this.ops,
-    required this.suffix,
-  });
-}
-
-List<_DiffOp> _diffChars(String a, String b) {
-  if (a.isEmpty && b.isEmpty) return const [];
-  if (a.isEmpty) return [_DiffOp(1, b)];
-  if (b.isEmpty) return [_DiffOp(-1, a)];
-
-  final runesA = a.runes.toList(growable: false);
-  final runesB = b.runes.toList(growable: false);
-
-  var prefix = 0;
-  while (prefix < runesA.length &&
-      prefix < runesB.length &&
-      runesA[prefix] == runesB[prefix]) {
-    prefix++;
-  }
-
-  var suffix = 0;
-  while (suffix < runesA.length - prefix &&
-      suffix < runesB.length - prefix &&
-      runesA[runesA.length - 1 - suffix] == runesB[runesB.length - 1 - suffix]) {
-    suffix++;
-  }
-
-  final midA = runesA.sublist(prefix, runesA.length - suffix);
-  final midB = runesB.sublist(prefix, runesB.length - suffix);
-
-  final ops = <_DiffOp>[];
-  if (prefix > 0) {
-    ops.add(_DiffOp(0, String.fromCharCodes(runesA.sublist(0, prefix))));
-  }
-
-  if (midA.length * midB.length > 250000) {
-    if (midA.isNotEmpty) ops.add(_DiffOp(-1, String.fromCharCodes(midA)));
-    if (midB.isNotEmpty) ops.add(_DiffOp(1, String.fromCharCodes(midB)));
-  } else {
-    final m = midA.length;
-    final n = midB.length;
-    final dp = List.generate(m + 1, (_) => Int32List(n + 1));
-    for (var i = 1; i <= m; i++) {
-      for (var j = 1; j <= n; j++) {
-        dp[i][j] = midA[i - 1] == midB[j - 1]
-            ? dp[i - 1][j - 1] + 1
-            : (dp[i - 1][j] > dp[i][j - 1] ? dp[i - 1][j] : dp[i][j - 1]);
-      }
-    }
-
-    var i = m;
-    var j = n;
-    final midOps = <_DiffOp>[];
-    while (i > 0 || j > 0) {
-      if (i > 0 && j > 0 && midA[i - 1] == midB[j - 1]) {
-        midOps.add(_DiffOp(0, String.fromCharCode(midA[--i])));
-        j--;
-      } else if (j > 0 && (i == 0 || dp[i][j - 1] >= dp[i - 1][j])) {
-        midOps.add(_DiffOp(1, String.fromCharCode(midB[--j])));
-      } else {
-        midOps.add(_DiffOp(-1, String.fromCharCode(midA[--i])));
-      }
-    }
-
-    _DiffOp? current;
-    for (final op in midOps.reversed) {
-      if (current == null) {
-        current = op;
-      } else if (current.type == op.type) {
-        current = _DiffOp(current.type, current.text + op.text);
-      } else {
-        ops.add(current);
-        current = op;
-      }
-    }
-    if (current != null) ops.add(current);
-  }
-
-  if (suffix > 0) {
-    ops.add(_DiffOp(0, String.fromCharCodes(runesA.sublist(runesA.length - suffix))));
-  }
-
-  final merged = <_DiffOp>[];
-  for (final op in ops) {
-    if (merged.isNotEmpty && merged.last.type == op.type) {
-      final last = merged.removeLast();
-      merged.add(_DiffOp(last.type, last.text + op.text));
-    } else {
-      merged.add(op);
-    }
-  }
-  return merged;
-}
-
-String _extractWordPrefix(String text, {int maxChars = 14}) {
-  if (text.isEmpty) return '';
-  // Include trailing characters of the current word plus up to maxChars of immediate context
-  final slice = text.length > maxChars ? text.substring(text.length - maxChars) : text;
-  if (text.length <= maxChars) return slice;
-  final spaceIdx = slice.indexOf(' ');
-  if (spaceIdx != -1 && spaceIdx < slice.length - 1) {
-    return slice.substring(spaceIdx + 1);
-  }
-  return slice;
-}
-
-String _extractWordSuffix(String text, {int maxChars = 14}) {
-  if (text.isEmpty) return '';
-  final slice = text.length > maxChars ? text.substring(0, maxChars) : text;
-  if (text.length <= maxChars) return slice;
-  final spaceIdx = slice.lastIndexOf(' ');
-  if (spaceIdx > 0) {
-    return slice.substring(0, spaceIdx);
-  }
-  return slice;
-}
-
-List<InlineSpan> _computeTextDiffSpans(String a, String b) {
-  const deletedStyle = TextStyle(
-    color: Color(0xFFDC2626),
-    decoration: TextDecoration.lineThrough,
-    decorationColor: Color(0xFFDC2626),
-    decorationThickness: 2.0,
-    fontStyle: FontStyle.italic,
-    fontWeight: FontWeight.w700,
-  );
-  const insertedStyle = TextStyle(
-    color: Color(0xFF15803D),
-    fontStyle: FontStyle.italic,
-    fontWeight: FontWeight.w700,
-  );
-  const italicStyle = TextStyle(
-    color: Color(0xFF8D5411),
-    fontStyle: FontStyle.italic,
-    fontWeight: FontWeight.w700,
-  );
-  const separatorStyle = TextStyle(
-    color: Color(0xFF8D5411),
-    fontWeight: FontWeight.w800,
-    fontStyle: FontStyle.normal,
-  );
-
-  if (a == b) {
-    return [TextSpan(text: b, style: italicStyle)];
-  }
-
-  final ops = _diffChars(a, b);
-  final changeIndices = <int>[];
-  for (var i = 0; i < ops.length; i++) {
-    if (ops[i].type != 0) changeIndices.add(i);
-  }
-
-  if (changeIndices.isEmpty) {
-    return [TextSpan(text: b, style: italicStyle)];
-  }
-
-  // Group change operations into distinct change points (hunks).
-  // Changes separated by whitespace or > 3 unchanged characters become separate hunks
-  // so multiple change points are clearly separated by " | ".
-  final hunks = <_DiffHunk>[];
-  var k = 0;
-  while (k < changeIndices.length) {
-    final startIdx = changeIndices[k];
-    var endIdx = startIdx;
-    while (k + 1 < changeIndices.length) {
-      final nextIdx = changeIndices[k + 1];
-      var gapText = '';
-      for (var g = endIdx + 1; g < nextIdx; g++) {
-        gapText += ops[g].text;
-      }
-      final hasWhitespace = gapText.contains(RegExp(r'\s'));
-      if (!hasWhitespace && gapText.length <= 3) {
-        endIdx = nextIdx;
-        k++;
-      } else {
-        break;
-      }
-    }
-
-    var prefix = '';
-    if (startIdx > 0 && ops[startIdx - 1].type == 0) {
-      prefix = _extractWordPrefix(ops[startIdx - 1].text);
-    }
-
-    var suffix = '';
-    if (endIdx + 1 < ops.length && ops[endIdx + 1].type == 0) {
-      suffix = _extractWordSuffix(ops[endIdx + 1].text);
-    }
-
-    hunks.add(
-      _DiffHunk(
-        prefix: prefix,
-        ops: ops.sublist(startIdx, endIdx + 1),
-        suffix: suffix,
-      ),
-    );
-    k++;
-  }
-
-  // Single change point in a short string -> render full string with inline diff
-  if (hunks.length == 1 && a.length <= 48 && b.length <= 48) {
-    final spans = <InlineSpan>[];
-    for (final op in ops) {
-      if (op.type == 0) {
-        spans.add(TextSpan(text: op.text, style: italicStyle));
-      } else if (op.type == -1) {
-        spans.add(TextSpan(text: op.text, style: deletedStyle));
-      } else if (op.type == 1) {
-        spans.add(TextSpan(text: op.text, style: insertedStyle));
-      }
-    }
-    return spans;
-  }
-
-  // Prioritize changed segments; separate multiple change points with " | "
-  final resultSpans = <InlineSpan>[];
-  for (var hIdx = 0; hIdx < hunks.length; hIdx++) {
-    if (hIdx > 0) {
-      resultSpans.add(const TextSpan(text: ' | ', style: separatorStyle));
-    }
-    final h = hunks[hIdx];
-    if (h.prefix.isNotEmpty) {
-      resultSpans.add(TextSpan(text: h.prefix, style: italicStyle));
-    }
-    for (final op in h.ops) {
-      if (op.type == -1) {
-        resultSpans.add(TextSpan(text: op.text, style: deletedStyle));
-      } else if (op.type == 1) {
-        resultSpans.add(TextSpan(text: op.text, style: insertedStyle));
-      } else {
-        resultSpans.add(TextSpan(text: op.text, style: italicStyle));
-      }
-    }
-    if (h.suffix.isNotEmpty) {
-      resultSpans.add(TextSpan(text: h.suffix, style: italicStyle));
-    }
-  }
-
-  return resultSpans;
-}
-
-Widget _buildInlineTextDiff(String a, String b) {
-  final spans = _computeTextDiffSpans(a, b);
-  return RichText(
-    text: TextSpan(
-      style: const TextStyle(
-        fontFamily: DytavaTypography.primaryFont,
-        fontSize: 15,
-        color: Color(0xFF8D5411),
-        fontStyle: FontStyle.italic,
-        fontWeight: FontWeight.w700,
-        height: 1.35,
-      ),
-      children: spans,
-    ),
-  );
-}
-
-final _refPattern = RegExp(r'^(.*)!R(\d+)/');
-final _recordRowPattern = RegExp(r'/record-(\d+)/');
-
-String _cellLocation(
-  WorkflowController flow,
-  CellDifference cell,
-  SourceSide side,
-) {
-  final effectiveSide = (side == SourceSide.a &&
-          (cell.locationA == null || cell.locationA!.isEmpty) &&
-          cell.locationB != null &&
-          cell.locationB!.isNotEmpty)
-      ? SourceSide.b
-      : side;
-  final location =
-      effectiveSide == SourceSide.a ? cell.locationA : cell.locationB;
-  final plan = flow.displayedResult?.planForCell(cell) ??
-      flow.result?.planForCell(cell) ??
-      flow.result!.plan;
-  final source = effectiveSide == SourceSide.a ? plan.a : plan.b;
-  final field = effectiveSide == SourceSide.a
-      ? cell.mapping.fieldA
-      : cell.mapping.fieldB;
-  var column = source.fields.indexWhere((f) => f.id == field) + 1;
-  var letters = '';
-  while (column > 0) {
-    column--;
-    letters = String.fromCharCode(65 + column % 26) + letters;
-    column ~/= 26;
-  }
-  final reference = location == null ? null : _refPattern.firstMatch(location);
-  if (reference != null) {
-    return '${reference.group(1)} · $letters${reference.group(2)}';
-  }
-  if (location != null && !location.startsWith('fixture/')) {
-    return location.replaceFirst('!', ' · ');
-  }
-  final row = location == null
-      ? null
-      : _recordRowPattern.firstMatch(location)?.group(1);
-  return row == null
-      ? field
-      : '${source.sheetName ?? 'Sheet1'} · $letters${int.parse(row) + 1}';
-}
-
-Widget _badge(String label, Color color, Color bg) => Container(
-  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3.5),
-  decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(10)),
-  child: Text(
-    label,
-    style: TextStyle(
-      fontFamily: DytavaTypography.primaryFont,
-      fontSize: 11,
-      fontWeight: FontWeight.w700,
-      color: color,
-    ),
-  ),
-);
-
-Widget _imagePlacementBadge(SourceCell cell) {
-  final isManual = cell.imagePlacement == 'drawingAnchor';
-  final label = isManual
-      ? 'Ảnh đặt thủ công (Place over Cells)'
-      : 'Ảnh trong ô (Place in Cell)';
-  final badgeColor =
-      isManual ? const Color(0xFFB45309) : const Color(0xFF0369A1);
-  final badgeBg =
-      isManual ? const Color(0xFFFEF3C7) : const Color(0xFFE0F2FE);
-  return Container(
-    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-    decoration: BoxDecoration(
-      color: badgeBg,
-      borderRadius: BorderRadius.circular(6),
-    ),
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(
-          isManual ? Icons.layers_outlined : Icons.grid_view_rounded,
-          size: 11,
-          color: badgeColor,
-        ),
-        const SizedBox(width: 4),
-        Flexible(
-          child: Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 10,
-              fontWeight: FontWeight.w700,
-              color: badgeColor,
-            ),
-          ),
-        ),
-      ],
-    ),
-  );
-}
-
-Widget _renderedCellImage(
-  SourceCell cell, {
-  double height = 76,
-}) {
-  final bytes = cell.imageBytes;
-  if (bytes == null || bytes.isEmpty) return const SizedBox.shrink();
-  final shortSha = (cell.imageDigest != null && cell.imageDigest!.length >= 8)
-      ? cell.imageDigest!.substring(0, 8)
-      : (cell.imageDigest ?? '');
-  return Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      _imagePlacementBadge(cell),
-      const SizedBox(height: 6),
-      Container(
-        height: height,
-        width: double.infinity,
-        padding: const EdgeInsets.all(6),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: DytavaColors.border),
-        ),
-        child: Image.memory(
-          Uint8List.fromList(bytes),
-          fit: BoxFit.contain,
-          filterQuality: FilterQuality.none,
-          errorBuilder: (_, _, _) => Center(
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(
-                  Icons.broken_image_outlined,
-                  size: 16,
-                  color: DytavaColors.textSecondary,
-                ),
-                const SizedBox(width: 4),
-                Flexible(
-                  child: Text(
-                    'Ảnh (${cell.mediaType ?? "bin"} · ${bytes.length} B)',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: DytavaTypography.bodySmall.copyWith(fontSize: 10),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-      if (shortSha.isNotEmpty) ...[
-        const SizedBox(height: 4),
-        Text(
-          '${(cell.mediaType ?? 'IMG').toUpperCase()} · ${bytes.length} B · SHA $shortSha',
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: DytavaTypography.dataSmall.copyWith(
-            fontSize: 10,
-            color: DytavaColors.textSecondary,
-          ),
-        ),
-      ],
-    ],
-  );
-}
-
-Widget _value(
-  String label,
-  String value,
-  Color bg,
-  Color color, {
-  SourceCell? sourceCell,
-}) => Container(
-  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-  decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(10)),
-  child: Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(
-        label,
-        style: const TextStyle(
-          fontFamily: DytavaTypography.primaryFont,
-          fontSize: 10.5,
-          color: Color(0xFF64748B),
-          fontWeight: FontWeight.w500,
-        ),
-      ),
-      const SizedBox(height: 3),
-      if (sourceCell != null &&
-          sourceCell.kind == CellKind.image &&
-          sourceCell.imageBytes != null &&
-          sourceCell.imageBytes!.isNotEmpty)
-        _renderedCellImage(sourceCell, height: 68)
-      else
-        Text(
-          value,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            fontFamily: DytavaTypography.primaryFont,
-            fontWeight: FontWeight.w700,
-            fontSize: 14.5,
-            color: color,
-          ),
-        ),
-    ],
-  ),
-);
-
-String _changeTitle(CellDifference cell) {
-  final rule = cell.decision.ruleId.toLowerCase();
-  String typeName = 'Value';
-  if (cell.a.kind == CellKind.image ||
-      cell.b.kind == CellKind.image ||
-      rule.contains('image')) {
-    typeName = 'Image value';
-  } else if (rule.contains('bool') ||
-      _isBooleanString(cell.a.rawLexeme) ||
-      _isBooleanString(cell.b.rawLexeme)) {
-    typeName = 'Boolean value';
-  } else if (rule.contains('dec') || rule.contains('num')) {
-    typeName = 'Numeric value';
-  } else if (rule.contains('date')) {
-    typeName = 'Date value';
-  } else if (rule.contains('text')) {
-    typeName = 'Text value';
-  }
-
-  return switch (cell.decision.status) {
-    DecisionStatus.different => '$typeName changed',
-    DecisionStatus.equivalent => '$typeName equivalent',
-    DecisionStatus.unresolved => '$typeName unresolved',
-    DecisionStatus.exact => '$typeName identical',
-  };
-}
-
-bool _isBooleanString(String? s) {
-  if (s == null) return false;
-  final l = s.trim().toLowerCase();
-  return l == 'true' || l == 'false' || l == 'yes' || l == 'no';
-}
-
-String _normalizedLabel(CanonicalValue? canonical, String? raw) {
-  if (canonical != null) return canonical.label;
-  if (raw != null) {
-    final lower = raw.trim().toLowerCase();
-    if (lower == 'no') return 'false';
-    if (lower == 'yes') return 'true';
-    return raw;
-  }
-  return '—';
-}
-
-String _ruleTypeLabel(CellDifference cell) {
-  final rule = cell.decision.ruleId.toLowerCase();
-  if (cell.a.kind == CellKind.image ||
-      cell.b.kind == CellKind.image ||
-      rule.contains('image')) {
-    return 'Embedded Image (SHA-256 & Binary)';
-  }
-  if (rule.contains('bool') ||
-      _isBooleanString(cell.a.rawLexeme) ||
-      _isBooleanString(cell.b.rawLexeme)) {
-    return 'Boolean';
-  }
-  if (rule.contains('dec') || rule.contains('num')) {
-    return 'Decimal';
-  }
-  if (rule.contains('date')) {
-    return 'Date';
-  }
-  if (rule.contains('text')) {
-    return 'Text';
-  }
-  return 'Semantic';
-}
-
-class DifferenceDetailScreenView extends StatelessWidget {
-  final WorkflowController flow;
-  final ValueChanged<String> onSelectCellId;
-  final VoidCallback onBackToResults;
-  const DifferenceDetailScreenView({
-    super.key,
-    required this.flow,
-    required this.onSelectCellId,
-    required this.onBackToResults,
-  });
-
-  String _pad2(int n) => n < 10 ? '0$n' : '$n';
-
-  ({String label, bool isNegative})? _calculateNumericDelta(
-    String? a,
-    String? b,
-  ) {
-    if (a == null || b == null) return null;
-    final numA = num.tryParse(a.replaceAll(',', '').trim());
-    final numB = num.tryParse(b.replaceAll(',', '').trim());
-    if (numA == null || numB == null) return null;
-    final delta = numB - numA;
-    final isNeg = delta < 0;
-    final deltaStr = delta == 0
-        ? '0'
-        : (isNeg ? '−' : '+') +
-            (delta.abs() % 1 == 0
-                ? delta.abs().toInt().toString()
-                : delta.abs().toStringAsFixed(2));
-
-    if (numA != 0) {
-      final pct = ((delta / numA.abs()) * 100);
-      final pctVal = pct.abs() % 1 == 0
-          ? pct.abs().toInt().toString()
-          : pct.abs().toStringAsFixed(1);
-      final pctStr = '${pct >= 0 ? '+' : '−'}$pctVal%';
-      return (label: '$deltaStr ($pctStr)', isNegative: isNeg);
-    }
-    return (label: deltaStr, isNegative: isNeg);
-  }
-
-  void _openQuickNav(
-    BuildContext context,
-    List<CellDifference> list,
-    int currentIndex,
-  ) {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (ctx) => _QuickNavBottomSheet(
-        list: list,
-        currentIndex: currentIndex,
-        flow: flow,
-        onSelectCellId: (id) {
-          Navigator.pop(ctx);
-          onSelectCellId(id);
-        },
-      ),
-    );
-  }
-
-  void _openComparisonDetailsSheet(BuildContext context, CellDifference cell) {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (ctx) => DraggableScrollableSheet(
-        initialChildSize: 0.58,
-        minChildSize: 0.35,
-        maxChildSize: 0.88,
-        expand: false,
-        builder: (ctx, scrollController) => SingleChildScrollView(
-          controller: scrollController,
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  const Icon(
-                    Icons.tune_rounded,
-                    color: DytavaColors.primary,
-                    size: 20,
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    context.l10n.comparisonDetails,
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                      color: Color(0xFF1E293B),
-                    ),
-                  ),
-                  const Spacer(),
-                  IconButton(
-                    icon: const Icon(Icons.close_rounded, size: 20),
-                    onPressed: () => Navigator.pop(ctx),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 14),
-              _techRow(context.l10n.ruleReference, cell.decision.ruleId),
-              _techRow(context.l10n.comparisonType, _ruleTypeLabel(cell)),
-              _techRow(context.l10n.matchingMode, switch (flow.config.mode) {
-                MatchingMode.positional => context.l10n.byPosition,
-                MatchingMode.key => context.l10n.byKeyColumn,
-                MatchingMode.orderedSequence => context.l10n.sequenceAlignment,
-              }),
-              if (cell.a.kind == CellKind.image)
-                _techRow(
-                  context.l10n.originalImagePlacement,
-                  cell.a.imagePlacement == 'drawingAnchor'
-                      ? context.l10n.placeOverCellsBadge
-                      : context.l10n.placeInCellBadge,
-                ),
-              if (cell.b.kind == CellKind.image)
-                _techRow(
-                  context.l10n.updatedImagePlacement,
-                  cell.b.imagePlacement == 'drawingAnchor'
-                      ? context.l10n.placeOverCellsBadge
-                      : context.l10n.placeInCellBadge,
-                ),
-              _techRow(
-                context.l10n.originalSource,
-                '${flow.slot(SourceSide.a).artifact?.label ?? (context.l10n.isVietnamese ? "Tệp A" : "File A")} · ${_cellLocation(flow, cell, SourceSide.a)}',
-              ),
-              _techRow(
-                context.l10n.updatedSource,
-                '${flow.slot(SourceSide.b).artifact?.label ?? (context.l10n.isVietnamese ? "Tệp B" : "File B")} · ${_cellLocation(flow, cell, SourceSide.b)}',
-              ),
-              _techRow(
-                context.l10n.originalNormalized,
-                cell.decision.left?.label ?? '—',
-              ),
-              _techRow(
-                context.l10n.updatedNormalized,
-                cell.decision.right?.label ?? '—',
-              ),
-              if (cell.a.rawLexeme != null &&
-                  cell.b.rawLexeme != null &&
-                  cell.a.rawLexeme != cell.b.rawLexeme &&
-                  cell.a.kind != CellKind.image &&
-                  cell.b.kind != CellKind.image)
-                Padding(
-                  padding: const EdgeInsets.only(top: 14),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        context.l10n.characterDifference,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: Color(0xFF64748B),
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      TextDifferenceEvidence(
-                        a: cell.a.rawLexeme!,
-                        b: cell.b.rawLexeme!,
-                      ),
-                    ],
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _sideValueBox({
-    required String label,
-    required SourceCell cell,
-    required CanonicalValue? canonical,
-    required Color accentColor,
-    required Color bgColor,
-    required Color borderColor,
-  }) {
-    final norm = _normalizedLabel(canonical, cell.rawLexeme);
-    final showNorm =
-        norm != '—' && norm.trim() != (cell.rawLexeme ?? '').trim();
-
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: bgColor,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: borderColor),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 10.5,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.5,
-              color: accentColor,
-            ),
-          ),
-          const SizedBox(height: 8),
-          if (cell.kind == CellKind.image &&
-              cell.imageBytes != null &&
-              cell.imageBytes!.isNotEmpty) ...[
-            _renderedCellImage(cell, height: 110),
-            const SizedBox(height: 6),
-          ],
-          SelectableText(
-            cell.rawLexeme ?? '—',
-            style: TextStyle(
-              fontSize: cell.kind == CellKind.image ? 12 : 24,
-              fontWeight: FontWeight.w800,
-              color: const Color(0xFF1E293B),
-              height: 1.15,
-            ),
-          ),
-          if (showNorm) ...[
-            const SizedBox(height: 8),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(4),
-                border: Border.all(color: borderColor),
-              ),
-              child: Text(
-                'Norm: $norm',
-                style: const TextStyle(
-                  fontSize: 11,
-                  fontFamily: 'IBM Plex Mono',
-                  fontWeight: FontWeight.w500,
-                  color: Color(0xFF475569),
-                ),
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final cell = flow.result!.cells.firstWhere((c) => c.id == flow.detailId);
-    final list = flow.selectedCells;
-    final index = list.indexWhere((c) => c.id == cell.id);
-    final reviewedPercent = list.isEmpty
-        ? 100
-        : (((index < 0 ? 0 : index + 1) / list.length) * 100).round();
-
-    final fileA = flow.slot(SourceSide.a).artifact?.label ?? 'File A';
-    final fileB = flow.slot(SourceSide.b).artifact?.label ?? 'File B';
-    final locA = _cellLocation(flow, cell, SourceSide.a);
-    final locB = _cellLocation(flow, cell, SourceSide.b);
-    final numDelta = _calculateNumericDelta(
-      cell.a.rawLexeme,
-      cell.b.rawLexeme,
-    );
-
-    return WorkflowScreenLayout(
-      contentPadding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
-      content: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onHorizontalDragEnd: (details) {
-          if (details.primaryVelocity == null) return;
-          if (details.primaryVelocity! < -200) {
-            // Swipe left -> Next difference
-            if (index >= 0 && index < list.length - 1) {
-              HapticFeedback.lightImpact();
-              onSelectCellId(list[index + 1].id);
-            }
-          } else if (details.primaryVelocity! > 200) {
-            // Swipe right -> Previous difference
-            if (index > 0) {
-              HapticFeedback.lightImpact();
-              onSelectCellId(list[index - 1].id);
-            }
-          }
-        },
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // Top Row: DIFFERENCE 04 / 40 · 10% reviewed
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Flexible(
-                  child: InkWell(
-                    onTap: () => _openQuickNav(context, list, index),
-                    borderRadius: BorderRadius.circular(6),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        vertical: 2,
-                        horizontal: 2,
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Flexible(
-                            child: Text(
-                              'DIFFERENCE ${_pad2(index < 0 ? 1 : index + 1)} / ${_pad2(list.isEmpty ? 1 : list.length)}',
-                              style: const TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: 0.8,
-                                color: Color(0xFF64748B),
-                              ),
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                          const SizedBox(width: 4),
-                          const Icon(
-                            Icons.unfold_more_rounded,
-                            size: 14,
-                            color: Color(0xFF64748B),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  '$reviewedPercent% reviewed',
-                  style: const TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: DytavaColors.primary,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-
-            // Change Title
-            Text(
-              _changeTitle(cell),
-              style: const TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.w800,
-                color: Color(0xFF1E293B),
-                height: 1.2,
-              ),
-            ),
-            const SizedBox(height: 8),
-
-            // File & Location source strip (e.g. Combined!D4 → sheet4!D4)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFC),
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.description_outlined,
-                        size: 13,
-                        color: Color(0xFF64748B),
-                      ),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          fileA == fileB ? fileA : '$fileA  ↔  $fileB',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: Color(0xFF475569),
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.pin_drop_outlined,
-                        size: 13,
-                        color: DytavaColors.primary,
-                      ),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          locA == locB ? locA : '$locA  →  $locB',
-                          style: const TextStyle(
-                            fontSize: 12.5,
-                            fontFamily: 'IBM Plex Mono',
-                            fontWeight: FontWeight.w600,
-                            color: Color(0xFF1E293B),
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 18),
-
-            // Value comparison boxes: ORIGINAL · A vs UPDATED · B
-            AnimatedSwitcher(
-              duration: const Duration(milliseconds: 200),
-              switchInCurve: Curves.easeOutCubic,
-              switchOutCurve: Curves.easeInCubic,
-              transitionBuilder: (child, animation) => FadeTransition(
-                opacity: animation,
-                child: child,
-              ),
-              child: IntrinsicHeight(
-                key: ValueKey('cell-diff-${cell.id}'),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // ORIGINAL · A
-                    Expanded(
-                      child: _sideValueBox(
-                        label: '${context.l10n.isVietnamese ? "GỐC" : "ORIGINAL"} · A',
-                        cell: cell.a,
-                        canonical: cell.decision.left,
-                        accentColor: const Color(0xFF64748B),
-                        bgColor: const Color(0xFFF8FAFC),
-                        borderColor: const Color(0xFFE2E8F0),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    // UPDATED · B
-                    Expanded(
-                      child: _sideValueBox(
-                        label: '${context.l10n.isVietnamese ? "CẬP NHẬT" : "UPDATED"} · B',
-                        cell: cell.b,
-                        canonical: cell.decision.right,
-                        accentColor: DytavaColors.primary,
-                        bgColor: const Color(0xFFF0FDF4),
-                        borderColor: const Color(0xFFBBF7D0),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-
-            // Numeric difference delta if both are numeric
-            if (numDelta != null) ...[
-              const SizedBox(height: 12),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 8,
-                ),
-                decoration: BoxDecoration(
-                  color: numDelta.isNegative
-                      ? const Color(0xFFFEF2F2)
-                      : const Color(0xFFF0FDF4),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                    color: numDelta.isNegative
-                        ? const Color(0xFFFECACA)
-                        : const Color(0xFFBBF7D0),
-                  ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      numDelta.isNegative
-                          ? Icons.trending_down_rounded
-                          : Icons.trending_up_rounded,
-                      size: 16,
-                      color: numDelta.isNegative
-                          ? const Color(0xFFDC2626)
-                          : const Color(0xFF16A34A),
-                    ),
-                    const SizedBox(width: 6),
-                    Flexible(
-                      child: Text(
-                        context.l10n.numericDifference(numDelta.label),
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w700,
-                          color: numDelta.isNegative
-                              ? const Color(0xFFDC2626)
-                              : const Color(0xFF16A34A),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-
-            const SizedBox(height: 24),
-
-            // Comparison details button
-            Center(
-              child: OutlinedButton.icon(
-                onPressed: () => _openComparisonDetailsSheet(context, cell),
-                icon: const Icon(Icons.tune_rounded, size: 16),
-                label: Text(context.l10n.comparisonDetails),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: const Color(0xFF334155),
-                  side: const BorderSide(color: Color(0xFFCBD5E1)),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 10,
-                  ),
-                  minimumSize: const Size(0, 42),
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-
-            // Back to differences subtle link
-            Center(
-              child: TextButton.icon(
-                onPressed: onBackToResults,
-                icon: const Icon(
-                  Icons.arrow_back_rounded,
-                  size: 15,
-                  color: DytavaColors.textSecondary,
-                ),
-                label: Text(
-                  context.l10n.backToDifferences,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                    color: DytavaColors.textSecondary,
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 12),
-          ],
-        ),
-      ),
-      bottomBar: StickyBottomBar(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            TextButton(
-              onPressed: index > 0
-                  ? () => onSelectCellId(list[index - 1].id)
-                  : null,
-              style: TextButton.styleFrom(
-                minimumSize: const Size(44, 44),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 8,
-                  vertical: 6,
-                ),
-                foregroundColor: DytavaColors.primary,
-                disabledForegroundColor:
-                    DytavaColors.textSecondary.withValues(alpha: 0.35),
-                textStyle: const TextStyle(
-                  fontWeight: FontWeight.w600,
-                  fontSize: 13,
-                ),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.arrow_back_rounded, size: 16),
-                  const SizedBox(width: 4),
-                  Text(context.l10n.previous),
-                ],
-              ),
-            ),
-            Flexible(
-              child: InkWell(
-                onTap: () => _openQuickNav(context, list, index),
-                borderRadius: BorderRadius.circular(8),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 6,
-                    vertical: 8,
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        '${index < 0 ? 1 : index + 1} / ${list.isEmpty ? 1 : list.length}',
-                        style: const TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFF334155),
-                        ),
-                      ),
-                      const SizedBox(width: 2),
-                      const Icon(
-                        Icons.unfold_more_rounded,
-                        size: 14,
-                        color: Color(0xFF64748B),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            TextButton(
-              onPressed: index >= 0 && index < list.length - 1
-                  ? () => onSelectCellId(list[index + 1].id)
-                  : null,
-              style: TextButton.styleFrom(
-                minimumSize: const Size(44, 44),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 8,
-                  vertical: 6,
-                ),
-                foregroundColor: DytavaColors.primary,
-                disabledForegroundColor:
-                    DytavaColors.textSecondary.withValues(alpha: 0.35),
-                textStyle: const TextStyle(
-                  fontWeight: FontWeight.w600,
-                  fontSize: 13,
-                ),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(context.l10n.next),
-                  const SizedBox(width: 4),
-                  const Icon(Icons.arrow_forward_rounded, size: 16),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _QuickNavBottomSheet extends StatefulWidget {
-  final List<CellDifference> list;
-  final int currentIndex;
-  final WorkflowController flow;
-  final ValueChanged<String> onSelectCellId;
-
-  const _QuickNavBottomSheet({
-    required this.list,
-    required this.currentIndex,
-    required this.flow,
-    required this.onSelectCellId,
-  });
-
-  @override
-  State<_QuickNavBottomSheet> createState() => _QuickNavBottomSheetState();
-}
-
-class _QuickNavBottomSheetState extends State<_QuickNavBottomSheet> {
-  String _query = '';
-
-  @override
-  Widget build(BuildContext context) {
-    final filtered = _query.isEmpty
-        ? widget.list
-        : widget.list.where((c) {
-            final q = _query.toLowerCase();
-            final locA =
-                _cellLocation(widget.flow, c, SourceSide.a).toLowerCase();
-            final locB =
-                _cellLocation(widget.flow, c, SourceSide.b).toLowerCase();
-            final valA = (c.a.rawLexeme ?? '').toLowerCase();
-            final valB = (c.b.rawLexeme ?? '').toLowerCase();
-            final title = _changeTitle(c).toLowerCase();
-            return locA.contains(q) ||
-                locB.contains(q) ||
-                valA.contains(q) ||
-                valB.contains(q) ||
-                title.contains(q);
-          }).toList();
-
-    return DraggableScrollableSheet(
-      initialChildSize: 0.65,
-      minChildSize: 0.4,
-      maxChildSize: 0.9,
-      expand: false,
-      builder: (ctx, scrollController) => Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Row(
-              children: [
-                Text(
-                  context.l10n.jumpToDifference,
-                  style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xFF1E293B),
-                  ),
-                ),
-                const Spacer(),
-                Text(
-                  context.l10n.totalCount(widget.list.length),
-                  style: const TextStyle(
-                    fontSize: 12.5,
-                    color: Color(0xFF64748B),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 10),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: TextField(
-              onChanged: (v) => setState(() => _query = v),
-              decoration: InputDecoration(
-                hintText: context.l10n.isVietnamese
-                    ? 'Tìm ô, sheet, hoặc giá trị...'
-                    : 'Search cell, sheet, or value...',
-                hintStyle: const TextStyle(
-                  fontSize: 13,
-                  color: Color(0xFF94A3B8),
-                ),
-                prefixIcon: const Icon(Icons.search_rounded, size: 20),
-                contentPadding: const EdgeInsets.symmetric(vertical: 8),
-                filled: true,
-                fillColor: const Color(0xFFF1F5F9),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
-                  borderSide: BorderSide.none,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 10),
-          Expanded(
-            child: ListView.separated(
-              controller: scrollController,
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-              itemCount: filtered.length,
-              separatorBuilder: (_, _) =>
-                  const Divider(height: 1, color: Color(0xFFF1F5F9)),
-              itemBuilder: (ctx, i) {
-                final item = filtered[i];
-                final originalIndex = widget.list.indexOf(item);
-                final isSelected = originalIndex == widget.currentIndex;
-                final locA = _cellLocation(widget.flow, item, SourceSide.a);
-
-                return ListTile(
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  selected: isSelected,
-                  selectedTileColor: DytavaColors.primaryLight,
-                  leading: Text(
-                    '#${originalIndex + 1}',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: isSelected
-                          ? DytavaColors.primary
-                          : const Color(0xFF64748B),
-                    ),
-                  ),
-                  title: Text(
-                    locA,
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: isSelected
-                          ? DytavaColors.primaryDark
-                          : const Color(0xFF1E293B),
-                    ),
-                  ),
-                  subtitle: Text(
-                    '${item.a.rawLexeme ?? "—"} → ${item.b.rawLexeme ?? "—"}',
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: Color(0xFF64748B),
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  trailing: isSelected
-                      ? const Icon(
-                          Icons.check_circle_rounded,
-                          color: DytavaColors.primary,
-                          size: 18,
-                        )
-                      : const Icon(
-                          Icons.chevron_right_rounded,
-                          color: Color(0xFF94A3B8),
-                          size: 18,
-                        ),
-                  onTap: () => widget.onSelectCellId(item.id),
-                );
-              },
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-Widget _techRow(String label, String value) => Padding(
-  padding: const EdgeInsets.symmetric(vertical: 5),
-  child: Row(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      SizedBox(
-        width: 125,
-        child: Text(
-          label,
-          style: const TextStyle(
-            fontSize: 12.5,
-            fontWeight: FontWeight.w500,
-            color: Color(0xFF64748B),
-          ),
-        ),
-      ),
-      Expanded(
-        child: Text(
-          value,
-          style: const TextStyle(
-            fontSize: 12.5,
-            fontWeight: FontWeight.w600,
-            color: Color(0xFF1E293B),
-          ),
-        ),
-      ),
-    ],
-  ),
-);

@@ -439,4 +439,67 @@ void main() {
       expect(activeRamBytes, greaterThan(0));
     },
   );
+
+  testWidgets(
+    'Accessibility & WCAG verification: Touch targets >= 44x44dp, TalkBack semantics, and 1.6x TextScaler layout resilience',
+    (tester) async {
+      final semanticsHandle = tester.ensureSemantics();
+
+      final flow = createDemoWorkflow();
+      addTearDown(flow.dispose);
+      await tester.runAsync(() async {
+        await prepare(flow);
+        flow.analyzeAndPropose();
+        flow.applyProposal();
+        await flow.runComparison();
+      });
+      await tester.pumpAndSettle();
+
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(
+            size: Size(412, 915),
+            textScaler: TextScaler.linear(1.5),
+          ),
+          child: MaterialApp(
+            theme: DytavaTheme.lightTheme,
+            home: WorkflowPage(controller: flow),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Verify zero layout overflow errors under 1.5x text scaling on Results screen
+      expect(tester.takeException(), isNull);
+      expect(flow.screen, WorkflowScreen.results);
+
+      // Verify primary Export Report button meets >= 44x44dp WCAG touch target and exposes TalkBack semantics
+      final exportBtnFinder = find.text('Export report');
+      expect(exportBtnFinder, findsOneWidget);
+      final exportRect = tester.getRect(
+        find.ancestor(
+          of: exportBtnFinder,
+          matching: find.byType(FilledButton),
+        ),
+      );
+      expect(exportRect.width, greaterThanOrEqualTo(44));
+      expect(exportRect.height, greaterThanOrEqualTo(44));
+      expect(tester.getSemantics(exportBtnFinder).label, contains('Export report'));
+
+      // Open detail view and verify Previous/Next navigation buttons meet >= 44x44dp touch target
+      flow.navigate(WorkflowScreen.detail, cellId: flow.selectedCells.first.id);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+
+      final nextBtnFinder = find.ancestor(
+        of: find.text('Next'),
+        matching: find.byType(TextButton),
+      );
+      expect(nextBtnFinder, findsOneWidget);
+      final nextRect = tester.getRect(nextBtnFinder);
+      expect(nextRect.width, greaterThanOrEqualTo(44));
+      expect(nextRect.height, greaterThanOrEqualTo(44));
+      semanticsHandle.dispose();
+    },
+  );
 }

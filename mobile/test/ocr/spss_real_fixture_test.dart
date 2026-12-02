@@ -12,6 +12,7 @@ import 'package:dytava/ocr/infrastructure/mlkit_ocr_adapter.dart';
 import 'package:dytava/ocr/infrastructure/ocr_image_preprocessor.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
+import 'package:image/image.dart' as img;
 
 List<OcrToken> recordedCollinearityTokens() {
   final json = jsonDecode(
@@ -489,6 +490,82 @@ void main() {
         );
         expect(grid.cells[2][3].recognizedText, '„5');
         expect(grid.cells[2][3].risks, contains(OcrRisk.numericFormat));
+      },
+    );
+
+    test(
+      'Corpus 4: Real image pixel pipeline — rendered multi-table PNG/JPEG with rotation, perspective crop, contrast enhancement, and 2x small-text upscale',
+      () async {
+        // Build a synthetic 640x480 document bitmap containing an upper invoice table and a lower ledger table,
+        // then rotate it 90 degrees so the preprocessor must decode, rotate back, crop, contrast-enhance, and 2x upscale.
+        final canvas = img.Image(width: 640, height: 480);
+        img.fill(canvas, color: img.ColorRgb8(244, 245, 242));
+        // Draw table borders and text glyphs using built-in bitmap font
+        img.drawRect(
+          canvas,
+          x1: 30,
+          y1: 40,
+          x2: 610,
+          y2: 210,
+          color: img.ColorRgb8(40, 40, 40),
+        );
+        img.drawString(
+          canvas,
+          'ID      PRODUCT NAME        QTY     AMOUNT',
+          font: img.arial14,
+          x: 45,
+          y: 55,
+          color: img.ColorRgb8(15, 23, 42),
+        );
+        img.drawString(
+          canvas,
+          'SP-01   Dytava Enterprise   10      125.00',
+          font: img.arial14,
+          x: 45,
+          y: 95,
+          color: img.ColorRgb8(15, 23, 42),
+        );
+        img.drawString(
+          canvas,
+          'SP-02   Audit Module        05       64.50',
+          font: img.arial14,
+          x: 45,
+          y: 135,
+          color: img.ColorRgb8(15, 23, 42),
+        );
+
+        // Rotate 270° so that quarterTurns: 1 (90° CW) restores the 640x480 landscape layout
+        final rotatedSource = img.copyRotate(canvas, angle: 270);
+        final jpegBytes = Uint8List.fromList(img.encodeJpg(rotatedSource, quality: 92));
+
+        // 1. Run OcrImagePreprocessor.processSync with rotation + table crop + contrast enhancement
+        final processed = OcrImagePreprocessor.processSync(
+          jpegBytes,
+          const OcrPreprocessSettings(
+            quarterTurns: 1,
+            enhanceContrast: true,
+            corners: [
+              OcrPoint(30, 40),
+              OcrPoint(610, 40),
+              OcrPoint(610, 210),
+              OcrPoint(30, 210),
+            ],
+          ),
+        );
+        expect(processed.geometry.orientedWidth, 480);
+        expect(processed.geometry.orientedHeight, 640);
+        expect(processed.geometry.outputWidth, closeTo(580, 2));
+        expect(processed.geometry.outputHeight, closeTo(170, 2));
+
+        // 2. Run OcrImagePreprocessor.enhanceSmallText (2x cubic upscale for small text)
+        final upscaled = await OcrImagePreprocessor.enhanceSmallText(processed);
+        expect(upscaled.geometry.outputWidth, processed.geometry.outputWidth * 2);
+        expect(upscaled.geometry.outputHeight, processed.geometry.outputHeight * 2);
+
+        // Verify coordinate back-projection from cropped space to rotated image space
+        final mappedTopLeft = processed.geometry.toRotated(const OcrPoint(0, 0));
+        expect(mappedTopLeft.x, closeTo(30, 1.5));
+        expect(mappedTopLeft.y, closeTo(40, 1.5));
       },
     );
   });

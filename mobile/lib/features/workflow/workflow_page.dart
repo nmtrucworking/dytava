@@ -63,6 +63,7 @@ class _WorkflowPageState extends State<WorkflowPage>
     flow = widget.controller ?? createMobileWorkflow();
     flow.addListener(_refresh);
     WidgetsBinding.instance.addObserver(this);
+    unawaited(flow.loadLastSavedSession());
   }
 
   void _refresh() {

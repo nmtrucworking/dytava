@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:async';
+import 'dart:io';
 import 'dart:isolate';
 
 import 'package:flutter/foundation.dart';
@@ -15,6 +16,15 @@ import 'package:excelcompare_core/excelcompare_core.dart';
 
 import 'xlsx_cell_content.dart';
 import 'demo/demo_workflow_ports.dart';
+
+final class _StringSliceSink implements Sink<String> {
+  final void Function(String) onChunk;
+  const _StringSliceSink(this.onChunk);
+  @override
+  void add(String data) => onChunk(data);
+  @override
+  void close() {}
+}
 
 final class _DigestSink implements Sink<Digest> {
   Digest? value;
@@ -69,7 +79,7 @@ final class _ParsedFile {
 }
 
 abstract final class MobileFileUploadService {
-  static const maxFileBytes = 500 * 1024 * 1024,
+  static const maxFileBytes = 1024 * 1024 * 1024, // 1 GiB (PRD P0 upper bound)
       mobileRecommendedMaxBytes = 50 * 1024 * 1024,
       maxRows = 1500000,
       maxColumns = 500,
@@ -79,8 +89,27 @@ abstract final class MobileFileUploadService {
 
   /// Stream-parses a CSV/TSV UTF-8 byte stream in chunks without materializing
   /// the entire unparsed file string in a single monolithic buffer.
+  ///
+  /// Uses a stateful `utf8.decoder` conversion sink so multi-byte Vietnamese
+  /// characters (e.g. `ệ` = `E1 BB 87`) split across chunk boundaries are
+  /// decoded losslessly without producing replacement characters (`\uFFFD`),
+  /// and handles `\r\n` split across chunks, escaped `""` inside quoted fields,
+  /// and leading UTF-8 BOM.
   static Future<UploadedFileInfo> processCsvByteStream({
     required SourceSide side,
+    required String fileName,
+    required Stream<List<int>> byteStream,
+    String? explicitDelimiter,
+  }) async {
+    final parsedFile = await _parseCsvByteStreamInternal(
+      fileName: fileName,
+      byteStream: byteStream,
+      explicitDelimiter: explicitDelimiter,
+    );
+    return _register(side, parsedFile);
+  }
+
+  static Future<_ParsedFile> _parseCsvByteStreamInternal({
     required String fileName,
     required Stream<List<int>> byteStream,
     String? explicitDelimiter,
@@ -126,25 +155,36 @@ abstract final class MobileFileUploadService {
     }
 
     var inQuotes = false;
-    await for (final chunk in byteStream) {
-      totalBytes += chunk.length;
-      if (totalBytes > maxFileBytes) {
-        throw const FormatException('Tệp phải có dữ liệu và không vượt 500 MB.');
+    var firstTextChunk = true;
+    var pendingCR = false;
+
+    void processDecodedText(String rawTextChunk) {
+      var textChunk = rawTextChunk;
+      if (firstTextChunk) {
+        if (textChunk.startsWith('\ufeff')) {
+          textChunk = textChunk.substring(1);
+        }
+        firstTextChunk = false;
       }
-      shaInput.add(chunk);
-      final textChunk = utf8
-          .decode(chunk, allowMalformed: true)
-          .replaceFirst('\ufeff', '');
-      for (var i = 0; i < textChunk.length; i++) {
+      var i = 0;
+      if (pendingCR) {
+        pendingCR = false;
+        if (textChunk.isNotEmpty && textChunk[0] == '\n') {
+          i = 1;
+        }
+      }
+      for (; i < textChunk.length; i++) {
         final ch = textChunk[i];
         if (ch == '"') {
           inQuotes = !inQuotes;
           lineBuffer.write(ch);
         } else if ((ch == '\n' || ch == '\r') && !inQuotes) {
-          if (ch == '\r' &&
-              i + 1 < textChunk.length &&
-              textChunk[i + 1] == '\n') {
-            i++;
+          if (ch == '\r') {
+            if (i + 1 < textChunk.length) {
+              if (textChunk[i + 1] == '\n') i++;
+            } else {
+              pendingCR = true;
+            }
           }
           consumeCompleteRecord(lineBuffer.toString());
           lineBuffer.clear();
@@ -153,6 +193,20 @@ abstract final class MobileFileUploadService {
         }
       }
     }
+
+    final utf8Input = const Utf8Decoder(
+      allowMalformed: false,
+    ).startChunkedConversion(_StringSliceSink(processDecodedText));
+
+    await for (final chunk in byteStream) {
+      totalBytes += chunk.length;
+      if (totalBytes > maxFileBytes) {
+        throw const FormatException('Tệp phải có dữ liệu và không vượt 1 GB.');
+      }
+      shaInput.add(chunk);
+      utf8Input.add(chunk);
+    }
+    utf8Input.close();
     if (lineBuffer.isNotEmpty) {
       consumeCompleteRecord(lineBuffer.toString());
       lineBuffer.clear();
@@ -164,14 +218,14 @@ abstract final class MobileFileUploadService {
     final digest = hashSink.value.toString();
     final ext = fileName.split('.').last.toLowerCase();
     final format = ext == 'tsv' ? SourceFormat.tsv : SourceFormat.csv;
-    final parsedFile = _ParsedFile(
+    return _ParsedFile(
       fileName,
       format,
       {'Data': _validate(headers!, rows, 1)},
       sha256Digest: digest,
     );
-    return _register(side, parsedFile);
   }
+
   static Future<UploadedFileInfo?> pickAndProcessFile(SourceSide side) async {
     final files = await FilePicker.pickFiles(
       type: FileType.custom,
@@ -179,11 +233,32 @@ abstract final class MobileFileUploadService {
     );
     if (files.isEmpty) return null;
     final file = files.first;
+    final name = file.name;
+    final ext = name.split('.').last.toLowerCase();
+    final isStreamingTabular = {'csv', 'tsv', 'txt'}.contains(ext);
+
+    if (isStreamingTabular && !kIsWeb && file.path != null && file.path!.isNotEmpty) {
+      final ioFile = File(file.path!);
+      if (await ioFile.exists()) {
+        final len = await ioFile.length();
+        if (len == 0 || len > maxFileBytes) {
+          throw const FormatException('Tệp phải có dữ liệu và không vượt 1 GB.');
+        }
+        final path = file.path!;
+        final parsed = await Isolate.run(
+          () => _parseCsvByteStreamInternal(
+            fileName: name,
+            byteStream: File(path).openRead(),
+          ),
+        );
+        return _register(side, parsed);
+      }
+    }
+
     final bytes = await file.readAsBytes();
     if (bytes.isEmpty || bytes.length > maxFileBytes) {
-      throw const FormatException('Tệp phải có dữ liệu và không vượt 500 MB.');
+      throw const FormatException('Tệp phải có dữ liệu và không vượt 1 GB.');
     }
-    final name = file.name;
     final parsed = await _parseInBackground(name, bytes);
     return _register(side, parsed);
   }
@@ -560,7 +635,7 @@ abstract final class MobileFileUploadService {
 
   static _ParsedFile _parse(String name, Uint8List bytes) {
     if (bytes.isEmpty || bytes.length > maxFileBytes) {
-      throw const FormatException('Tệp phải có dữ liệu và không vượt 500 MB.');
+      throw const FormatException('Tệp phải có dữ liệu và không vượt 1 GB.');
     }
     final digest = sha256.convert(bytes).toString();
     final parsed = _parseBody(name, bytes);

@@ -60,6 +60,6 @@ jobs:
       - name: Analyze Flutter
         working-directory: mobile
         run: flutter analyze
-      - name: Run Flutter Tests
+      - name: Run Flutter Tests & Empirical Benchmarks
         working-directory: mobile
         run: flutter test

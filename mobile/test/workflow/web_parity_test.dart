@@ -363,6 +363,14 @@ void main() {
       expect(pdfString, contains('/ToUnicode'));
       expect(pdfString, contains('/FontDescriptor'));
 
+      // Extract actual decoded text from the generated PDF binary's ToUnicode CMap & content streams
+      final extractedReportText = extractUnicodeTextFromPdfBytes(reportPdf.fileBytes!);
+      expect(extractedReportText, contains('Nguyễn Văn An'));
+      expect(extractedReportText, contains('Đã thanh toán'));
+      expect(extractedReportText, contains('100€'));
+      expect(extractedReportText, contains('10 ± 2'));
+      expect(extractedReportText, contains('900'));
+
       // Verify Merged Diff PDF A/B
       final mergedPdf = await renderMobileReportAsync(
         res,
@@ -378,26 +386,120 @@ void main() {
       expect(mergedPdf.previewText, contains('Nguyễn Văn An — Đã thanh toán'));
       final mergedBinaryStr = latin1.decode(mergedPdf.fileBytes!, allowInvalid: true);
       expect(mergedBinaryStr, contains('/ToUnicode'));
+
+      // Extract actual decoded text from the generated Merged PDF binary
+      final extractedMergedText = extractUnicodeTextFromPdfBytes(mergedPdf.fileBytes!);
+      expect(extractedMergedText, contains('Nguyễn Văn An'));
+      expect(extractedMergedText, contains('Chờ đối soát #450'));
+      expect(extractedMergedText, contains('100€'));
+
+      // Verify Wide Table (> 8 columns) band splitting in Merged Diff PDF and long string wrapping
+      final wideHeaders = [for (var c = 1; c <= 14; c++) 'Cột dữ liệu số $c'];
+      final longValA = 'Ghi chú đối soát kế toán tổng hợp rất dài không khoảng trắng: '
+          'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_NguyễnVănNghệ_KiểmĐịnhChấtLượng_2026';
+      final longValB = '$longValA (Đã điều chỉnh sau kiểm toán đợt 2)';
+      final wideRowA = [for (var c = 1; c <= 14; c++) c == 12 ? longValA : 'Giá trị A-$c'];
+      final wideRowB = [for (var c = 1; c <= 14; c++) c == 12 ? longValB : 'Giá trị A-$c'];
+      final wideRes = compare(
+        plan(
+          table('WideA', wideHeaders, [wideRowA]),
+          table('WideB', wideHeaders, [wideRowB]),
+          mode: MatchingMode.positional,
+        ),
+      );
+      final wideMergedPdf = await renderMobileReportAsync(
+        wideRes,
+        const ExportRequest(
+          ExportKind.mergedDiffPdf,
+          ExportSelection.fullComparison,
+        ),
+      );
+      final extractedWideText = extractUnicodeTextFromPdfBytes(wideMergedPdf.fileBytes!);
+      // 14 columns split into Band 1/2 (Cols 1-8) and Band 2/2 (Cols 9-14)
+      expect(extractedWideText, contains('Cols 1-8 of 14'));
+      expect(extractedWideText, contains('Cols 9-14 of 14'));
+      expect(extractedWideText, contains('Cột dữ liệu số 12'));
+      expect(extractedWideText, contains('NguyễnVănNghệ'));
+      expect(extractedWideText, contains('Đã điều chỉnh sau kiểm toán đợt 2'));
+
+      // Verify fail-closed behavior when Unicode font bytes are missing and text contains non-ASCII
+      expect(
+        () => buildVerifiedPdfUnicodeTheme(
+          null,
+          null,
+          reportTextToVerify: 'Nguyễn Văn An 100€',
+        ),
+        throwsA(
+          isA<WorkflowIssue>().having(
+            (e) => e.code,
+            'code',
+            'PDF_UNICODE_FONT_UNAVAILABLE',
+          ),
+        ),
+      );
     },
   );
 
   test(
-    'processCsvByteStream parses multi-chunk UTF-8 CSV streams without full-file string buffering',
+    'processCsvByteStream parses multi-chunk UTF-8 CSV streams and handles multi-byte UTF-8 characters split across chunk boundaries without corruption',
     () async {
       addTearDown(MobileFileUploadService.clear);
-      final chunks = <List<int>>[
-        utf8.encode('Mã SP,Tên hàng hóa,Đơn giá\nSP01,'),
-        utf8.encode('"Nguyễn Văn An\nGói ERP",150000\r\n'),
-        utf8.encode('SP02,Phần mềm Dytava,250000\n'),
-      ];
+      // Construct a CSV with Vietnamese multi-byte characters ('ệ' = E1 BB 87, 'Đ' = C4 90, '₫' = E2 82 AB),
+      // UTF-8 BOM (EF BB BF), quoted multiline cell, and CRLF (\r\n).
+      const csvText = '\uFEFFMã SP,Tên khách hàng,Ghi chú\r\n'
+          'SP-01,Nguyễn Văn Nghệ,"Đơn hàng 500.000₫\r\nĐã kiểm định"\r\n'
+          'SP-02,Trần Thị Hương,Hoàn tất 100%\r\n';
+      final fullBytes = utf8.encode(csvText);
+
+      // Slice into tiny 2-byte and 3-byte chunks so multi-byte UTF-8 sequences (e.g. E1 BB 87)
+      // and \r\n sequences are guaranteed to be split across chunk boundaries!
+      final splitChunks = <List<int>>[];
+      var offset = 0;
+      var step = 2;
+      while (offset < fullBytes.length) {
+        final end = (offset + step).clamp(0, fullBytes.length);
+        splitChunks.add(fullBytes.sublist(offset, end));
+        offset = end;
+        step = step == 2 ? 3 : 2;
+      }
+
       final info = await MobileFileUploadService.processCsvByteStream(
         side: SourceSide.a,
-        fileName: 'streamed.csv',
-        byteStream: Stream.fromIterable(chunks),
+        fileName: 'split_utf8_boundary.csv',
+        byteStream: Stream.fromIterable(splitChunks),
       );
       expect(info.rowCount, 2);
       expect(info.columnCount, 3);
       expect(info.sha256Digest, isNotNull);
+
+      final loaded = await MobileFileUploadService.snapshotInBackground(
+        info.privateRef,
+        SourceArtifact(
+          id: 'art-split-utf8',
+          format: info.format,
+          label: info.fileName,
+          privateRef: info.privateRef,
+        ),
+        const ImportBinding('art-split-utf8', 1, 1, 1),
+      );
+      expect(loaded, isNotNull);
+
+      expect(loaded!.fields.map((f) => f.label).toList(), [
+        'Mã SP',
+        'Tên khách hàng',
+        'Ghi chú',
+      ]);
+      final fName = loaded.fields[1].id;
+      final fNote = loaded.fields[2].id;
+      final row0Name = loaded.records[0].cells[fName]?.rawLexeme ?? '';
+      final row0Note = loaded.records[0].cells[fNote]?.rawLexeme ?? '';
+      final row1Name = loaded.records[1].cells[fName]?.rawLexeme ?? '';
+      expect(row0Name, 'Nguyễn Văn Nghệ');
+      expect(row0Name.contains('\uFFFD'), isFalse);
+      expect(row0Note.replaceAll('\r\n', '\n'), 'Đơn hàng 500.000₫\nĐã kiểm định');
+      expect(row0Note.contains('\uFFFD'), isFalse);
+      expect(row1Name, 'Trần Thị Hương');
+      expect(row1Name.contains('\uFFFD'), isFalse);
     },
   );
 }

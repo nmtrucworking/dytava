@@ -1052,30 +1052,72 @@ final class WorkflowController extends ChangeNotifier {
   SavedSessionSummary? _lastSavedSession;
   SavedSessionSummary? get lastSavedSession => _lastSavedSession;
 
+  String? _activeDiskBackedSessionId;
+  String? get activeDiskBackedSessionId => _activeDiskBackedSessionId;
+
   /// Surfaced warning when a background SQLite write fails, instead of silently swallowing it.
   String? storagePersistenceWarning;
 
   bool get autoSaveHistory => ComparisonDatabase.instance.autoSaveHistory;
-  void setAutoSaveHistory(bool value) {
+  Future<void> setAutoSaveHistory(bool value) async {
     ComparisonDatabase.instance.autoSaveHistory = value;
     _emit();
+    try {
+      await ComparisonDatabase.instance.savePrivacyPreferences(autoSave: value);
+    } catch (_) {}
   }
 
   bool get persistRawCellValues => ComparisonDatabase.instance.persistRawCellValues;
-  void setPersistRawCellValues(bool value) {
+  Future<void> setPersistRawCellValues(bool value) async {
     ComparisonDatabase.instance.persistRawCellValues = value;
     _emit();
+    try {
+      await ComparisonDatabase.instance.savePrivacyPreferences(persistRaw: value);
+    } catch (_) {}
   }
 
   int get maxRetainedSessions => ComparisonDatabase.instance.maxRetainedSessions;
   Future<void> setMaxRetainedSessions(int value) async {
-    ComparisonDatabase.instance.maxRetainedSessions = value.clamp(1, 100);
+    final clamped = value.clamp(1, 100);
+    ComparisonDatabase.instance.maxRetainedSessions = clamped;
+    try {
+      await ComparisonDatabase.instance.savePrivacyPreferences(maxRetained: clamped);
+    } catch (_) {}
     await ComparisonDatabase.instance.pruneOldSessions(
       maxKeep: ComparisonDatabase.instance.maxRetainedSessions,
     );
     await loadLastSavedSession();
     _emit();
   }
+
+  /// Queries a single page of cell differences directly from SQLite disk storage
+  /// without loading the entire 100k+ cell array into Dart heap.
+  Future<List<CellDifference>> queryDiskBackedCellsPage({
+    required String sessionId,
+    String? sheetPairId,
+    DecisionStatus? statusFilter,
+    int pageIndex = 0,
+    int limit = pageSize,
+  }) =>
+      ComparisonDatabase.instance.queryCells(
+        sessionId: sessionId,
+        sheetPairId: sheetPairId,
+        statusFilter: statusFilter,
+        offset: pageIndex * limit,
+        limit: limit,
+      );
+
+  /// Counts matching cells directly in SQLite disk storage without loading entities into RAM.
+  Future<int> countDiskBackedCells({
+    required String sessionId,
+    String? sheetPairId,
+    DecisionStatus? statusFilter,
+  }) =>
+      ComparisonDatabase.instance.countCells(
+        sessionId: sessionId,
+        sheetPairId: sheetPairId,
+        statusFilter: statusFilter,
+      );
 
   /// Loads the most recent persisted session summary from SQLite.
   Future<void> loadLastSavedSession() async {
@@ -1158,10 +1200,19 @@ final class WorkflowController extends ChangeNotifier {
 
   /// Restores a previously completed comparison session from SQLite.
   /// Survives app process death when multiple apps are running on the device.
-  Future<bool> restoreSavedSession(String sessionId) async {
+  Future<bool> restoreSavedSession(
+    String sessionId, {
+    int? maxInMemoryCells,
+  }) async {
     if (!usable || busy) return false;
-    final restored = await ComparisonDatabase.instance.loadSession(sessionId);
+    final restored = await ComparisonDatabase.instance.loadSession(
+      sessionId,
+      maxInMemoryCells: maxInMemoryCells,
+    );
     if (restored == null) return false;
+    _activeDiskBackedSessionId = sessionId;
+    selectedSheetPairId = null;
+    config = restored.plan.config;
     result = restored;
     validity = ResultValidity.current;
     jobState = JobState.completed;
