@@ -72,6 +72,7 @@ class ResultsScreenView extends StatefulWidget {
 class _ResultsScreenViewState extends State<ResultsScreenView> {
   _ChangeFilter _filter = _ChangeFilter.all;
   int _currentPage = 1;
+  bool? _noticesExpandedOverride;
   static const int _pageSize = 5;
   final GlobalKey _cardsSectionKey = GlobalKey();
 
@@ -450,27 +451,28 @@ class _ResultsScreenViewState extends State<ResultsScreenView> {
                     ),
                     const SizedBox(width: 8),
                     Flexible(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            mainAxisAlignment: MainAxisAlignment.end,
-                            children: [
-                              const Icon(
-                                Icons.description_outlined,
-                                size: 13,
-                                color: Colors.white70,
-                              ),
-                              const SizedBox(width: 4),
-                              Flexible(
-                                child: Text(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerRight,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              mainAxisAlignment: MainAxisAlignment.end,
+                              children: [
+                                const Icon(
+                                  Icons.description_outlined,
+                                  size: 13,
+                                  color: Colors.white70,
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
                                   l10n.isVietnamese
                                       ? '${sheets.isEmpty ? 1 : sheets.length} sheet đã so sánh'
                                       : '${sheets.isEmpty ? 1 : sheets.length} sheets compared',
                                   maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
                                     fontFamily: DytavaTypography.primaryFont,
                                     fontSize: 11.5,
@@ -478,24 +480,23 @@ class _ResultsScreenViewState extends State<ResultsScreenView> {
                                     fontWeight: FontWeight.w500,
                                   ),
                                 ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            l10n.isVietnamese
-                                ? '${result.cells.length} ô'
-                                : '${result.cells.length} cells',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontFamily: DytavaTypography.primaryFont,
-                              fontSize: 11.5,
-                              color: Colors.white.withValues(alpha: 0.88),
-                              fontWeight: FontWeight.w500,
+                              ],
                             ),
-                          ),
-                        ],
+                            const SizedBox(height: 2),
+                            Text(
+                              l10n.isVietnamese
+                                  ? '${result.cells.length} ô'
+                                  : '${result.cells.length} cells',
+                              maxLines: 1,
+                              style: TextStyle(
+                                fontFamily: DytavaTypography.primaryFont,
+                                fontSize: 11.5,
+                                color: Colors.white.withValues(alpha: 0.88),
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ],
@@ -505,31 +506,32 @@ class _ResultsScreenViewState extends State<ResultsScreenView> {
             const SizedBox(height: 10),
             DytavaFadeSlide.staggered(
               index: 1,
-              child: Row(
+              child: DytavaResponsiveGroup(
+                breakpoint: 360,
+                spacing: 8,
+                runSpacing: 8,
                 children: [
-                for (final item in [
-                  (
-                    modifiedCount,
-                    l10n.modifiedFilter,
-                    const Color(0xFF92400E),
-                    _ChangeFilter.modified,
-                  ),
-                  (
-                    addedCount,
-                    l10n.addedFilter,
-                    const Color(0xFF0E7A3E),
-                    _ChangeFilter.added,
-                  ),
-                  (
-                    removedCount,
-                    l10n.deletedFilter,
-                    const Color(0xFFB93829),
-                    _ChangeFilter.removed,
-                  ),
-                ]) ...[
-                  if (item.$4 != _ChangeFilter.modified) const SizedBox(width: 8),
-                  Expanded(
-                    child: Container(
+                  for (final item in [
+                    (
+                      modifiedCount,
+                      l10n.modifiedFilter,
+                      const Color(0xFF92400E),
+                      _ChangeFilter.modified,
+                    ),
+                    (
+                      addedCount,
+                      l10n.addedFilter,
+                      const Color(0xFF0E7A3E),
+                      _ChangeFilter.added,
+                    ),
+                    (
+                      removedCount,
+                      l10n.deletedFilter,
+                      const Color(0xFFB93829),
+                      _ChangeFilter.removed,
+                    ),
+                  ])
+                    Container(
                       decoration: BoxDecoration(
                         gradient: const LinearGradient(
                           colors: [Color(0xFFFFFFFF), Color(0xFFF7FBF8)],
@@ -599,10 +601,8 @@ class _ResultsScreenViewState extends State<ResultsScreenView> {
                         ),
                       ),
                     ),
-                  ),
                 ],
-              ],
-            ),
+              ),
             ),
             const SizedBox(height: 10),
           ],
@@ -809,13 +809,20 @@ class _ResultsScreenViewState extends State<ResultsScreenView> {
                   ],
                 ),
               ),
-            for (final warning in displayedWarnings)
-              _warningCard(warning),
             _buildPaginationBar(totalItems, totalPages),
+            if (displayedWarnings.isNotEmpty)
+              _buildWorkbookNoticesSection(
+                displayedWarnings,
+                autoExpand: displayedWarnings.length <= 1 || items.isEmpty,
+              ),
           ],
-          if (isTableView)
-            for (final warning in displayedWarnings)
-              _warningCard(warning),
+          if (isTableView && displayedWarnings.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            _buildWorkbookNoticesSection(
+              displayedWarnings,
+              autoExpand: displayedWarnings.length <= 1,
+            ),
+          ],
           const SizedBox(height: 12),
         ],
       ),
@@ -882,11 +889,193 @@ class _ResultsScreenViewState extends State<ResultsScreenView> {
     return images;
   }
 
+  void _openImagePreviewDialog(String sheetTitle, Uint8List bytes) {
+    final isVi = context.l10n.isVietnamese;
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => Dialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      isVi ? 'Ảnh nổi · $sheetTitle' : 'Floating image · $sheetTitle',
+                      style: const TextStyle(
+                        fontFamily: DytavaTypography.primaryFont,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF1E293B),
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  IconButton(
+                    visualDensity: VisualDensity.compact,
+                    onPressed: () => Navigator.of(ctx).pop(),
+                    icon: const Icon(Icons.close_rounded, size: 20),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 320),
+                child: Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF8FAFC),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                  ),
+                  child: InteractiveViewer(
+                    child: Image.memory(bytes, fit: BoxFit.contain),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildWorkbookNoticesSection(
+    List<String> warnings, {
+    required bool autoExpand,
+  }) {
+    final l10n = context.l10n;
+    final isVi = l10n.isVietnamese;
+    final expanded = _noticesExpandedOverride ?? autoExpand;
+
+    final sheetNames = <String>{};
+    for (final w in warnings) {
+      final idx = w.indexOf(':');
+      if (idx > 0) {
+        sheetNames.add(w.substring(0, idx).trim());
+      }
+    }
+    final summarySubtitle = sheetNames.isNotEmpty
+        ? '${sheetNames.join(", ")} · ${isVi ? "chạm để ${expanded ? "thu gọn" : "xem chi tiết"}" : "tap to ${expanded ? "collapse" : "view details"}"}'
+        : (isVi
+            ? 'Đối tượng nằm ngoài lưới ô dữ liệu (ảnh nổi, biểu đồ, ô gộp...)'
+            : 'Objects outside cell grid (floating images, charts, merged cells...)');
+
+    return Container(
+      key: const ValueKey('workbook-notices-section'),
+      margin: const EdgeInsets.only(top: 4),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFFCF5),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFFDE68A)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Material(
+            type: MaterialType.transparency,
+            child: InkWell(
+              key: const ValueKey('workbook-notices-toggle'),
+              borderRadius: BorderRadius.circular(14),
+              onTap: () => setState(() => _noticesExpandedOverride = !expanded),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 28,
+                      height: 28,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFEF3C7),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: const Icon(
+                        Icons.info_outline_rounded,
+                        size: 16,
+                        color: Color(0xFFB45309),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            isVi
+                                ? 'Lưu ý ngoài lưới ô (${warnings.length})'
+                                : 'Outside-grid notices (${warnings.length})',
+                            style: const TextStyle(
+                              fontFamily: DytavaTypography.primaryFont,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF92400E),
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            summarySubtitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontFamily: DytavaTypography.primaryFont,
+                              fontSize: 11.5,
+                              color: Color(0xFF78350F),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Icon(
+                      expanded
+                          ? Icons.keyboard_arrow_up_rounded
+                          : Icons.keyboard_arrow_down_rounded,
+                      size: 20,
+                      color: const Color(0xFFB45309),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          if (expanded)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Divider(height: 10, color: Color(0xFFFDE68A)),
+                  for (final warning in warnings) _warningCard(warning),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
   Widget _warningCard(String warning) {
     final l10n = context.l10n;
-    final isImageNotice = warning.contains('ảnh') ||
-        warning.contains('đối tượng nổi') ||
-        warning.contains('Place over Cells');
+    final lower = warning.toLowerCase();
+    final isChartNotice = lower.contains('biểu đồ') || lower.contains('chart');
+    final isShapeNotice =
+        lower.contains('hình vẽ') || lower.contains('hộp văn bản');
+    final isMergedNotice = lower.contains('ô gộp') || lower.contains('merge');
+    final isImageNotice = !isChartNotice &&
+        !isShapeNotice &&
+        (lower.contains('ảnh') ||
+            lower.contains('đối tượng nổi') ||
+            warning.contains('Place over Cells'));
+
     final colonIndex = warning.indexOf(':');
     final String title;
     final String description;
@@ -894,23 +1083,63 @@ class _ResultsScreenViewState extends State<ResultsScreenView> {
       title = warning.substring(0, colonIndex).trim();
       description = warning.substring(colonIndex + 1).trim();
     } else {
-      title = isImageNotice
-          ? (l10n.isVietnamese ? 'Ảnh / Đối tượng nổi' : 'Image / Floating object')
-          : (l10n.isVietnamese ? 'Thông báo' : 'Notice');
+      title = isChartNotice
+          ? l10n.chartFloatingBadge
+          : isShapeNotice
+              ? l10n.shapeFloatingBadge
+              : isImageNotice
+                  ? l10n.placeOverCellsBadge
+                  : (l10n.isVietnamese ? 'Lưu ý' : 'Notice');
       description = warning;
     }
+
+    final (IconData icon, String badgeLabel, Color badgeFg, Color badgeBg) =
+        isChartNotice
+            ? (
+                Icons.bar_chart_rounded,
+                l10n.chartFloatingBadge,
+                const Color(0xFF0369A1),
+                const Color(0xFFE0F2FE),
+              )
+            : isShapeNotice
+                ? (
+                    Icons.category_outlined,
+                    l10n.shapeFloatingBadge,
+                    const Color(0xFF6D28D9),
+                    const Color(0xFFEDE9FE),
+                  )
+                : isMergedNotice
+                    ? (
+                        Icons.call_merge_rounded,
+                        l10n.mergedCellsBadge,
+                        const Color(0xFF475569),
+                        const Color(0xFFF1F5F9),
+                      )
+                    : isImageNotice
+                        ? (
+                            Icons.image_outlined,
+                            l10n.placeOverCellsBadge,
+                            const Color(0xFFB45309),
+                            const Color(0xFFFEF3C7),
+                          )
+                        : (
+                            Icons.info_outline,
+                            l10n.isVietnamese ? 'Lưu ý' : 'Notice',
+                            DytavaColors.primaryDark,
+                            DytavaColors.primaryLight,
+                          );
 
     final images =
         isImageNotice ? _findImagesForSheet(title) : const <Uint8List>[];
 
     return Padding(
       key: ValueKey('warning-${warning.hashCode}'),
-      padding: const EdgeInsets.only(bottom: 6),
+      padding: const EdgeInsets.only(top: 6),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(
-          color: const Color(0xFFFFFCF5),
-          borderRadius: BorderRadius.circular(12),
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(10),
           border: Border.all(color: const Color(0xFFFDE68A)),
         ),
         child: Column(
@@ -919,13 +1148,7 @@ class _ResultsScreenViewState extends State<ResultsScreenView> {
           children: [
             Row(
               children: [
-                Icon(
-                  isImageNotice ? Icons.layers_outlined : Icons.info_outline,
-                  size: 14,
-                  color: isImageNotice
-                      ? const Color(0xFFB45309)
-                      : DytavaColors.textSecondary,
-                ),
+                Icon(icon, size: 15, color: badgeFg),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
@@ -939,52 +1162,45 @@ class _ResultsScreenViewState extends State<ResultsScreenView> {
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                if (isImageNotice)
-                  buildResultBadge(
-                    l10n.placeOverCellsBadge,
-                    const Color(0xFFB45309),
-                    const Color(0xFFFEF3C7),
-                  )
-                else
-                  buildResultBadge(
-                    l10n.isVietnamese ? 'Thông báo' : 'Notice',
-                    DytavaColors.primaryDark,
-                    DytavaColors.primaryLight,
-                  ),
+                const SizedBox(width: 6),
+                buildResultBadge(badgeLabel, badgeFg, badgeBg),
               ],
             ),
-            const SizedBox(height: 3),
+            const SizedBox(height: 5),
             Text(
               description,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
               style: const TextStyle(
                 fontFamily: DytavaTypography.primaryFont,
-                fontSize: 11.5,
-                color: Color(0xFF64748B),
+                fontSize: 12,
+                height: 1.4,
+                color: Color(0xFF475569),
               ),
             ),
             if (images.isNotEmpty) ...[
-              const SizedBox(height: 6),
+              const SizedBox(height: 8),
               SizedBox(
-                height: 48,
+                height: 54,
                 child: ListView.separated(
                   scrollDirection: Axis.horizontal,
                   itemCount: images.length,
                   separatorBuilder: (_, _) => const SizedBox(width: 8),
-                  itemBuilder: (_, idx) => Container(
-                    width: 88,
-                    height: 48,
-                    padding: const EdgeInsets.all(4),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: const Color(0xFFE2E8F0)),
-                    ),
-                    child: Image.memory(
-                      images[idx],
-                      fit: BoxFit.contain,
-                      filterQuality: FilterQuality.none,
+                  itemBuilder: (_, idx) => InkWell(
+                    borderRadius: BorderRadius.circular(8),
+                    onTap: () => _openImagePreviewDialog(title, images[idx]),
+                    child: Container(
+                      width: 92,
+                      height: 54,
+                      padding: const EdgeInsets.all(4),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF8FAFC),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                      ),
+                      child: Image.memory(
+                        images[idx],
+                        fit: BoxFit.contain,
+                        filterQuality: FilterQuality.none,
+                      ),
                     ),
                   ),
                 ),

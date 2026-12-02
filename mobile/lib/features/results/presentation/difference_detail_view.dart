@@ -223,7 +223,11 @@ class DifferenceDetailScreenView extends StatelessWidget {
           if (cell.kind == CellKind.image &&
               cell.imageBytes != null &&
               cell.imageBytes!.isNotEmpty) ...[
-            buildRenderedCellImage(cell, height: 110),
+            buildRenderedCellImage(
+              cell,
+              height: 110,
+              showTechnicalDigest: true,
+            ),
             const SizedBox(height: 6),
           ],
           SelectableText(
@@ -303,7 +307,7 @@ class DifferenceDetailScreenView extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                Flexible(
+                Expanded(
                   child: InkWell(
                     onTap: () => _openQuickNav(context, list, index),
                     borderRadius: BorderRadius.circular(6),
@@ -339,12 +343,18 @@ class DifferenceDetailScreenView extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                Text(
-                  '$reviewedPercent% reviewed',
-                  style: const TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: DytavaColors.primary,
+                Flexible(
+                  flex: 0,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      '$reviewedPercent% reviewed',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: DytavaColors.primary,
+                      ),
+                    ),
                   ),
                 ),
               ],
@@ -554,89 +564,117 @@ class DifferenceDetailScreenView extends StatelessWidget {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            TextButton(
-              onPressed: index > 0
-                  ? () => onSelectCellId(list[index - 1].id)
-                  : null,
-              style: TextButton.styleFrom(
-                minimumSize: const Size(44, 44),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 8,
-                  vertical: 6,
-                ),
-                foregroundColor: DytavaColors.primary,
-                disabledForegroundColor:
-                    DytavaColors.textSecondary.withValues(alpha: 0.35),
-                textStyle: const TextStyle(
-                  fontWeight: FontWeight.w600,
-                  fontSize: 13,
-                ),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.arrow_back_rounded, size: 16),
-                  const SizedBox(width: 4),
-                  Text(context.l10n.previous),
-                ],
-              ),
-            ),
             Flexible(
-              child: InkWell(
-                onTap: () => _openQuickNav(context, list, index),
-                borderRadius: BorderRadius.circular(8),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 6,
-                    vertical: 8,
+              flex: 3,
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(
+                  onPressed: index > 0
+                      ? () => onSelectCellId(list[index - 1].id)
+                      : null,
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size(44, 44),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 6,
+                    ),
+                    foregroundColor: DytavaColors.primary,
+                    disabledForegroundColor:
+                        DytavaColors.textSecondary.withValues(alpha: 0.35),
+                    textStyle: const TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13,
+                    ),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(
-                        '${index < 0 ? 1 : index + 1} / ${list.isEmpty ? 1 : list.length}',
-                        style: const TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFF334155),
+                      const Icon(Icons.arrow_back_rounded, size: 16),
+                      const SizedBox(width: 4),
+                      Flexible(
+                        child: Text(
+                          context.l10n.previous,
+                          overflow: TextOverflow.ellipsis,
                         ),
-                      ),
-                      const SizedBox(width: 2),
-                      const Icon(
-                        Icons.unfold_more_rounded,
-                        size: 14,
-                        color: Color(0xFF64748B),
                       ),
                     ],
                   ),
                 ),
               ),
             ),
-            TextButton(
-              onPressed: index >= 0 && index < list.length - 1
-                  ? () => onSelectCellId(list[index + 1].id)
-                  : null,
-              style: TextButton.styleFrom(
-                minimumSize: const Size(44, 44),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 8,
-                  vertical: 6,
-                ),
-                foregroundColor: DytavaColors.primary,
-                disabledForegroundColor:
-                    DytavaColors.textSecondary.withValues(alpha: 0.35),
-                textStyle: const TextStyle(
-                  fontWeight: FontWeight.w600,
-                  fontSize: 13,
+            Flexible(
+              flex: 2,
+              child: Center(
+                child: InkWell(
+                  onTap: () => _openQuickNav(context, list, index),
+                  borderRadius: BorderRadius.circular(8),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 4,
+                      vertical: 8,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            '${index < 0 ? 1 : index + 1} / ${list.isEmpty ? 1 : list.length}',
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF334155),
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        const SizedBox(width: 2),
+                        const Icon(
+                          Icons.unfold_more_rounded,
+                          size: 14,
+                          color: Color(0xFF64748B),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(context.l10n.next),
-                  const SizedBox(width: 4),
-                  const Icon(Icons.arrow_forward_rounded, size: 16),
-                ],
+            ),
+            Flexible(
+              flex: 3,
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  onPressed: index >= 0 && index < list.length - 1
+                      ? () => onSelectCellId(list[index + 1].id)
+                      : null,
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size(44, 44),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 6,
+                    ),
+                    foregroundColor: DytavaColors.primary,
+                    disabledForegroundColor:
+                        DytavaColors.textSecondary.withValues(alpha: 0.35),
+                    textStyle: const TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13,
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          context.l10n.next,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      const Icon(Icons.arrow_forward_rounded, size: 16),
+                    ],
+                  ),
+                ),
               ),
             ),
           ],

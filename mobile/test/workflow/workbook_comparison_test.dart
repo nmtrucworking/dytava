@@ -8,6 +8,7 @@ import 'package:archive/archive.dart';
 import 'package:excel/excel.dart' as xlsx;
 import 'package:dytava/design_system/design_system.dart';
 import 'package:dytava/features/workflow/screens/results_and_detail_view.dart';
+import 'package:dytava/features/workflow/widgets/sheet_mapping_review.dart';
 import 'package:excelcompare_core/excelcompare_core.dart';
 import 'package:dytava/app/workflow_composition.dart';
 import 'package:dytava/domain/workflow.dart';
@@ -473,7 +474,7 @@ void main() {
       final manualCell = sheet2A.records[0].cells['Name']!;
       expect(manualCell.kind, CellKind.image);
       expect(manualCell.imagePlacement, 'drawingAnchor');
-      expect(manualCell.rawLexeme, contains('Ảnh đặt thủ công'));
+      expect(manualCell.rawLexeme, contains('Ảnh nổi trên bảng'));
       expect(manualCell.imageBytes, isNotEmpty);
 
       // Run comparison and render ResultsScreenView + DifferenceDetailScreenView
@@ -503,10 +504,10 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // List view renders Image.memory and placement badges for both Place in Cell and Place over Cells
+      // List view renders Image.memory and clear placement badges (English default locale in bare MaterialApp)
       expect(find.byType(Image), findsWidgets);
-      expect(find.text('Ảnh trong ô (Place in Cell)'), findsWidgets);
-      expect(find.text('Ảnh đặt thủ công (Place over Cells)'), findsWidgets);
+      expect(find.text('Placed in cell'), findsWidgets);
+      expect(find.text('Floating image'), findsWidgets);
 
       // Open detail view on the modified Place in Cell photo cell
       final diffPhotoCell = result.cells.firstWhere(
@@ -534,14 +535,16 @@ void main() {
   );
 
   testWidgets(
-    'floating objects and drawing image notices render in styled cards with Place over Cells badge',
+    'outside-grid notices group into collapsible section and distinguish charts vs floating images',
     (tester) async {
       final a = load('workbook-a.xlsx', SourceSide.a),
           b = load('workbook-b.xlsx', SourceSide.b);
       final flow = createMobileWorkflow();
       addTearDown(flow.dispose);
-      final warningText =
-          'Planned: có 1 ảnh/đối tượng nổi (neo gần A43) đặt thủ công trên sheet (Place over Cells).';
+      const chartWarning =
+          'Planned: Có 1 biểu đồ trên mặt bảng (gần ô A43) — chỉ so sánh bảng số liệu gốc, không so sánh hình biểu đồ.';
+      const imageWarning =
+          'Dashboard: Có 1 ảnh chèn nổi trên mặt bảng (gần ô E19) — đối chiếu theo ô gần nhất, không cố định trong ô.';
       final baseResult = compareMobileTables(
         FrozenPlan('widget-warn', 1, a, b, config()),
         (_, _, _) {},
@@ -556,7 +559,7 @@ void main() {
         alignedRows: baseResult.alignedRows,
         durationMs: baseResult.durationMs,
         sheetResults: baseResult.sheetResults,
-        warnings: [warningText],
+        warnings: [chartWarning, imageWarning],
       );
       flow.validity = ResultValidity.current;
       flow.jobState = JobState.completed;
@@ -579,13 +582,25 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Card is rendered with title, badge and description
-      expect(find.byKey(ValueKey('warning-${warningText.hashCode}')), findsOneWidget);
-      expect(find.text('Planned'), findsWidgets);
-      expect(find.text('Place over Cells'), findsOneWidget);
+      // Multiple notices start collapsed into a single summary banner
+      expect(find.byKey(const ValueKey('workbook-notices-section')), findsOneWidget);
+      expect(find.text('Outside-grid notices (2)'), findsOneWidget);
+      expect(find.byKey(ValueKey('warning-${chartWarning.hashCode}')), findsNothing);
+
+      // Tap toggle to expand full untruncated explanations and distinct badges
+      final toggleFinder = find.byKey(const ValueKey('workbook-notices-toggle'));
+      await tester.ensureVisible(toggleFinder);
+      await tester.pumpAndSettle();
+      await tester.tap(toggleFinder);
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(ValueKey('warning-${chartWarning.hashCode}')), findsOneWidget);
+      expect(find.byKey(ValueKey('warning-${imageWarning.hashCode}')), findsOneWidget);
+      expect(find.text('Floating chart'), findsOneWidget);
+      expect(find.text('Floating image'), findsOneWidget);
       expect(
         find.text(
-          'có 1 ảnh/đối tượng nổi (neo gần A43) đặt thủ công trên sheet (Place over Cells).',
+          'Có 1 biểu đồ trên mặt bảng (gần ô A43) — chỉ so sánh bảng số liệu gốc, không so sánh hình biểu đồ.',
         ),
         findsOneWidget,
       );
@@ -663,6 +678,85 @@ void main() {
       await tester.tap(firstTile);
       await tester.pumpAndSettle();
       expect(selectedNextId, isNotNull);
+    },
+  );
+
+  testWidgets(
+    'SheetMappingReview modal mode displays clear A-to-B pairing, supports undoing a manual pair, and resets overrides',
+    (tester) async {
+      final flow = createMobileWorkflow();
+      addTearDown(flow.dispose);
+
+      // Build Workbook A with 3 ambiguous sheets and Workbook B with 2 ambiguous sheets
+      final wbA = xlsx.Excel.createExcel();
+      wbA.rename('Sheet1', '01 Dashboard');
+      wbA['01 Dashboard'].appendRow([xlsx.TextCellValue('MetricA')]);
+      wbA['02 Timeline'].appendRow([xlsx.TextCellValue('TaskA')]);
+      wbA['03 Finance'].appendRow([xlsx.TextCellValue('CostA')]);
+
+      final wbB = xlsx.Excel.createExcel();
+      wbB.rename('Sheet1', 'Summary_V2');
+      wbB['Summary_V2'].appendRow([xlsx.TextCellValue('MetricB')]);
+      wbB['Schedule_V2'].appendRow([xlsx.TextCellValue('TaskB')]);
+
+      await tester.runAsync(() async {
+        for (final (side, name, bytes) in [
+          (SourceSide.a, 'plan-a.xlsx', Uint8List.fromList(wbA.save()!)),
+          (SourceSide.b, 'plan-b.xlsx', Uint8List.fromList(wbB.save()!)),
+        ]) {
+          final info = MobileFileUploadService.processFileBytes(
+            side: side,
+            fileName: name,
+            bytes: bytes,
+          );
+          await flow.selectSource(side, info.format, info.privateRef, name);
+          await flow.importSource(side);
+        }
+      });
+
+      expect(flow.sheetMapping!.complete, isFalse);
+      expect(flow.sheetMapping!.unresolvedA.length, 3);
+      expect(flow.sheetMapping!.unresolvedB.length, 2);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: DytavaTheme.lightTheme,
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: AnimatedBuilder(
+                animation: flow,
+                builder: (_, _) => SheetMappingReview(flow: flow, inModal: true),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Available B sheets are shown clearly up-front
+      expect(find.textContaining('Summary_V2'), findsOneWidget);
+      expect(find.textContaining('Schedule_V2'), findsOneWidget);
+
+      // Manually pair '01 Dashboard' -> 'Summary_V2' and check undo capability
+      flow.resolveSheetPair('01 Dashboard', 'Summary_V2');
+      await tester.pumpAndSettle();
+      expect(flow.sheetMapping!.pairs.length, 1);
+      expect(find.text('Selected'), findsOneWidget);
+
+      // Undo single manual pair
+      await tester.tap(find.byKey(const ValueKey('unpair-sheet-sheet:0:0')));
+      await tester.pumpAndSettle();
+      expect(flow.sheetMapping!.pairs, isEmpty);
+      expect(flow.sheetMapping!.unresolvedA.length, 3);
+
+      // Mark all remaining sheets separate with 1 tap, then reset
+      await tester.tap(find.byKey(const ValueKey('keep-unpaired-sheets-button')));
+      await tester.pumpAndSettle();
+      expect(flow.sheetMapping!.complete, isTrue);
+
+      await tester.tap(find.byKey(const ValueKey('sheet-mapping-reset')));
+      await tester.pumpAndSettle();
+      expect(flow.sheetMapping!.complete, isFalse);
     },
   );
 }

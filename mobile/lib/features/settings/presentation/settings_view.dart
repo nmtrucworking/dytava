@@ -278,13 +278,17 @@ class _WorkflowSettingsViewState extends State<WorkflowSettingsView> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
-                      l10n.helpAndSupport,
-                      style: const TextStyle(
-                        fontFamily: DytavaTypography.primaryFont,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: DytavaColors.primary,
+                    Flexible(
+                      child: Text(
+                        l10n.helpAndSupport,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontFamily: DytavaTypography.primaryFont,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: DytavaColors.primary,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 5),
@@ -378,7 +382,8 @@ class _WorkflowSettingsViewState extends State<WorkflowSettingsView> {
     return AnimatedContainer(
       duration: const Duration(milliseconds: 220),
       curve: Curves.easeOutCubic,
-      height: 44,
+      constraints: const BoxConstraints(minHeight: 44),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
         color: selected ? const Color(0xFFE3F2E8) : Colors.white,
         borderRadius: BorderRadius.circular(20),
@@ -397,15 +402,18 @@ class _WorkflowSettingsViewState extends State<WorkflowSettingsView> {
             onTap();
           },
           child: Center(
-            child: Text(
-              label,
-              style: TextStyle(
-                fontFamily: DytavaTypography.primaryFont,
-                fontSize: 13,
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-                color: selected
-                    ? const Color(0xFF166534)
-                    : const Color(0xFF475569),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontFamily: DytavaTypography.primaryFont,
+                  fontSize: 13,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                  color: selected
+                      ? const Color(0xFF166534)
+                      : const Color(0xFF475569),
+                ),
               ),
             ),
           ),
@@ -588,7 +596,10 @@ class _WorkflowSettingsViewState extends State<WorkflowSettingsView> {
                   ),
                 ),
                 const SizedBox(width: 12),
-                trailing,
+                Flexible(
+                  flex: 0,
+                  child: trailing,
+                ),
               ],
             ),
           ),

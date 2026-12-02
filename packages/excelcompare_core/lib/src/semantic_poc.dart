@@ -69,9 +69,9 @@ ComparisonDecision? compareCellContent(SourceCell a, SourceCell b) {
   final placementA = a.imagePlacement, placementB = b.imagePlacement;
   final placementLabel = (placementA == 'drawingAnchor' || placementB == 'drawingAnchor')
       ? (placementA == placementB
-          ? 'ảnh đặt thủ công (Place over Cells)'
-          : 'ảnh nhúng (${placementA == 'drawingAnchor' ? 'đặt thủ công' : 'trong ô'} ↔ ${placementB == 'drawingAnchor' ? 'đặt thủ công' : 'trong ô'})')
-      : 'ảnh nhúng';
+          ? 'ảnh nổi trên mặt bảng'
+          : 'ảnh (${placementA == 'drawingAnchor' ? 'nổi trên bảng' : 'nằm trong ô'} ↔ ${placementB == 'drawingAnchor' ? 'nổi trên bảng' : 'nằm trong ô'})')
+      : 'ảnh nằm trong ô';
   return result(
       same ? DecisionStatus.exact : DecisionStatus.different,
       'image/bytes',

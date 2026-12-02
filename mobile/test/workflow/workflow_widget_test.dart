@@ -3,11 +3,13 @@ import 'package:dytava/application/workflow_controller.dart';
 import 'package:dytava/design_system/design_system.dart';
 import 'package:dytava/domain/workflow.dart';
 import 'package:dytava/features/workflow/workflow_page.dart';
+import 'package:dytava/infrastructure/database/comparison_database.dart';
 import 'package:dytava/infrastructure/demo/demo_workflow_ports.dart';
 import 'package:dytava/main.dart';
 import 'package:excelcompare_core/excelcompare_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart' hide ComparisonResult;
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 Future<void> tap(WidgetTester tester, String text) async {
   final target = find.text(text).first;
@@ -34,6 +36,23 @@ Future<void> prepare(WorkflowController flow) async {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUpAll(() {
+    sqfliteFfiInit();
+  });
+
+  setUp(() async {
+    await ComparisonDatabase.instance.init(
+      customPath: inMemoryDatabasePath,
+      customFactory: databaseFactoryFfi,
+    );
+    await ComparisonDatabase.instance.clearAll();
+  });
+
+  tearDown(() async {
+    await ComparisonDatabase.instance.clearAll();
+  });
   testWidgets('Import, auto compare, filter, inspect and export a report', (
     tester,
   ) async {
@@ -125,6 +144,7 @@ void main() {
       await tap(tester, 'Start comparison');
       expect(flow.resultCurrent, isTrue);
       expect(flow.config.policyConfirmed, isTrue);
+      await tester.pump(const Duration(seconds: 11));
       expect(tester.takeException(), isNull);
     },
   );
@@ -499,6 +519,7 @@ void main() {
       final nextRect = tester.getRect(nextBtnFinder);
       expect(nextRect.width, greaterThanOrEqualTo(44));
       expect(nextRect.height, greaterThanOrEqualTo(44));
+      await tester.pump(const Duration(seconds: 11));
       semanticsHandle.dispose();
     },
   );

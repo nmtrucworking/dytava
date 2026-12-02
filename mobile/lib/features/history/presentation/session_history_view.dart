@@ -4,6 +4,7 @@ import '../../../application/workflow_controller.dart';
 import '../../../design_system/design_system.dart';
 import '../../../domain/workflow.dart';
 import '../../../l10n/app_localizations.dart';
+import 'recent_comparison_card.dart';
 
 /// Giao diện phụ trợ: Lịch sử phiên so sánh (phân trang, xóa từng mục & xóa tất cả)
 class WorkflowSessionHistoryView extends StatefulWidget {
@@ -66,32 +67,6 @@ class _WorkflowSessionHistoryViewState extends State<WorkflowSessionHistoryView>
         _loading = false;
       });
       widget.onCountChanged?.call(count);
-    }
-  }
-
-  String _formatSessionDate(DateTime date) {
-    final now = DateTime.now();
-    final isToday = date.year == now.year &&
-        date.month == now.month &&
-        date.day == now.day;
-    final yesterday = now.subtract(const Duration(days: 1));
-    final isYesterday = date.year == yesterday.year &&
-        date.month == yesterday.month &&
-        date.day == yesterday.day;
-
-    final timeStr =
-        '${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
-    if (isToday) {
-      return 'Today, $timeStr';
-    } else if (isYesterday) {
-      return 'Yesterday, $timeStr';
-    } else {
-      const months = [
-        'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-        'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
-      ];
-      final m = months[date.month - 1];
-      return '$m ${date.day}, $timeStr';
     }
   }
 
@@ -382,171 +357,23 @@ class _WorkflowSessionHistoryViewState extends State<WorkflowSessionHistoryView>
                   await widget.flow.deleteSavedSession(s.sessionId);
                   await _loadPage(page: _currentPage);
                 },
-                child: Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 38,
-                        height: 38,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFE6F2EA),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: const Text(
-                          'X',
-                          style: TextStyle(
-                            fontFamily: DytavaTypography.primaryFont,
-                            fontWeight: FontWeight.w800,
-                            fontSize: 15,
-                            color: Color(0xFF107C41),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Container(
-                          decoration: BoxDecoration(
-                            gradient: const LinearGradient(
-                              colors: [
-                                Color(0xFFF6FAF7),
-                                Color(0xFFE4F2E9),
-                                Color(0xFFBDE0C9),
-                              ],
-                              stops: [0.0, 0.55, 1.0],
-                              begin: Alignment.centerLeft,
-                              end: Alignment.centerRight,
-                            ),
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          child: Material(
-                            type: MaterialType.transparency,
-                            child: InkWell(
-                              borderRadius: BorderRadius.circular(14),
-                              onTap: () async {
-                                if (widget.onRestoreSession != null) {
-                                  widget.onRestoreSession!(s.sessionId);
-                                } else {
-                                  await widget.flow.restoreSavedSession(s.sessionId);
-                                  widget.onOpenResults();
-                                }
-                              },
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 14,
-                                  vertical: 11,
-                                ),
-                                child: Row(
-                                  children: [
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            s.labelA.isNotEmpty
-                                                ? s.labelA
-                                                : (context.l10n.isVietnamese
-                                                      ? 'Phiên đối chiếu'
-                                                      : 'Comparison Session'),
-                                            style: const TextStyle(
-                                              fontFamily: DytavaTypography.primaryFont,
-                                              fontSize: 14.5,
-                                              fontWeight: FontWeight.w700,
-                                              color: Color(0xFF1E293B),
-                                            ),
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                          ),
-                                          const SizedBox(height: 3),
-                                          Row(
-                                            children: [
-                                              const Icon(
-                                                Icons.calendar_today_outlined,
-                                                size: 12,
-                                                color: Color(0xFF64748B),
-                                              ),
-                                              const SizedBox(width: 4),
-                                              Flexible(
-                                                child: Text(
-                                                  _formatSessionDate(s.createdAt),
-                                                  maxLines: 1,
-                                                  overflow: TextOverflow.ellipsis,
-                                                  style: const TextStyle(
-                                                    fontFamily: DytavaTypography.primaryFont,
-                                                    fontSize: 11.5,
-                                                    color: Color(0xFF64748B),
-                                                  ),
-                                                ),
-                                              ),
-                                              const SizedBox(width: 6),
-                                              const Text(
-                                                '·',
-                                                style: TextStyle(
-                                                  color: Color(0xFF94A3B8),
-                                                  fontWeight: FontWeight.bold,
-                                                ),
-                                              ),
-                                              const SizedBox(width: 6),
-                                              const Icon(
-                                                Icons.layers_outlined,
-                                                size: 13,
-                                                color: Color(0xFF64748B),
-                                              ),
-                                              const SizedBox(width: 4),
-                                              Flexible(
-                                                child: Text(
-                                                  context.l10n.workbooksCount(2),
-                                                  maxLines: 1,
-                                                  overflow: TextOverflow.ellipsis,
-                                                  style: const TextStyle(
-                                                    fontFamily: DytavaTypography.primaryFont,
-                                                    fontSize: 11.5,
-                                                    color: Color(0xFF64748B),
-                                                  ),
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    IconButton(
-                                      icon: const Icon(
-                                        Icons.delete_outline_rounded,
-                                        size: 18,
-                                        color: Color(0xFF64748B),
-                                      ),
-                                      splashRadius: 20,
-                                      padding: EdgeInsets.zero,
-                                      constraints: const BoxConstraints(
-                                        minWidth: 44,
-                                        minHeight: 44,
-                                      ),
-                                      tooltip: 'Delete',
-                                      onPressed: () async {
-                                        final ok = await _confirmDeleteItem(context, s);
-                                        if (ok) {
-                                          await widget.flow.deleteSavedSession(s.sessionId);
-                                          await _loadPage(page: _currentPage);
-                                        }
-                                      },
-                                    ),
-                                    const SizedBox(width: 2),
-                                    const Icon(
-                                      Icons.chevron_right_rounded,
-                                      size: 18,
-                                      color: Color(0xFF1E293B),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
+                child: RecentComparisonCard(
+                  session: s,
+                  onTap: () async {
+                    if (widget.onRestoreSession != null) {
+                      widget.onRestoreSession!(s.sessionId);
+                    } else {
+                      await widget.flow.restoreSavedSession(s.sessionId);
+                      widget.onOpenResults();
+                    }
+                  },
+                  onDelete: () async {
+                    final ok = await _confirmDeleteItem(context, s);
+                    if (ok) {
+                      await widget.flow.deleteSavedSession(s.sessionId);
+                      await _loadPage(page: _currentPage);
+                    }
+                  },
                 ),
               );
             },

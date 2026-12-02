@@ -226,12 +226,27 @@ Map<String, XlsxSheetContent> inspectXlsxCellContent(Archive archive) {
       for (final entry in drawingInspection.anchoredCells.entries) {
         cells.putIfAbsent(entry.key, () => entry.value);
       }
-      if (drawingInspection.summaries.isNotEmpty) {
+      if (drawingInspection.imageAnchors.isNotEmpty) {
         warnings.add(
-          '$name: có ${drawingInspection.summaries.length} ảnh/đối tượng nổi (${drawingInspection.summaries.join(', ')}) đặt thủ công trên sheet (Place over Cells).',
+          '$name: Có ${drawingInspection.imageAnchors.length} ảnh chèn nổi trên mặt bảng (${drawingInspection.imageAnchors.join(', ')}) — đối chiếu theo ô gần nhất, không cố định trong ô.',
         );
-      } else {
-        warnings.add('$name: ảnh/đối tượng nổi chưa được so sánh như ô.');
+      }
+      if (drawingInspection.chartAnchors.isNotEmpty) {
+        warnings.add(
+          '$name: Có ${drawingInspection.chartAnchors.length} biểu đồ trên mặt bảng (${drawingInspection.chartAnchors.join(', ')}) — chỉ so sánh bảng số liệu gốc, không so sánh hình biểu đồ.',
+        );
+      }
+      if (drawingInspection.shapeAnchors.isNotEmpty) {
+        warnings.add(
+          '$name: Có ${drawingInspection.shapeAnchors.length} hình vẽ/hộp văn bản nổi (${drawingInspection.shapeAnchors.join(', ')}) — nằm ngoài lưới ô nên không tính vào thay đổi ô.',
+        );
+      }
+      if (drawingInspection.imageAnchors.isEmpty &&
+          drawingInspection.chartAnchors.isEmpty &&
+          drawingInspection.shapeAnchors.isEmpty) {
+        warnings.add(
+          '$name: Có đối tượng đồ họa nổi ngoài lưới ô nên không so sánh như giá trị ô.',
+        );
       }
     }
     if (all(sheet, 'oleObject').isNotEmpty) {
@@ -254,7 +269,12 @@ Map<String, XlsxSheetContent> inspectXlsxCellContent(Archive archive) {
   return result;
 }
 
-({List<String> summaries, Map<String, SourceCell> anchoredCells})
+({
+  List<String> imageAnchors,
+  List<String> chartAnchors,
+  List<String> shapeAnchors,
+  Map<String, SourceCell> anchoredCells,
+})
 _inspectSheetDrawings(
   Archive archive,
   XmlDocument? Function(String?) doc,
@@ -264,7 +284,9 @@ _inspectSheetDrawings(
   Map<String, SourceCell> imageCache,
 ) {
   final sheetRels = rels(sheetPath);
-  final summaries = <String>[];
+  final imageAnchors = <String>[];
+  final chartAnchors = <String>[];
+  final shapeAnchors = <String>[];
   final anchoredCells = <String, SourceCell>{};
   String colLetters(int colZeroBased) {
     var col = colZeroBased + 1;
@@ -347,7 +369,7 @@ _inspectSheetDrawings(
               return SourceCell(
                 CellKind.image,
                 rawLexeme:
-                    '[Ảnh đặt thủ công${anchorCell != null ? " · neo $anchorCell" : ""} · SHA-256 $digest]',
+                    '[Ảnh nổi trên bảng${anchorCell != null ? " · gần ô $anchorCell" : ""}]',
                 imageBytes: bytes,
                 imageDigest: digest,
                 mediaType: mediaFile.name.split('.').last.toLowerCase(),
@@ -355,20 +377,29 @@ _inspectSheetDrawings(
               );
             },
           );
-          final shortHash = cell.imageDigest!.substring(0, 8);
           if (anchorCell != null) {
             anchoredCells.putIfAbsent(anchorCell, () => cell);
           }
-          summaries.add(
-            anchorCell != null
-                ? 'neo gần $anchorCell · SHA $shortHash'
-                : 'tọa độ tự do · SHA $shortHash',
+          imageAnchors.add(
+            anchorCell != null ? 'gần ô $anchorCell' : 'vị trí tự do',
           );
-        } else if (anchorCell != null) {
-          summaries.add('neo gần $anchorCell');
+        } else {
+          final locLabel =
+              anchorCell != null ? 'gần ô $anchorCell' : 'vị trí tự do';
+          if (all(anchor, 'chart').isNotEmpty ||
+              all(anchor, 'graphicFrame').isNotEmpty) {
+            chartAnchors.add(locLabel);
+          } else {
+            shapeAnchors.add(locLabel);
+          }
         }
       }
     }
   }
-  return (summaries: summaries, anchoredCells: anchoredCells);
+  return (
+    imageAnchors: imageAnchors,
+    chartAnchors: chartAnchors,
+    shapeAnchors: shapeAnchors,
+    anchoredCells: anchoredCells,
+  );
 }

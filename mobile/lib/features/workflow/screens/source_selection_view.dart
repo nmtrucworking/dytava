@@ -88,15 +88,24 @@ class _SourceSelectionViewState extends State<SourceSelectionView> {
                     ],
                   ),
                   const SizedBox(height: 8),
-                  SheetMappingReview(flow: widget.flow),
-                  const SizedBox(height: 12),
-                  WorkflowPrimaryButton(
-                    key: const ValueKey('sheet-matches-modal-done'),
-                    label: isComplete
-                        ? (context.l10n.isVietnamese ? 'Hoàn tất ghép sheet' : 'Done')
-                        : context.l10n.close,
-                    onPressed: () => Navigator.pop(sheetContext),
-                  ),
+                  SheetMappingReview(flow: widget.flow, inModal: true),
+                  const SizedBox(height: 16),
+                  if (isComplete)
+                    WorkflowPrimaryButton(
+                      key: const ValueKey('sheet-matches-modal-done'),
+                      label: context.l10n.isVietnamese
+                          ? 'Xác nhận ghép sheet'
+                          : 'Confirm sheet pairing',
+                      onPressed: () => Navigator.pop(sheetContext),
+                    )
+                  else
+                    WorkflowSecondaryButton(
+                      key: const ValueKey('sheet-matches-modal-done'),
+                      label: context.l10n.isVietnamese
+                          ? 'Đóng tạm thời'
+                          : 'Close for now',
+                      onPressed: () => Navigator.pop(sheetContext),
+                    ),
                 ],
               ),
             ),
@@ -807,7 +816,6 @@ class _SourceSelectionViewState extends State<SourceSelectionView> {
     final sheetsB = snapB?.workbookSheets.isNotEmpty == true
         ? snapB!.workbookSheets.length
         : (snapB != null ? 1 : 0);
-    final totalSheetPairs = flow.sheetMapping?.pairs.length ?? 0;
 
     return WorkflowScreenLayout(
       contentPadding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
@@ -935,110 +943,205 @@ class _SourceSelectionViewState extends State<SourceSelectionView> {
             ),
           ),
 
-          // Review sheet matches warning card (shown when pairings are uncertain)
+          // Review sheet matches card (amber when uncertain, clean summary card when paired on multi-sheet workbooks)
           if (isUncertain) ...[
-            Container(
-              margin: const EdgeInsets.only(bottom: 12),
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: const Color(0xFFFFF7ED),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: const Color(0xFFFFEDD5)),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+            Builder(
+              builder: (context) {
+                final plan = flow.sheetMapping!;
+                final maxPossiblePairs =
+                    plan.unresolvedA.length < plan.unresolvedB.length
+                        ? plan.unresolvedA.length
+                        : plan.unresolvedB.length;
+                return Container(
+                  margin: const EdgeInsets.only(bottom: 12),
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFF7ED),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: const Color(0xFFFFEDD5)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const Icon(
-                        Icons.warning_amber_rounded,
-                        color: Color(0xFFD97706),
-                        size: 32,
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Icon(
+                            Icons.warning_amber_rounded,
+                            color: Color(0xFFD97706),
+                            size: 28,
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  context.l10n.isVietnamese
+                                      ? 'Cần ghép thủ công cặp sheet (tối đa $maxPossiblePairs cặp)'
+                                      : 'Confirm sheet pairing (up to $maxPossiblePairs pairs)',
+                                  style: const TextStyle(
+                                    fontFamily: DytavaTypography.primaryFont,
+                                    fontSize: 15.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: Color(0xFF1E293B),
+                                  ),
+                                ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  context.l10n.isVietnamese
+                                      ? 'Tệp gốc (A): $sheetsA sheet  ·  Tệp cập nhật (B): $sheetsB sheet'
+                                      : 'Original (A): $sheetsA sheets  ·  Updated (B): $sheetsB sheets',
+                                  style: const TextStyle(
+                                    fontFamily: DytavaTypography.primaryFont,
+                                    fontSize: 12,
+                                    color: Color(0xFF64748B),
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  context.l10n.isVietnamese
+                                      ? 'Tên hoặc cấu trúc cột giữa hai tệp khác nhau. Hãy chọn sheet tương ứng để đối chiếu chính xác.'
+                                      : 'Sheet names or columns differ between files. Match corresponding sheets to compare accurately.',
+                                  style: const TextStyle(
+                                    fontFamily: DytavaTypography.primaryFont,
+                                    fontSize: 12.5,
+                                    color: Color(0xFF475569),
+                                    height: 1.35,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              context.l10n.isVietnamese
-                                  ? 'Xem xét ${totalSheetPairs > 0 ? totalSheetPairs : 4} cặp sheet'
-                                  : 'Review ${totalSheetPairs > 0 ? totalSheetPairs : 4} sheet matches',
-                              style: const TextStyle(
-                                fontFamily: DytavaTypography.primaryFont,
-                                fontSize: 16,
-                                fontWeight: FontWeight.w700,
-                                color: Color(0xFF1E293B),
-                              ),
+                      const SizedBox(height: 14),
+                      SizedBox(
+                        height: 46,
+                        child: ElevatedButton(
+                          key: const ValueKey('open-sheet-matches-modal-button'),
+                          onPressed: () => _openSheetMatchesModal(context),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: DytavaColors.primary,
+                            foregroundColor: Colors.white,
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
                             ),
-                            const SizedBox(height: 3),
-                            Text(
-                              context.l10n.isVietnamese
-                                  ? '$sheetsA sheet ở bản gốc  ·  $sheetsB ở bản cập nhật'
-                                  : '$sheetsA sheets in original  ·  $sheetsB in updated',
-                              style: const TextStyle(
-                                fontFamily: DytavaTypography.primaryFont,
-                                fontSize: 12,
-                                color: Color(0xFF64748B),
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                context.l10n.isVietnamese
+                                    ? 'Chọn cặp sheet đối chiếu'
+                                    : 'Match sheets',
+                                style: const TextStyle(
+                                  fontFamily: DytavaTypography.primaryFont,
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              context.l10n.isVietnamese
-                                  ? 'Một số cặp sheet chưa chắc chắn. Hãy xác nhận để tiếp tục.'
-                                  : 'Some sheet pairings are uncertain. Confirm them to continue.',
-                              style: const TextStyle(
-                                fontFamily: DytavaTypography.primaryFont,
-                                fontSize: 12.5,
-                                color: Color(0xFF475569),
-                                height: 1.3,
+                              const SizedBox(width: 8),
+                              const Icon(
+                                Icons.compare_arrows_rounded,
+                                size: 18,
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 14),
-                  SizedBox(
-                    height: 46,
-                    child: ElevatedButton(
+                );
+              },
+            ),
+          ] else if (flow.sheetMapping != null &&
+              (sheetsA > 1 || sheetsB > 1)) ...[
+            Builder(
+              builder: (context) {
+                final plan = flow.sheetMapping!;
+                final pairedCount =
+                    plan.pairs.where((p) => p.a != null && p.b != null).length;
+                final separateCount = plan.pairs.length - pairedCount;
+                return Container(
+                  margin: const EdgeInsets.only(bottom: 12),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                  ),
+                  child: Material(
+                    type: MaterialType.transparency,
+                    child: InkWell(
                       key: const ValueKey('open-sheet-matches-modal-button'),
-                      onPressed: () => _openSheetMatchesModal(context),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: DytavaColors.primary,
-                        foregroundColor: Colors.white,
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(16),
+                      onTap: () => _openSheetMatchesModal(context),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 12,
                         ),
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(
-                            context.l10n.isVietnamese
-                                ? 'Xem xét ghép cặp'
-                                : 'Review matches',
-                            style: const TextStyle(
-                              fontFamily: DytavaTypography.primaryFont,
-                              fontSize: 14,
-                              fontWeight: FontWeight.w700,
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 36,
+                              height: 36,
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFE8F5E9),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              alignment: Alignment.center,
+                              child: const Icon(
+                                Icons.table_chart_outlined,
+                                color: DytavaColors.primary,
+                                size: 20,
+                              ),
                             ),
-                          ),
-                          SizedBox(width: 8),
-                          Icon(
-                            Icons.open_in_new_rounded,
-                            size: 18,
-                          ),
-                        ],
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    context.l10n.isVietnamese
+                                        ? 'Ghép cặp Sheet'
+                                        : 'Sheet pairing',
+                                    style: const TextStyle(
+                                      fontFamily: DytavaTypography.primaryFont,
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w700,
+                                      color: Color(0xFF1E293B),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    context.l10n.isVietnamese
+                                        ? 'Đã ghép $pairedCount cặp${separateCount > 0 ? " · $separateCount sheet riêng lẻ" : ""} ($sheetsA sheet A · $sheetsB sheet B)'
+                                        : '$pairedCount pairs matched${separateCount > 0 ? " · $separateCount separate" : ""} ($sheetsA A · $sheetsB B)',
+                                    style: const TextStyle(
+                                      fontFamily: DytavaTypography.primaryFont,
+                                      fontSize: 12,
+                                      color: Color(0xFF64748B),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const Icon(
+                              Icons.chevron_right_rounded,
+                              color: Color(0xFF94A3B8),
+                              size: 22,
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
-                ],
-              ),
+                );
+              },
             ),
           ],
           const SizedBox(height: 8),

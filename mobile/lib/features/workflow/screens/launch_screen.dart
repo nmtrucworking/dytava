@@ -59,74 +59,83 @@ class _DytavaLaunchScreenState extends State<DytavaLaunchScreen>
                   children: [
                     Align(
                       alignment: const Alignment(0, -0.05),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          _reveal(
-                            t,
-                            .01,
-                            .23,
-                            12,
-                            Transform.scale(
-                              scale: .92 + .08 * _ease(t, .01, .23),
-                              child: Container(
-                                width: 112,
-                                height: 112,
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(
-                                  color: DytavaColors.primaryLight,
-                                  borderRadius: BorderRadius.circular(28),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxHeight: (size.maxHeight - 110).clamp(120.0, 700.0),
+                            maxWidth: (size.maxWidth - 48).clamp(200.0, 600.0),
+                          ),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              _reveal(
+                                t,
+                                .01,
+                                .23,
+                                12,
+                                Transform.scale(
+                                  scale: .92 + .08 * _ease(t, .01, .23),
+                                  child: Container(
+                                    width: 112,
+                                    height: 112,
+                                    alignment: Alignment.center,
+                                    decoration: BoxDecoration(
+                                      color: DytavaColors.primaryLight,
+                                      borderRadius: BorderRadius.circular(28),
+                                    ),
+                                    child: SvgPicture.asset(
+                                      'assets/dytava/figma/launch-mark.svg',
+                                      width: 67.84,
+                                      height: 61.934,
+                                    ),
+                                  ),
                                 ),
-                                child: SvgPicture.asset(
-                                  'assets/dytava/figma/launch-mark.svg',
-                                  width: 67.84,
-                                  height: 61.934,
+                              ),
+                              const SizedBox(height: 33),
+                              _reveal(
+                                t,
+                                .07,
+                                .26,
+                                8,
+                                Text(
+                                  'Dytava',
+                                  style: DytavaTypography.displayLarge.copyWith(
+                                    fontSize: 42,
+                                    color: Colors.white,
+                                  ),
                                 ),
                               ),
-                            ),
-                          ),
-                          const SizedBox(height: 33),
-                          _reveal(
-                            t,
-                            .07,
-                            .26,
-                            8,
-                            Text(
-                              'Dytava',
-                              style: DytavaTypography.displayLarge.copyWith(
-                                fontSize: 42,
-                                color: Colors.white,
+                              const SizedBox(height: 14),
+                              _reveal(
+                                t,
+                                .12,
+                                .29,
+                                6,
+                                Text(
+                                  context.l10n.appSubtitle,
+                                  style: DytavaTypography.bodyLarge.copyWith(
+                                    color: DytavaColors.primaryLight,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
                               ),
-                            ),
-                          ),
-                          const SizedBox(height: 14),
-                          _reveal(
-                            t,
-                            .12,
-                            .29,
-                            6,
-                            Text(
-                              context.l10n.appSubtitle,
-                              style: DytavaTypography.bodyLarge.copyWith(
-                                color: DytavaColors.primaryLight,
-                                fontWeight: FontWeight.w500,
+                              const SizedBox(height: 26),
+                              _reveal(
+                                t,
+                                .16,
+                                .33,
+                                6,
+                                Text(
+                                  context.l10n.appTagline,
+                                  style: DytavaTypography.bodyMedium.copyWith(
+                                    color: Colors.white,
+                                  ),
+                                ),
                               ),
-                            ),
+                            ],
                           ),
-                          const SizedBox(height: 26),
-                          _reveal(
-                            t,
-                            .16,
-                            .33,
-                            6,
-                            Text(
-                              context.l10n.appTagline,
-                              style: DytavaTypography.bodyMedium.copyWith(
-                                color: Colors.white,
-                              ),
-                            ),
-                          ),
-                        ],
+                        ),
                       ),
                     ),
                     Positioned(

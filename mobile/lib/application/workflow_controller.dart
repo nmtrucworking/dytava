@@ -147,12 +147,80 @@ final class WorkflowController extends ChangeNotifier {
 
   void resolveSheetPair(String? a, String? b) {
     if (!inputsReady || busy) return;
+    final next = sheetOverrides.where((o) {
+      if (a != null && o.$1 == a) return false;
+      if (b != null && o.$2 == b) return false;
+      return true;
+    }).toList()
+      ..add((a, b));
     mapWorkbookSnapshots(
       slot(SourceSide.a).snapshot!,
       slot(SourceSide.b).snapshot!,
-      overrides: [...sheetOverrides, (a, b)],
+      overrides: next,
     );
-    sheetOverrides.add((a, b));
+    sheetOverrides
+      ..clear()
+      ..addAll(next);
+    _cachedSheetMapping = null;
+    _invalidate();
+    _alignWorkbookPreviews();
+    analyzeAndPropose();
+  }
+
+  void unresolveSheetPair(String? a, String? b) {
+    if (!inputsReady || busy || sheetOverrides.isEmpty) return;
+    final next = sheetOverrides.where((o) => !(o.$1 == a && o.$2 == b)).toList();
+    if (next.length == sheetOverrides.length) return;
+    mapWorkbookSnapshots(
+      slot(SourceSide.a).snapshot!,
+      slot(SourceSide.b).snapshot!,
+      overrides: next,
+    );
+    sheetOverrides
+      ..clear()
+      ..addAll(next);
+    _cachedSheetMapping = null;
+    _invalidate();
+    _alignWorkbookPreviews();
+    analyzeAndPropose();
+  }
+
+  void resetSheetOverrides() {
+    if (!inputsReady || busy || sheetOverrides.isEmpty) return;
+    sheetOverrides.clear();
+    _cachedSheetMapping = null;
+    _invalidate();
+    _alignWorkbookPreviews();
+    analyzeAndPropose();
+  }
+
+  void resolveRemainingSheetsSeparate() {
+    if (!inputsReady || busy) return;
+    final plan = sheetMapping;
+    if (plan == null || plan.complete) return;
+    final tablesA = workbookTables(slot(SourceSide.a).snapshot!);
+    final tablesB = workbookTables(slot(SourceSide.b).snapshot!);
+    final next = [...sheetOverrides];
+    for (final i in plan.unresolvedA) {
+      final nameA = tablesA[i].sheetName ?? '';
+      if (!next.any((o) => o.$1 == nameA)) {
+        next.add((nameA, null));
+      }
+    }
+    for (final j in plan.unresolvedB) {
+      final nameB = tablesB[j].sheetName ?? '';
+      if (!next.any((o) => o.$2 == nameB)) {
+        next.add((null, nameB));
+      }
+    }
+    mapWorkbookSnapshots(
+      slot(SourceSide.a).snapshot!,
+      slot(SourceSide.b).snapshot!,
+      overrides: next,
+    );
+    sheetOverrides
+      ..clear()
+      ..addAll(next);
     _cachedSheetMapping = null;
     _invalidate();
     _alignWorkbookPreviews();
@@ -850,7 +918,7 @@ final class WorkflowController extends ChangeNotifier {
           formatB: slot(SourceSide.b).artifact?.format ?? SourceFormat.csv,
           config: config,
         ).then((_) async {
-          _lastSavedSession = await ComparisonDatabase.instance.getActiveSessionSummary();
+          await _refreshRecentSessionCache();
           _emit();
         }).catchError((Object err) {
           final msg = l10n.isVietnamese
@@ -1052,6 +1120,17 @@ final class WorkflowController extends ChangeNotifier {
   SavedSessionSummary? _lastSavedSession;
   SavedSessionSummary? get lastSavedSession => _lastSavedSession;
 
+  List<SavedSessionSummary> _recentSavedSessions = const [];
+  List<SavedSessionSummary> get recentSavedSessions => _recentSavedSessions;
+
+  Future<void> _refreshRecentSessionCache() async {
+    final list = await ComparisonDatabase.instance.listRecentSessions(limit: 3);
+    _recentSavedSessions = list;
+    _lastSavedSession = list.isEmpty
+        ? null
+        : list.firstWhere((s) => s.isActive, orElse: () => list.first);
+  }
+
   String? _activeDiskBackedSessionId;
   String? get activeDiskBackedSessionId => _activeDiskBackedSessionId;
 
@@ -1119,9 +1198,9 @@ final class WorkflowController extends ChangeNotifier {
         statusFilter: statusFilter,
       );
 
-  /// Loads the most recent persisted session summary from SQLite.
+  /// Loads the most recent persisted session summaries from SQLite.
   Future<void> loadLastSavedSession() async {
-    _lastSavedSession = await ComparisonDatabase.instance.getActiveSessionSummary();
+    await _refreshRecentSessionCache();
     _emit();
   }
 
@@ -1195,6 +1274,7 @@ final class WorkflowController extends ChangeNotifier {
   Future<void> clearAllSavedSessions() async {
     await ComparisonDatabase.instance.clearAll();
     _lastSavedSession = null;
+    _recentSavedSessions = const [];
     _emit();
   }
 

@@ -715,16 +715,39 @@ final class ComparisonDatabase {
       orderBy: 'created_at DESC',
       limit: 1,
     );
-    if (rows.isEmpty) {
-      final any = await db.query(
-        'comparison_sessions',
-        orderBy: 'created_at DESC',
-        limit: 1,
-      );
-      if (any.isEmpty) return null;
-      return listRecentSessions(limit: 1).then((l) => l.firstOrNull);
-    }
-    return listRecentSessions(limit: 1).then((l) => l.firstOrNull);
+    final targetRows = rows.isNotEmpty
+        ? rows
+        : await db.query(
+            'comparison_sessions',
+            orderBy: 'created_at DESC',
+            limit: 1,
+          );
+    if (targetRows.isEmpty) return null;
+    final r = targetRows.first;
+    final fmtAName = r['format_a'] as String;
+    final fmtBName = r['format_b'] as String;
+    return SavedSessionSummary(
+      sessionId: r['session_id'] as String,
+      labelA: r['label_a'] as String,
+      labelB: r['label_b'] as String,
+      formatA: SourceFormat.values.firstWhere(
+        (f) => f.name == fmtAName,
+        orElse: () => SourceFormat.csv,
+      ),
+      formatB: SourceFormat.values.firstWhere(
+        (f) => f.name == fmtBName,
+        orElse: () => SourceFormat.csv,
+      ),
+      totalCells: r['total_cells'] as int,
+      exactCount: r['exact_count'] as int,
+      equivalentCount: r['equivalent_count'] as int,
+      differentCount: r['different_count'] as int,
+      unresolvedCount: r['unresolved_count'] as int,
+      matchedRecords: r['matched_records'] as int,
+      durationMs: r['duration_ms'] as int,
+      createdAt: DateTime.fromMillisecondsSinceEpoch(r['created_at'] as int),
+      isActive: (r['is_active'] as int) == 1,
+    );
   }
 
   /// Deletes a session and cascades deletes to its diff records.

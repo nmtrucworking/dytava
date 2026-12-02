@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 
 import 'package:excelcompare_core/excelcompare_core.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -422,9 +423,16 @@ class _WorkflowPageState extends State<WorkflowPage>
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        // Tự động nhận diện màn hình lớn (Desktop / Web / Tablet >= 600dp), nhưng không bóp khung 9:16 khi thiết bị xoay ngang (landscape)
+        // Tự động nhận diện Desktop / Web màn hình lớn để căn giữa, thiết bị Android/iOS mở rộng tự nhiên
         final isLandscape = constraints.maxWidth > constraints.maxHeight;
-        final isLargeScreen = constraints.maxWidth >= 600 && !isLandscape;
+        final isDesktopOrWeb = kIsWeb ||
+            {
+              TargetPlatform.macOS,
+              TargetPlatform.windows,
+              TargetPlatform.linux,
+            }.contains(defaultTargetPlatform);
+        final isLargeScreen =
+            isDesktopOrWeb && constraints.maxWidth >= 900 && !isLandscape;
 
         final isOcrScreen =
             flow.screen == WorkflowScreen.ocrReview &&
@@ -612,11 +620,18 @@ class _WorkflowPageState extends State<WorkflowPage>
           floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
           floatingActionButton: isRootHome
               ? Padding(
-                  padding: const EdgeInsets.only(right: 8, bottom: 20),
+                  padding: EdgeInsets.only(
+                    right: 8,
+                    bottom: 20 + MediaQuery.paddingOf(context).bottom,
+                  ),
                   child: SizedBox(
-                    width: MediaQuery.textScalerOf(context).scale(1) > 1.3
-                        ? 276
-                        : 236,
+                    width: (MediaQuery.textScalerOf(context).scale(1) > 1.3
+                            ? 276.0
+                            : 236.0)
+                        .clamp(
+                          180.0,
+                          (constraints.maxWidth - 32.0).clamp(180.0, 320.0),
+                        ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.center,
@@ -740,12 +755,18 @@ class _WorkflowPageState extends State<WorkflowPage>
 
   Widget _buildScreenContent(BoxConstraints constraints) {
     final padHorizontal = constraints.maxWidth < 350 ? 20.0 : 24.0;
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
     final isRootHome =
         flow.screen == WorkflowScreen.home && _auxView == _AuxiliaryView.none;
 
     if (_auxView == _AuxiliaryView.history) {
       return Padding(
-        padding: EdgeInsets.symmetric(horizontal: padHorizontal, vertical: 8),
+        padding: EdgeInsets.fromLTRB(
+          padHorizontal,
+          8,
+          padHorizontal,
+          8 + bottomInset,
+        ),
         child: WorkflowSessionHistoryView(
           flow: flow,
           onCountChanged: (count) {
@@ -765,7 +786,12 @@ class _WorkflowPageState extends State<WorkflowPage>
     if (_auxView == _AuxiliaryView.presets) {
       return SingleChildScrollView(
         physics: const ClampingScrollPhysics(),
-        padding: EdgeInsets.symmetric(horizontal: padHorizontal, vertical: 12),
+        padding: EdgeInsets.fromLTRB(
+          padHorizontal,
+          12,
+          padHorizontal,
+          12 + bottomInset,
+        ),
         child: WorkflowLearnAndPresetsView(
           flow: flow,
           selectedPreset: _selectedPolicyPreset,
@@ -779,7 +805,12 @@ class _WorkflowPageState extends State<WorkflowPage>
     if (_auxView == _AuxiliaryView.settings) {
       return SingleChildScrollView(
         physics: const ClampingScrollPhysics(),
-        padding: EdgeInsets.symmetric(horizontal: padHorizontal, vertical: 12),
+        padding: EdgeInsets.fromLTRB(
+          padHorizontal,
+          12,
+          padHorizontal,
+          12 + bottomInset,
+        ),
         child: WorkflowSettingsView(
           flow: flow,
           onOpenPresets: () =>
@@ -862,7 +893,12 @@ class _WorkflowPageState extends State<WorkflowPage>
       case WorkflowScreen.home:
         content = SingleChildScrollView(
           physics: const ClampingScrollPhysics(),
-          padding: EdgeInsets.fromLTRB(padHorizontal, 0, padHorizontal, 96),
+          padding: EdgeInsets.fromLTRB(
+            padHorizontal,
+            0,
+            padHorizontal,
+            96 + bottomInset,
+          ),
           child: HomeScreenView(
             flow: flow,
             quickProcessing: _quickProcessing,
@@ -971,7 +1007,12 @@ class _WorkflowPageState extends State<WorkflowPage>
       case WorkflowScreen.export:
         content = SingleChildScrollView(
           physics: const ClampingScrollPhysics(),
-          padding: EdgeInsets.symmetric(horizontal: padHorizontal, vertical: 12),
+          padding: EdgeInsets.fromLTRB(
+            padHorizontal,
+            12,
+            padHorizontal,
+            12 + bottomInset,
+          ),
           child: ExportScreenView(
             flow: flow,
             exportKind: _exportKind,

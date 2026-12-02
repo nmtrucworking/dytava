@@ -4,17 +4,21 @@
     "type": "split",
     "children": [
       {
-        "id": "ee01a34b13c34e0a",
+        "id": "d97643a0c1e80157",
         "type": "tabs",
         "children": [
           {
-            "id": "70adf10ea0cb0d10",
+            "id": "e613f3d78e565dc6",
             "type": "leaf",
             "state": {
-              "type": "graph",
-              "state": {},
-              "icon": "lucide-git-fork",
-              "title": "Xem biểu đồ"
+              "type": "markdown",
+              "state": {
+                "file": "requirements/NFR.md",
+                "mode": "source",
+                "source": false
+              },
+              "icon": "lucide-file",
+              "title": "NFR"
             }
           }
         ]
@@ -185,7 +189,7 @@
       "bases:Tạo cơ sở mới": false
     }
   },
-  "active": "70adf10ea0cb0d10",
+  "active": "e613f3d78e565dc6",
   "lastOpenFiles": [
     "Chưa đặt tên.canvas",
     "testing/text-difference-evidence.json",

@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../../../application/workflow_controller.dart';
 import '../../../design_system/design_system.dart';
 import '../../../domain/workflow.dart';
+import '../../../l10n/app_localizations.dart';
 
 final _refPattern = RegExp(r'^(.*)!R(\d+)/');
 final _recordRowPattern = RegExp(r'/record-(\d+)/');
@@ -66,56 +67,62 @@ Widget buildResultBadge(String label, Color color, Color bg) => Container(
   ),
 );
 
-Widget buildImagePlacementBadge(SourceCell cell) {
-  final isManual = cell.imagePlacement == 'drawingAnchor';
-  final label = isManual
-      ? 'Ảnh đặt thủ công (Place over Cells)'
-      : 'Ảnh trong ô (Place in Cell)';
-  final badgeColor =
-      isManual ? const Color(0xFFB45309) : const Color(0xFF0369A1);
-  final badgeBg =
-      isManual ? const Color(0xFFFEF3C7) : const Color(0xFFE0F2FE);
-  return Container(
-    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-    decoration: BoxDecoration(
-      color: badgeBg,
-      borderRadius: BorderRadius.circular(6),
-    ),
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(
-          isManual ? Icons.layers_outlined : Icons.grid_view_rounded,
-          size: 11,
-          color: badgeColor,
-        ),
-        const SizedBox(width: 4),
-        Flexible(
-          child: Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 10,
-              fontWeight: FontWeight.w700,
-              color: badgeColor,
+Widget buildImagePlacementBadge(SourceCell cell) => Builder(
+  builder: (context) {
+    final l10n = context.l10n;
+    final isManual = cell.imagePlacement == 'drawingAnchor';
+    final label = isManual ? l10n.placeOverCellsBadge : l10n.placeInCellBadge;
+    final badgeColor =
+        isManual ? const Color(0xFFB45309) : const Color(0xFF0369A1);
+    final badgeBg =
+        isManual ? const Color(0xFFFEF3C7) : const Color(0xFFE0F2FE);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+      decoration: BoxDecoration(
+        color: badgeBg,
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            isManual ? Icons.layers_outlined : Icons.grid_view_rounded,
+            size: 11,
+            color: badgeColor,
+          ),
+          const SizedBox(width: 4),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.w700,
+                color: badgeColor,
+              ),
             ),
           ),
-        ),
-      ],
-    ),
-  );
-}
+        ],
+      ),
+    );
+  },
+);
 
 Widget buildRenderedCellImage(
   SourceCell cell, {
   double height = 76,
+  bool showTechnicalDigest = false,
 }) {
   final bytes = cell.imageBytes;
   if (bytes == null || bytes.isEmpty) return const SizedBox.shrink();
   final shortSha = (cell.imageDigest != null && cell.imageDigest!.length >= 8)
       ? cell.imageDigest!.substring(0, 8)
       : (cell.imageDigest ?? '');
+  final formatLabel = (cell.mediaType ?? 'IMG').toUpperCase();
+  final sizeLabel = bytes.length >= 1024
+      ? '${(bytes.length / 1024).toStringAsFixed(1)} KB'
+      : '${bytes.length} B';
   return Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
@@ -146,7 +153,7 @@ Widget buildRenderedCellImage(
                 const SizedBox(width: 4),
                 Flexible(
                   child: Text(
-                    'Ảnh (${cell.mediaType ?? "bin"} · ${bytes.length} B)',
+                    '$formatLabel · $sizeLabel',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: DytavaTypography.bodySmall.copyWith(fontSize: 10),
@@ -157,18 +164,18 @@ Widget buildRenderedCellImage(
           ),
         ),
       ),
-      if (shortSha.isNotEmpty) ...[
-        const SizedBox(height: 4),
-        Text(
-          '${(cell.mediaType ?? 'IMG').toUpperCase()} · ${bytes.length} B · SHA $shortSha',
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: DytavaTypography.dataSmall.copyWith(
-            fontSize: 10,
-            color: DytavaColors.textSecondary,
-          ),
+      const SizedBox(height: 4),
+      Text(
+        showTechnicalDigest && shortSha.isNotEmpty
+            ? '$formatLabel · $sizeLabel · SHA $shortSha'
+            : '$formatLabel · $sizeLabel',
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: DytavaTypography.dataSmall.copyWith(
+          fontSize: 10,
+          color: DytavaColors.textSecondary,
         ),
-      ],
+      ),
     ],
   );
 }

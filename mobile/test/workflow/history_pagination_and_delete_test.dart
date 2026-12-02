@@ -1,6 +1,8 @@
 import 'package:dytava/app/workflow_composition.dart';
 import 'package:dytava/application/workflow_controller.dart';
 import 'package:dytava/domain/workflow.dart';
+import 'package:dytava/features/history/presentation/session_history_view.dart';
+import 'package:dytava/features/workflow/screens/home_screen_view.dart';
 import 'package:dytava/features/workflow/screens/results_and_detail_view.dart';
 import 'package:dytava/features/workflow/widgets/workflow_common_widgets.dart';
 import 'package:dytava/infrastructure/database/comparison_database.dart';
@@ -152,8 +154,9 @@ void main() {
     expect(find.text('7 saved comparisons'), findsOneWidget);
     expect(find.text('Clear all'), findsOneWidget);
 
-    // Page 1 should show 5 items
-    expect(find.text('2 workbooks'), findsNWidgets(5));
+    // Page 1 should show 5 items with unified diff summary and paired File B label
+    expect(find.text('No differences'), findsNWidgets(5));
+    expect(find.text('Updated 7'), findsOneWidget);
 
     // Pagination bar should show page 1 and page 2
     expect(find.text('1'), findsOneWidget);
@@ -167,7 +170,7 @@ void main() {
     await tester.pump();
 
     // Now page 2 should show the remaining 2 items
-    expect(find.text('2 workbooks'), findsNWidgets(2));
+    expect(find.text('No differences'), findsNWidgets(2));
   });
 
   testWidgets('Deleting a single session via trash button removes it with confirmation', (tester) async {
@@ -406,4 +409,49 @@ void main() {
     expect(find.text('1580'), findsOneWidget);
     expect(find.text('Q1_Finance · C2'), findsOneWidget);
   });
+
+  testWidgets(
+    'HomeScreenView recent comparisons match All-Recents without duplicating active saved session',
+    (tester) async {
+      await tester.runAsync(() async {
+        await _saveDummySession(
+          id: 'session-older',
+          labelA: 'Research_Timeline_Planner.xlsx',
+          labelB: 'Research_Timeline_Planner_v2.xlsx',
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+        await _saveDummySession(
+          id: 'session-latest',
+          labelA: 'Gantt Chart v1.xlsx',
+          labelB: 'Gantt Chart v2.xlsx',
+        );
+        await flow.restoreSavedSession('session-latest');
+        await flow.loadLastSavedSession();
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: HomeScreenView(
+                flow: flow,
+                quickProcessing: false,
+                onStartNewSession: () {},
+                onResumeSession: () {},
+                onCloseSession: () {},
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Active completed session is NOT duplicated on Home, and older session is shown with consistent File B & diff info
+      expect(find.text('Gantt Chart v1.xlsx'), findsOneWidget);
+      expect(find.text('Gantt Chart v2.xlsx'), findsOneWidget);
+      expect(find.text('Research_Timeline_Planner.xlsx'), findsOneWidget);
+      expect(find.text('Research_Timeline_Planner_v2.xlsx'), findsOneWidget);
+      expect(find.text('No differences'), findsNWidgets(2));
+    },
+  );
 }

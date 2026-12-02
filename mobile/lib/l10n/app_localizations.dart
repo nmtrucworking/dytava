@@ -380,12 +380,15 @@ class AppLocalizations {
       ? '␠ dấu cách · ⇥ tab · ↵ xuống dòng · ␍ về đầu dòng · ⍽ dấu cách không ngắt · ∅ đoạn trống'
       : '␠ space · ⇥ tab · ↵ newline · ␍ carriage return · ⍽ non-breaking space · ∅ empty';
   String get placeInCellBadge => isVietnamese
-      ? 'Ảnh trong ô (Place in Cell)'
-      : 'Place in Cell';
+      ? 'Ảnh nằm trong ô'
+      : 'Placed in cell';
   String get placeOverCellsBadge => isVietnamese
-      ? 'Ảnh đặt thủ công (Place over Cells)'
-      : 'Place over Cells';
-  String get placeOverCells => isVietnamese ? 'Đặt nổi trên ô' : 'Place over Cells';
+      ? 'Ảnh nổi trên bảng'
+      : 'Floating image';
+  String get placeOverCells => isVietnamese ? 'Nằm nổi trên mặt bảng' : 'Floating over cells';
+  String get chartFloatingBadge => isVietnamese ? 'Biểu đồ trên bảng' : 'Floating chart';
+  String get shapeFloatingBadge => isVietnamese ? 'Hình vẽ / Hộp văn bản' : 'Floating shape';
+  String get mergedCellsBadge => isVietnamese ? 'Ô gộp' : 'Merged cells';
   String get imageValueChanged => isVietnamese ? 'Hình ảnh đã thay đổi' : 'Image value changed';
   String get numericValueChanged => isVietnamese ? 'Giá trị số đã thay đổi' : 'Numeric value changed';
   String get addedFilter => isVietnamese ? 'Thêm mới' : 'Added';
@@ -646,17 +649,20 @@ class AppLocalizations {
 
   // Sheet mapping summary
   String sheetPairsMapped(int count) => isVietnamese
-      ? 'Đã ghép $count cặp sheet'
-      : '$count sheet pairs mapped';
-  String sheetPairsUnresolved(int count) => isVietnamese
-      ? 'Cần xác nhận $count cặp sheet'
-      : '$count sheet pairs need confirmation';
+      ? 'Đã xác định $count mục ghép sheet'
+      : '$count sheet mappings confirmed';
+  String sheetPairsUnresolved(int countA, int countB) {
+    final maxPairs = countA < countB ? countA : countB;
+    return isVietnamese
+        ? 'Cần chọn ghép cho $countA sheet gốc (tối đa $maxPairs cặp)'
+        : 'Match $countA original sheets (up to $maxPairs pairs)';
+  }
   String sheetCountSummary(int a, int b, bool auto) => isVietnamese
-      ? '$a sheet A · $b sheet B${auto ? ' · Khớp tự động' : ''}'
-      : '$a sheets A · $b sheets B${auto ? ' · Auto matched' : ''}';
+      ? 'Tệp gốc (A): $a sheet · Tệp cập nhật (B): $b sheet${auto ? ' · Đã sẵn sàng' : ''}'
+      : 'Original (A): $a sheets · Updated (B): $b sheets${auto ? ' · Ready' : ''}';
   String get sheetMappingHint => isVietnamese
-      ? 'Chọn các cặp còn mơ hồ. Không dùng thứ tự tab để ghép.'
-      : 'Select ambiguous pairs. Tab order is not used for mapping.';
+      ? 'Chọn sheet tương ứng ở Tệp cập nhật (B) cho từng sheet bên dưới. Nếu sheet không có bản tương ứng, chọn "Chỉ có ở tệp gốc (A)".'
+      : 'Choose the matching sheet in Updated (B) for each sheet below, or mark it as "Only in Original (A)".';
 }
 
 class _AppLocalizationsDelegate
