@@ -23,11 +23,7 @@ Widget buildSettingsCircleIconBadge(IconData icon) {
       ],
     ),
     alignment: Alignment.center,
-    child: Icon(
-      icon,
-      size: 19,
-      color: const Color(0xFF166534),
-    ),
+    child: Icon(icon, size: 19, color: const Color(0xFF166534)),
   );
 }
 
@@ -195,7 +191,8 @@ Future<void> showLocalStorageBottomSheet({
         final storageBytes = getStorageBytes();
         final activeMemoryBytes = getActiveMemoryBytes();
         final savedSessionCount = getSavedSessionCount();
-        final hasActiveInMemory = activeMemoryBytes > 0 ||
+        final hasActiveInMemory =
+            activeMemoryBytes > 0 ||
             SourceSide.values.any((s) => flow.slot(s).artifact != null);
         final hasPersistentData = storageBytes > 0 || savedSessionCount > 0;
         final hasAnyData = hasPersistentData || hasActiveInMemory;
@@ -211,10 +208,7 @@ Future<void> showLocalStorageBottomSheet({
                   style: DytavaTypography.displayMedium,
                 ),
                 const SizedBox(height: 6),
-                Text(
-                  l10n.localStorageDesc,
-                  style: DytavaTypography.bodyMedium,
-                ),
+                Text(l10n.localStorageDesc, style: DytavaTypography.bodyMedium),
                 const SizedBox(height: 16),
                 Container(
                   padding: const EdgeInsets.all(16),
@@ -260,7 +254,9 @@ Future<void> showLocalStorageBottomSheet({
                           ),
                           Text(
                             WorkflowController.formatStorageBytes(storageBytes),
-                            key: const ValueKey('storage-sheet-persistent-bytes'),
+                            key: const ValueKey(
+                              'storage-sheet-persistent-bytes',
+                            ),
                             style: const TextStyle(
                               fontFamily: DytavaTypography.primaryFont,
                               fontSize: 15.5,
@@ -275,7 +271,9 @@ Future<void> showLocalStorageBottomSheet({
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text(
-                            l10n.isVietnamese ? 'Dung lượng đang dùng' : 'Used storage',
+                            l10n.isVietnamese
+                                ? 'Dung lượng đang dùng'
+                                : 'Used storage',
                             style: DytavaTypography.bodyMedium,
                           ),
                           Text(
@@ -294,7 +292,9 @@ Future<void> showLocalStorageBottomSheet({
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text(
-                            l10n.isVietnamese ? 'Phiên đối chiếu đã lưu' : 'Saved comparisons',
+                            l10n.isVietnamese
+                                ? 'Phiên đối chiếu đã lưu'
+                                : 'Saved comparisons',
                             style: DytavaTypography.bodyMedium,
                           ),
                           Text(
@@ -352,7 +352,9 @@ Future<void> showLocalStorageBottomSheet({
                         ),
                       ),
                       Text(
-                        WorkflowController.formatStorageBytes(activeMemoryBytes),
+                        WorkflowController.formatStorageBytes(
+                          activeMemoryBytes,
+                        ),
                         key: const ValueKey('storage-sheet-active-ram-bytes'),
                         style: const TextStyle(
                           fontFamily: DytavaTypography.primaryFont,
@@ -372,12 +374,19 @@ Future<void> showLocalStorageBottomSheet({
                     side: const BorderSide(color: DytavaColors.subtleBorder),
                   ),
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 10,
+                    ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Padding(
-                          padding: const EdgeInsets.only(left: 2, top: 4, bottom: 4),
+                          padding: const EdgeInsets.only(
+                            left: 2,
+                            top: 4,
+                            bottom: 4,
+                          ),
                           child: Text(
                             l10n.isVietnamese
                                 ? 'Chính sách lưu giữ dữ liệu (Data retention)'
@@ -407,8 +416,8 @@ Future<void> showLocalStorageBottomSheet({
                           ),
                           subtitle: Text(
                             l10n.isVietnamese
-                                ? 'Tối đa ${flow.maxRetainedSessions} phiên gần nhất trên thiết bị'
-                                : 'Keep up to ${flow.maxRetainedSessions} recent sessions on device',
+                                ? 'Tự xoá sau 7 ngày. Cảnh báo trước 6 giờ; vuốt sang phải để giữ thêm 4 ngày.'
+                                : 'Auto-delete after 7 days. A 6-hour warning lets you swipe right to keep for 4 more days.',
                             style: const TextStyle(fontSize: 11.5),
                           ),
                           value: flow.autoSaveHistory,
@@ -481,7 +490,9 @@ Future<void> showLocalStorageBottomSheet({
                   ),
                   icon: const Icon(Icons.delete_sweep_outlined, size: 20),
                   label: Text(
-                    l10n.isVietnamese ? 'Xóa dữ liệu đã lưu' : 'Clear saved data',
+                    l10n.isVietnamese
+                        ? 'Xóa dữ liệu đã lưu'
+                        : 'Clear saved data',
                     style: const TextStyle(
                       fontFamily: DytavaTypography.primaryFont,
                       fontWeight: FontWeight.w700,
@@ -532,10 +543,7 @@ Future<void> showPrivacyBottomSheet(BuildContext context) async {
               ],
             ),
             const SizedBox(height: 12),
-            Text(
-              l10n.privacyDesc,
-              style: DytavaTypography.bodyLarge,
-            ),
+            Text(l10n.privacyDesc, style: DytavaTypography.bodyLarge),
             const SizedBox(height: 16),
             Container(
               padding: const EdgeInsets.all(16),
@@ -696,10 +704,7 @@ Future<void> showComparisonRulesBottomSheet({
                 style: DytavaTypography.displayMedium,
               ),
               const SizedBox(height: 8),
-              Text(
-                l10n.chooseWhatCounts,
-                style: DytavaTypography.bodyMedium,
-              ),
+              Text(l10n.chooseWhatCounts, style: DytavaTypography.bodyMedium),
               const SizedBox(height: 24),
               Material(
                 color: DytavaColors.background,
@@ -726,8 +731,7 @@ Future<void> showComparisonRulesBottomSheet({
                           caseSensitiveIdentifier:
                               policy.caseSensitiveIdentifier,
                           distinctNullZero: policy.distinctNullZero,
-                          treatOrdinalAsMetadata:
-                              policy.treatOrdinalAsMetadata,
+                          treatOrdinalAsMetadata: policy.treatOrdinalAsMetadata,
                         ),
                       ),
                     ),
@@ -752,15 +756,16 @@ Future<void> showComparisonRulesBottomSheet({
                           caseSensitiveIdentifier:
                               policy.caseSensitiveIdentifier,
                           distinctNullZero: policy.distinctNullZero,
-                          treatOrdinalAsMetadata:
-                              policy.treatOrdinalAsMetadata,
+                          treatOrdinalAsMetadata: policy.treatOrdinalAsMetadata,
                         ),
                       ),
                     ),
                     const Divider(indent: 16, endIndent: 16, height: 1),
                     SwitchListTile(
                       title: Text(
-                        l10n.isVietnamese ? 'Giữ số 0 ở đầu' : 'Preserve leading zeros',
+                        l10n.isVietnamese
+                            ? 'Giữ số 0 ở đầu'
+                            : 'Preserve leading zeros',
                         style: DytavaTypography.titleSmall,
                       ),
                       subtitle: Text(
@@ -778,8 +783,7 @@ Future<void> showComparisonRulesBottomSheet({
                           caseSensitiveIdentifier:
                               policy.caseSensitiveIdentifier,
                           distinctNullZero: policy.distinctNullZero,
-                          treatOrdinalAsMetadata:
-                              policy.treatOrdinalAsMetadata,
+                          treatOrdinalAsMetadata: policy.treatOrdinalAsMetadata,
                         ),
                       ),
                     ),

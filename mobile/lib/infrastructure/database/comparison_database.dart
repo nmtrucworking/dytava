@@ -32,6 +32,7 @@ final class SavedSessionSummary {
     required this.durationMs,
     required this.createdAt,
     this.isActive = false,
+    this.retentionExtended = false,
   });
 
   final String sessionId;
@@ -48,13 +49,33 @@ final class SavedSessionSummary {
   final int durationMs;
   final DateTime createdAt;
   final bool isActive;
+  final bool retentionExtended;
 
-  double? get agreementRate => totalCells == 0
-      ? null
-      : (exactCount + equivalentCount) / totalCells;
+  DateTime get expiresAt =>
+      createdAt.add(Duration(days: retentionExtended ? 11 : 7));
+  bool isExpiringSoon(DateTime now) =>
+      expiresAt.isAfter(now) &&
+      expiresAt.difference(now) <= const Duration(hours: 6);
+  bool canExtend(DateTime now) => !retentionExtended && isExpiringSoon(now);
 
-  double? get exactRate =>
-      totalCells == 0 ? null : exactCount / totalCells;
+  double? get agreementRate =>
+      totalCells == 0 ? null : (exactCount + equivalentCount) / totalCells;
+
+  double? get exactRate => totalCells == 0 ? null : exactCount / totalCells;
+}
+
+/// Only file labels and timestamps survive automatic deletion; never cell data.
+final class RecentDeletionNote {
+  const RecentDeletionNote({
+    required this.labelA,
+    required this.labelB,
+    required this.createdAt,
+    required this.deletedAt,
+  });
+  final String labelA;
+  final String labelB;
+  final DateTime createdAt;
+  final DateTime deletedAt;
 }
 
 /// Durable, memory-guarded SQLite engine for Dytava Mobile.
@@ -87,7 +108,10 @@ final class ComparisonDatabase {
   String? lastPersistenceWarning;
 
   /// Custom initialization for testing or explicit paths.
-  Future<void> init({String? customPath, DatabaseFactory? customFactory}) async {
+  Future<void> init({
+    String? customPath,
+    DatabaseFactory? customFactory,
+  }) async {
     if (_db != null && _db!.isOpen) return;
     _factory = customFactory;
     _dbPath = customPath;
@@ -143,7 +167,15 @@ final class ComparisonDatabase {
     return await factory.openDatabase(
       dbPath,
       options: OpenDatabaseOptions(
-        version: 1,
+        version: 2,
+        onUpgrade: (db, oldVersion, newVersion) async {
+          if (oldVersion < 2) {
+            await db.execute(
+              'ALTER TABLE comparison_sessions ADD COLUMN retention_extended INTEGER NOT NULL DEFAULT 0',
+            );
+            await _createRetentionSchema(db);
+          }
+        },
         onCreate: _createSchema,
         onConfigure: _configurePragmas,
       ),
@@ -185,30 +217,18 @@ final class ComparisonDatabase {
     if (maxRetained != null) maxRetainedSessions = maxRetained.clamp(1, 100);
     final db = await database;
     await db.transaction((txn) async {
-      await txn.insert(
-        'app_preferences',
-        {
-          'pref_key': 'auto_save_history',
-          'pref_value': autoSaveHistory ? 'true' : 'false',
-        },
-        conflictAlgorithm: ConflictAlgorithm.replace,
-      );
-      await txn.insert(
-        'app_preferences',
-        {
-          'pref_key': 'persist_raw_cell_values',
-          'pref_value': persistRawCellValues ? 'true' : 'false',
-        },
-        conflictAlgorithm: ConflictAlgorithm.replace,
-      );
-      await txn.insert(
-        'app_preferences',
-        {
-          'pref_key': 'max_retained_sessions',
-          'pref_value': '$maxRetainedSessions',
-        },
-        conflictAlgorithm: ConflictAlgorithm.replace,
-      );
+      await txn.insert('app_preferences', {
+        'pref_key': 'auto_save_history',
+        'pref_value': autoSaveHistory ? 'true' : 'false',
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
+      await txn.insert('app_preferences', {
+        'pref_key': 'persist_raw_cell_values',
+        'pref_value': persistRawCellValues ? 'true' : 'false',
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
+      await txn.insert('app_preferences', {
+        'pref_key': 'max_retained_sessions',
+        'pref_value': '$maxRetainedSessions',
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
     });
   }
 
@@ -311,6 +331,7 @@ final class ComparisonDatabase {
         duration_ms INTEGER NOT NULL,
         created_at INTEGER NOT NULL,
         is_active INTEGER DEFAULT 1,
+        retention_extended INTEGER NOT NULL DEFAULT 0,
         plan_json TEXT
       );
     ''');
@@ -396,6 +417,19 @@ final class ComparisonDatabase {
         FOREIGN KEY (session_id) REFERENCES comparison_sessions(session_id) ON DELETE CASCADE
       );
     ''');
+    await _createRetentionSchema(db);
+  }
+
+  static Future<void> _createRetentionSchema(DatabaseExecutor db) async {
+    await db.execute(
+      'CREATE TABLE IF NOT EXISTS recent_deletion_note ('
+      'id INTEGER PRIMARY KEY CHECK (id = 1), label_a TEXT NOT NULL, '
+      'label_b TEXT NOT NULL, created_at INTEGER NOT NULL, deleted_at INTEGER NOT NULL)',
+    );
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_session_expiry '
+      'ON comparison_sessions(created_at, retention_extended)',
+    );
   }
 
   /// Saves a complete [ComparisonResult] in batches of 1,000 rows, including full
@@ -432,34 +466,27 @@ final class ComparisonDatabase {
     );
 
     await db.transaction((txn) async {
-      await txn.update(
-        'comparison_sessions',
-        {'is_active': 0},
-      );
+      await txn.update('comparison_sessions', {'is_active': 0});
 
-      await txn.insert(
-        'comparison_sessions',
-        {
-          'session_id': result.id,
-          'label_a': labelA,
-          'label_b': labelB,
-          'format_a': formatA.name,
-          'format_b': formatB.name,
-          'matching_mode': config.mode.name,
-          'direction': config.direction.name,
-          'total_cells': result.cells.length,
-          'exact_count': result.count(DecisionStatus.exact),
-          'equivalent_count': result.count(DecisionStatus.equivalent),
-          'different_count': result.count(DecisionStatus.different),
-          'unresolved_count': result.count(DecisionStatus.unresolved),
-          'matched_records': result.matchedRecords,
-          'duration_ms': result.durationMs,
-          'created_at': DateTime.now().millisecondsSinceEpoch,
-          'is_active': 1,
-          'plan_json': jsonEncode(planPayload),
-        },
-        conflictAlgorithm: ConflictAlgorithm.replace,
-      );
+      await txn.insert('comparison_sessions', {
+        'session_id': result.id,
+        'label_a': labelA,
+        'label_b': labelB,
+        'format_a': formatA.name,
+        'format_b': formatB.name,
+        'matching_mode': config.mode.name,
+        'direction': config.direction.name,
+        'total_cells': result.cells.length,
+        'exact_count': result.count(DecisionStatus.exact),
+        'equivalent_count': result.count(DecisionStatus.equivalent),
+        'different_count': result.count(DecisionStatus.different),
+        'unresolved_count': result.count(DecisionStatus.unresolved),
+        'matched_records': result.matchedRecords,
+        'duration_ms': result.durationMs,
+        'created_at': DateTime.now().millisecondsSinceEpoch,
+        'is_active': 1,
+        'plan_json': jsonEncode(planPayload),
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
 
       await txn.delete(
         'cell_differences',
@@ -489,33 +516,29 @@ final class ComparisonDatabase {
       for (var i = 0; i < result.cells.length; i++) {
         final c = result.cells[i];
         final pairId = cellSheetPairMap[c.id] ?? result.sheetPair?.id;
-        batch.insert(
-          'cell_differences',
-          {
-            'id': c.id,
-            'session_id': result.id,
-            'sheet_pair_id': pairId,
-            'row_a': c.rowA,
-            'row_b': c.rowB,
-            'field_a': c.mapping.fieldA,
-            'field_b': c.mapping.fieldB,
-            'kind_a': c.a.kind.name,
-            'kind_b': c.b.kind.name,
-            'raw_a': storeRaw ? c.a.rawLexeme : null,
-            'raw_b': storeRaw ? c.b.rawLexeme : null,
-            'normalized_a': storeRaw ? c.decision.left?.label : null,
-            'normalized_b': storeRaw ? c.decision.right?.label : null,
-            'status': c.decision.status.name,
-            'rule_id': c.decision.ruleId,
-            'explanation': c.decision.explanation,
-            'location_a': c.locationA,
-            'location_b': c.locationB,
-            'image_digest_a': c.a.imageDigest,
-            'image_digest_b': c.b.imageDigest,
-            'row_order': i,
-          },
-          conflictAlgorithm: ConflictAlgorithm.replace,
-        );
+        batch.insert('cell_differences', {
+          'id': c.id,
+          'session_id': result.id,
+          'sheet_pair_id': pairId,
+          'row_a': c.rowA,
+          'row_b': c.rowB,
+          'field_a': c.mapping.fieldA,
+          'field_b': c.mapping.fieldB,
+          'kind_a': c.a.kind.name,
+          'kind_b': c.b.kind.name,
+          'raw_a': storeRaw ? c.a.rawLexeme : null,
+          'raw_b': storeRaw ? c.b.rawLexeme : null,
+          'normalized_a': storeRaw ? c.decision.left?.label : null,
+          'normalized_b': storeRaw ? c.decision.right?.label : null,
+          'status': c.decision.status.name,
+          'rule_id': c.decision.ruleId,
+          'explanation': c.decision.explanation,
+          'location_a': c.locationA,
+          'location_b': c.locationB,
+          'image_digest_a': c.a.imageDigest,
+          'image_digest_b': c.b.imageDigest,
+          'row_order': i,
+        }, conflictAlgorithm: ConflictAlgorithm.replace);
 
         countInBatch++;
         if (countInBatch >= batchSize) {
@@ -535,9 +558,7 @@ final class ComparisonDatabase {
               for (final sr in result.sheetResults)
                 for (final r in sr.alignedRows) (sr.sheetPair?.id, r),
             ]
-          : [
-              for (final r in result.alignedRows) (result.sheetPair?.id, r),
-            ];
+          : [for (final r in result.alignedRows) (result.sheetPair?.id, r)];
       for (var i = 0; i < alignedSources.length; i++) {
         final (pairId, r) = alignedSources[i];
         batch.insert('aligned_rows', {
@@ -554,7 +575,8 @@ final class ComparisonDatabase {
               : jsonEncode({
                   'ordinal': r.a!.ordinal,
                   'cells': {
-                    for (final e in r.a!.cells.entries) e.key: e.value.rawLexeme,
+                    for (final e in r.a!.cells.entries)
+                      e.key: e.value.rawLexeme,
                   },
                   'locations': r.a!.locations,
                 }),
@@ -563,7 +585,8 @@ final class ComparisonDatabase {
               : jsonEncode({
                   'ordinal': r.b!.ordinal,
                   'cells': {
-                    for (final e in r.b!.cells.entries) e.key: e.value.rawLexeme,
+                    for (final e in r.b!.cells.entries)
+                      e.key: e.value.rawLexeme,
                   },
                   'locations': r.b!.locations,
                 }),
@@ -585,9 +608,7 @@ final class ComparisonDatabase {
               for (final sr in result.sheetResults)
                 for (final s in sr.structural) (sr.sheetPair?.id, s),
             ]
-          : [
-              for (final s in result.structural) (result.sheetPair?.id, s),
-            ];
+          : [for (final s in result.structural) (result.sheetPair?.id, s)];
       if (structuralSources.isNotEmpty) {
         batch = txn.batch();
         for (final (pairId, s) in structuralSources) {
@@ -617,7 +638,7 @@ final class ComparisonDatabase {
     });
 
     if (autoPrune) {
-      await pruneOldSessions(maxKeep: maxRetainedSessions);
+      await purgeExpiredSessions();
     }
   }
 
@@ -657,6 +678,7 @@ final class ComparisonDatabase {
 
   /// Returns total count of comparison sessions.
   Future<int> countSessions() async {
+    await purgeExpiredSessions();
     final db = await database;
     final count = Sqflite.firstIntValue(
       await db.rawQuery('SELECT COUNT(*) FROM comparison_sessions'),
@@ -669,6 +691,7 @@ final class ComparisonDatabase {
     int limit = 10,
     int offset = 0,
   }) async {
+    await purgeExpiredSessions();
     final db = await database;
     final rows = await db.query(
       'comparison_sessions',
@@ -702,12 +725,14 @@ final class ComparisonDatabase {
         durationMs: r['duration_ms'] as int,
         createdAt: DateTime.fromMillisecondsSinceEpoch(r['created_at'] as int),
         isActive: (r['is_active'] as int) == 1,
+        retentionExtended: r['retention_extended'] == 1,
       );
     }).toList();
   }
 
   /// Fetches the most recent session marked active, or null if none.
   Future<SavedSessionSummary?> getActiveSessionSummary() async {
+    await purgeExpiredSessions();
     final db = await database;
     final rows = await db.query(
       'comparison_sessions',
@@ -747,38 +772,111 @@ final class ComparisonDatabase {
       durationMs: r['duration_ms'] as int,
       createdAt: DateTime.fromMillisecondsSinceEpoch(r['created_at'] as int),
       isActive: (r['is_active'] as int) == 1,
+      retentionExtended: r['retention_extended'] == 1,
     );
   }
 
-  /// Deletes a session and cascades deletes to its diff records.
+  /// Atomically expires sessions and keeps only the latest minimal deletion note.
+  Future<void> purgeExpiredSessions({DateTime? now}) async {
+    final db = await database;
+    final timestamp = (now ?? DateTime.now()).millisecondsSinceEpoch;
+    await db.transaction((txn) async {
+      final expired = await txn.rawQuery(
+        'SELECT session_id, label_a, label_b, created_at FROM comparison_sessions '
+        'WHERE created_at + CASE WHEN retention_extended = 1 THEN ? ELSE ? END <= ? '
+        'ORDER BY created_at + CASE WHEN retention_extended = 1 THEN ? ELSE ? END, session_id',
+        [
+          const Duration(days: 11).inMilliseconds,
+          const Duration(days: 7).inMilliseconds,
+          timestamp,
+          const Duration(days: 11).inMilliseconds,
+          const Duration(days: 7).inMilliseconds,
+        ],
+      );
+      for (final row in expired) {
+        await _deleteWithNote(txn, row, timestamp);
+      }
+    });
+  }
+
+  /// A single extension, available only during the six-hour warning window.
+  Future<bool> extendSessionRetention(String sessionId, {DateTime? now}) async {
+    final db = await database;
+    final timestamp = (now ?? DateTime.now()).millisecondsSinceEpoch;
+    final deadlineOffset = const Duration(days: 7).inMilliseconds;
+    final updated = await db.rawUpdate(
+      'UPDATE comparison_sessions SET retention_extended = 1 '
+      'WHERE session_id = ? AND retention_extended = 0 '
+      'AND created_at + ? > ? AND created_at + ? <= ?',
+      [
+        sessionId,
+        deadlineOffset,
+        timestamp,
+        deadlineOffset,
+        timestamp + const Duration(hours: 6).inMilliseconds,
+      ],
+    );
+    return updated == 1;
+  }
+
+  Future<RecentDeletionNote?> getLatestDeletionNote() async {
+    final db = await database;
+    final rows = await db.query('recent_deletion_note', limit: 1);
+    if (rows.isEmpty) return null;
+    final row = rows.first;
+    return RecentDeletionNote(
+      labelA: row['label_a'] as String,
+      labelB: row['label_b'] as String,
+      createdAt: DateTime.fromMillisecondsSinceEpoch(row['created_at'] as int),
+      deletedAt: DateTime.fromMillisecondsSinceEpoch(row['deleted_at'] as int),
+    );
+  }
+
+  static Future<void> _deleteWithNote(
+    DatabaseExecutor txn,
+    Map<String, Object?> row,
+    int timestamp,
+  ) async {
+    await txn.insert('recent_deletion_note', {
+      'id': 1,
+      'label_a': row['label_a'],
+      'label_b': row['label_b'],
+      'created_at': row['created_at'],
+      'deleted_at': timestamp,
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
+    // Explicitly clear every payload table, even when FK enforcement is disabled.
+    for (final table in [
+      'cell_differences',
+      'aligned_rows',
+      'structural_changes',
+      'unresolved_records',
+      'comparison_sessions',
+    ]) {
+      await txn.delete(
+        table,
+        where: 'session_id = ?',
+        whereArgs: [row['session_id']],
+      );
+    }
+  }
+
+  /// Deletes a session and leaves only its basic file metadata.
   Future<void> deleteSession(String sessionId) async {
     final db = await database;
     await db.transaction((txn) async {
-      await txn.delete(
-        'cell_differences',
-        where: 'session_id = ?',
-        whereArgs: [sessionId],
-      );
-      await txn.delete(
-        'aligned_rows',
-        where: 'session_id = ?',
-        whereArgs: [sessionId],
-      );
-      await txn.delete(
-        'structural_changes',
-        where: 'session_id = ?',
-        whereArgs: [sessionId],
-      );
-      await txn.delete(
-        'unresolved_records',
-        where: 'session_id = ?',
-        whereArgs: [sessionId],
-      );
-      await txn.delete(
+      final rows = await txn.query(
         'comparison_sessions',
+        columns: ['session_id', 'label_a', 'label_b', 'created_at'],
         where: 'session_id = ?',
         whereArgs: [sessionId],
       );
+      if (rows.isNotEmpty) {
+        await _deleteWithNote(
+          txn,
+          rows.first,
+          DateTime.now().millisecondsSinceEpoch,
+        );
+      }
     });
   }
 
@@ -794,6 +892,7 @@ final class ComparisonDatabase {
     int? maxInMemoryCells,
   }) async {
     final db = await database;
+    await purgeExpiredSessions();
     final sessions = await db.query(
       'comparison_sessions',
       where: 'session_id = ?',
@@ -804,7 +903,8 @@ final class ComparisonDatabase {
     final s = sessions.first;
 
     final totalStoredCells = await countCells(sessionId: sessionId);
-    final targetCells = maxInMemoryCells != null && maxInMemoryCells < totalStoredCells
+    final targetCells =
+        maxInMemoryCells != null && maxInMemoryCells < totalStoredCells
         ? maxInMemoryCells
         : totalStoredCells;
     final allCells = <CellDifference>[];
@@ -859,13 +959,11 @@ final class ComparisonDatabase {
       whereArgs: [sessionId],
     );
     final unresolved = uRows.map((r) {
-      final listA = (jsonDecode(r['records_a_json'] as String) as List).cast<String>();
-      final listB = (jsonDecode(r['records_b_json'] as String) as List).cast<String>();
-      return RecordUnresolved(
-        r['reason'] as String,
-        listA,
-        listB,
-      );
+      final listA = (jsonDecode(r['records_a_json'] as String) as List)
+          .cast<String>();
+      final listB = (jsonDecode(r['records_b_json'] as String) as List)
+          .cast<String>();
+      return RecordUnresolved(r['reason'] as String, listA, listB);
     }).toList();
 
     final aRows = await db.query(
@@ -910,8 +1008,8 @@ final class ComparisonDatabase {
       }
       final rowCells = (rowAId != null && rowBId != null)
           ? (cellsBySheetAndRowPair['${pairId ?? ""}|$rowAId|$rowBId'] ??
-              cellsBySheetAndRowPair['|$rowAId|$rowBId'] ??
-              const <CellDifference>[])
+                cellsBySheetAndRowPair['|$rowAId|$rowBId'] ??
+                const <CellDifference>[])
           : const <CellDifference>[];
       var effectiveRecA = recA;
       var effectiveRecB = recB;
@@ -962,7 +1060,9 @@ final class ComparisonDatabase {
       alignedBySheet.putIfAbsent(pairId, () => []).add(alignedRow);
     }
 
-    if (recordsABySheet.isEmpty && recordsBBySheet.isEmpty && allCells.isNotEmpty) {
+    if (recordsABySheet.isEmpty &&
+        recordsBBySheet.isEmpty &&
+        allCells.isNotEmpty) {
       final synthAByPairAndRow = <String, Map<String, SourceCell>>{};
       final synthLocAByPairAndRow = <String, Map<String, String>>{};
       final synthBByPairAndRow = <String, Map<String, SourceCell>>{};
@@ -974,8 +1074,10 @@ final class ComparisonDatabase {
         final pairId = cellIdToSheetPairId[c.id];
         final pKey = pairId ?? '';
         if (c.rowA.isNotEmpty) {
-          synthAByPairAndRow
-              .putIfAbsent('$pKey|${c.rowA}', () => {})[c.mapping.fieldA] = c.a;
+          synthAByPairAndRow.putIfAbsent(
+            '$pKey|${c.rowA}',
+            () => {},
+          )[c.mapping.fieldA] = c.a;
           if (c.locationA != null && c.locationA!.isNotEmpty) {
             synthLocAByPairAndRow.putIfAbsent(
               '$pKey|${c.rowA}',
@@ -984,8 +1086,10 @@ final class ComparisonDatabase {
           }
         }
         if (c.rowB.isNotEmpty) {
-          synthBByPairAndRow
-              .putIfAbsent('$pKey|${c.rowB}', () => {})[c.mapping.fieldB] = c.b;
+          synthBByPairAndRow.putIfAbsent(
+            '$pKey|${c.rowB}',
+            () => {},
+          )[c.mapping.fieldB] = c.b;
           if (c.locationB != null && c.locationB!.isNotEmpty) {
             synthLocBByPairAndRow.putIfAbsent(
               '$pKey|${c.rowB}',
@@ -1087,7 +1191,10 @@ final class ComparisonDatabase {
           sCells,
           false,
         );
-        final sCfg = SessionSerializer.deserializeConfig(sMap['config'], sCells);
+        final sCfg = SessionSerializer.deserializeConfig(
+          sMap['config'],
+          sCells,
+        );
         final sPlan = FrozenPlan(
           '$topPlanId-${pairId ?? i}',
           topRevision,
@@ -1134,7 +1241,8 @@ final class ComparisonDatabase {
       planMeta?['config'],
       allCells,
     );
-    final plan = fallbackPlan ??
+    final plan =
+        fallbackPlan ??
         FrozenPlan(
           topPlanId,
           topRevision,
@@ -1203,6 +1311,7 @@ final class ComparisonDatabase {
       await txn.delete('structural_changes');
       await txn.delete('unresolved_records');
       await txn.delete('comparison_sessions');
+      await txn.delete('recent_deletion_note');
       if (clearPreferences) {
         await txn.delete('app_preferences');
       }

@@ -12,7 +12,6 @@ backups/
 .env.*
 !.env.example
 playwright-report/
-test-results/
 *.sqlite*
 
 # Flutter / Dart (mobile)

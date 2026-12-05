@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../application/workflow_controller.dart';
 import '../../../design_system/design_system.dart';
@@ -10,7 +11,8 @@ String formatRecentSessionDate(DateTime date, {required bool isVietnamese}) {
   final isToday =
       date.year == now.year && date.month == now.month && date.day == now.day;
   final yesterday = now.subtract(const Duration(days: 1));
-  final isYesterday = date.year == yesterday.year &&
+  final isYesterday =
+      date.year == yesterday.year &&
       date.month == yesterday.month &&
       date.day == yesterday.day;
 
@@ -53,8 +55,8 @@ String formatRecentSessionDiffLabel(
   final diffPart = diffTotal == 0
       ? (isVietnamese ? 'Không có sai khác' : 'No differences')
       : (isVietnamese
-          ? '$diffTotal sai khác'
-          : '$diffTotal ${diffTotal == 1 ? "difference" : "differences"}');
+            ? '$diffTotal sai khác'
+            : '$diffTotal ${diffTotal == 1 ? "difference" : "differences"}');
   if (session.totalCells > 0) {
     return '$diffPart (${session.totalCells} ${isVietnamese ? "ô" : "cells"})';
   }
@@ -69,11 +71,15 @@ class RecentComparisonCard extends StatelessWidget {
     required this.session,
     required this.onTap,
     this.onDelete,
+    this.onExtend,
+    this.swipeToExtend = true,
   });
 
   final SavedSessionSummary session;
   final VoidCallback onTap;
   final VoidCallback? onDelete;
+  final Future<bool> Function()? onExtend;
+  final bool swipeToExtend;
 
   @override
   Widget build(BuildContext context) {
@@ -88,7 +94,8 @@ class RecentComparisonCard extends StatelessWidget {
         ? const Color(0xFF92400E)
         : const Color(0xFF15803D);
 
-    return Padding(
+    final canExtend = session.canExtend(DateTime.now()) && onExtend != null;
+    final card = Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Row(
         children: [
@@ -187,7 +194,9 @@ class RecentComparisonCard extends StatelessWidget {
                                     ),
                                   ),
                                   const Padding(
-                                    padding: EdgeInsets.symmetric(horizontal: 5),
+                                    padding: EdgeInsets.symmetric(
+                                      horizontal: 5,
+                                    ),
                                     child: Text(
                                       '·',
                                       style: TextStyle(
@@ -214,6 +223,16 @@ class RecentComparisonCard extends StatelessWidget {
                                     ),
                                   ),
                                 ],
+                              ),
+                              const SizedBox(height: 7),
+                              RecentRetentionStatus(
+                                session: session,
+                                onExtend: canExtend
+                                    ? () => extendRecentWithFeedback(
+                                        context,
+                                        onExtend!,
+                                      )
+                                    : null,
                               ),
                             ],
                           ),
@@ -250,6 +269,17 @@ class RecentComparisonCard extends StatelessWidget {
         ],
       ),
     );
+    if (!swipeToExtend || !canExtend) return card;
+    return Dismissible(
+      key: ValueKey('extend-${session.sessionId}'),
+      direction: DismissDirection.startToEnd,
+      background: const RecentExtendBackground(),
+      confirmDismiss: (_) async {
+        await extendRecentWithFeedback(context, onExtend!);
+        return false;
+      },
+      child: card,
+    );
   }
 }
 
@@ -274,8 +304,8 @@ class InProgressComparisonCard extends StatelessWidget {
     final title = (labelA != null && labelA!.trim().isNotEmpty)
         ? labelA!.trim()
         : (labelB != null && labelB!.trim().isNotEmpty
-            ? labelB!.trim()
-            : l10n.spreadsheetComparison);
+              ? labelB!.trim()
+              : l10n.spreadsheetComparison);
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
@@ -415,4 +445,139 @@ class _WorkbookMark extends StatelessWidget {
       ),
     ),
   );
+}
+
+Future<void> extendRecentWithFeedback(
+  BuildContext context,
+  Future<bool> Function() extend,
+) async {
+  final isVi = context.l10n.isVietnamese;
+  try {
+    final ok = await extend();
+    if (!context.mounted) return;
+    if (ok) {
+      HapticFeedback.lightImpact();
+      DytavaToast.success(
+        context,
+        isVi ? 'Đã giữ thêm 4 ngày' : 'Kept for 4 more days',
+      );
+    } else {
+      DytavaToast.info(
+        context,
+        isVi
+            ? 'Phiên đã hết hạn hoặc đã được gia hạn.'
+            : 'This comparison has expired or was already extended.',
+      );
+    }
+  } catch (_) {
+    if (context.mounted) {
+      DytavaToast.error(
+        context,
+        isVi
+            ? 'Chưa thể gia hạn. Vui lòng thử lại.'
+            : 'Could not extend. Please try again.',
+      );
+    }
+  }
+}
+
+class RecentExtendBackground extends StatelessWidget {
+  const RecentExtendBackground({super.key});
+  @override
+  Widget build(BuildContext context) => Container(
+    margin: const EdgeInsets.only(bottom: 10),
+    padding: const EdgeInsets.symmetric(horizontal: 20),
+    alignment: Alignment.centerLeft,
+    decoration: BoxDecoration(
+      color: const Color(0xFFE1F2E8),
+      borderRadius: BorderRadius.circular(14),
+    ),
+    child: Row(
+      children: [
+        const Icon(Icons.update_rounded, color: DytavaColors.primary),
+        const SizedBox(width: 8),
+        Flexible(
+          child: Text(
+            context.l10n.isVietnamese ? 'Giữ thêm 4 ngày' : 'Keep 4 more days',
+            style: const TextStyle(
+              color: DytavaColors.primary,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+class RecentRetentionStatus extends StatelessWidget {
+  const RecentRetentionStatus({
+    super.key,
+    required this.session,
+    this.onExtend,
+  });
+  final SavedSessionSummary session;
+  final VoidCallback? onExtend;
+  @override
+  Widget build(BuildContext context) {
+    final isVi = context.l10n.isVietnamese;
+    final warning = session.isExpiringSoon(DateTime.now());
+    final remaining = session.expiresAt.difference(DateTime.now());
+    final minutes = (remaining.inSeconds / 60).ceil().clamp(1, 360);
+    final time = minutes < 60
+        ? (isVi ? '$minutes phút' : '$minutes min')
+        : (isVi
+              ? '${(minutes / 60).ceil()} giờ'
+              : '${(minutes / 60).ceil()} hr');
+    final color = warning ? const Color(0xFF92400E) : const Color(0xFF476456);
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+      decoration: BoxDecoration(
+        color: warning
+            ? const Color(0xFFFFF3D6)
+            : Colors.white.withValues(alpha: 0.55),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            warning
+                ? (isVi ? 'Sắp xoá · còn $time' : 'Deleting soon · $time left')
+                : '${session.retentionExtended ? (isVi ? "Đã gia hạn · " : "Extended · ") : ""}${isVi ? "Tự xoá" : "Auto-delete"} ${formatRecentSessionDate(session.expiresAt, isVietnamese: isVi)}',
+            style: TextStyle(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w600,
+              color: color,
+            ),
+          ),
+          if (onExtend != null) ...[
+            Text(
+              isVi
+                  ? 'Vuốt sang phải để giữ thêm'
+                  : 'Swipe right to keep longer',
+              style: TextStyle(fontSize: 11, color: color),
+            ),
+            TextButton.icon(
+              style: TextButton.styleFrom(
+                foregroundColor: DytavaColors.primary,
+                minimumSize: const Size(48, 48),
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+              ),
+              onPressed: onExtend,
+              icon: const Icon(Icons.update_rounded, size: 16),
+              label: Text(
+                isVi ? 'Giữ thêm 4 ngày' : 'Keep 4 more days',
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
 }

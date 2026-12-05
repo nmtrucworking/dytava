@@ -66,9 +66,7 @@ class HomeScreenView extends StatelessWidget {
   List<SavedSessionSummary> _resolveRecentItems({required int maxItems}) {
     final persisted = flow.recentSavedSessions.isNotEmpty
         ? flow.recentSavedSessions
-        : [
-            if (flow.lastSavedSession != null) flow.lastSavedSession!,
-          ];
+        : [if (flow.lastSavedSession != null) flow.lastSavedSession!];
 
     final items = <SavedSessionSummary>[];
     final seenIds = <String>{};
@@ -286,6 +284,8 @@ class HomeScreenView extends StatelessWidget {
               child: RecentComparisonCard(
                 key: ValueKey('home-recent-${recentItems[i].sessionId}'),
                 session: recentItems[i],
+                onExtend: () =>
+                    flow.extendRecentSession(recentItems[i].sessionId),
                 onTap: () async {
                   final target = recentItems[i];
                   if (flow.resultCurrent &&

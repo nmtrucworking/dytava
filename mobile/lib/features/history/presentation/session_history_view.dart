@@ -28,16 +28,35 @@ class WorkflowSessionHistoryView extends StatefulWidget {
       _WorkflowSessionHistoryViewState();
 }
 
-class _WorkflowSessionHistoryViewState extends State<WorkflowSessionHistoryView> {
+class _WorkflowSessionHistoryViewState
+    extends State<WorkflowSessionHistoryView> {
   static const int _pageSize = 5;
   int _currentPage = 1;
   int _totalCount = 0;
   List<SavedSessionSummary> _sessions = [];
   bool _loading = true;
+  bool _refreshQueued = false;
+  RecentDeletionNote? _latestDeletion;
+
+  void _onHistoryChanged() {
+    if (_refreshQueued || !mounted) return;
+    _refreshQueued = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      _refreshQueued = false;
+      if (mounted) await _loadPage(page: _currentPage);
+    });
+  }
+
+  @override
+  void dispose() {
+    widget.flow.removeListener(_onHistoryChanged);
+    super.dispose();
+  }
 
   @override
   void initState() {
     super.initState();
+    widget.flow.addListener(_onHistoryChanged);
     _loadPage(page: 1);
   }
 
@@ -45,6 +64,8 @@ class _WorkflowSessionHistoryViewState extends State<WorkflowSessionHistoryView>
   void didUpdateWidget(covariant WorkflowSessionHistoryView oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.flow != widget.flow) {
+      oldWidget.flow.removeListener(_onHistoryChanged);
+      widget.flow.addListener(_onHistoryChanged);
       _loadPage(page: _currentPage);
     }
   }
@@ -59,8 +80,10 @@ class _WorkflowSessionHistoryViewState extends State<WorkflowSessionHistoryView>
       offset: offset,
     );
 
+    final deletion = await widget.flow.getLatestRecentDeletion();
     if (mounted) {
       setState(() {
+        _latestDeletion = deletion;
         _totalCount = count;
         _currentPage = targetPage;
         _sessions = items;
@@ -70,9 +93,14 @@ class _WorkflowSessionHistoryViewState extends State<WorkflowSessionHistoryView>
     }
   }
 
-  Future<bool> _confirmDeleteItem(BuildContext context, SavedSessionSummary session) async {
+  Future<bool> _confirmDeleteItem(
+    BuildContext context,
+    SavedSessionSummary session,
+  ) async {
     final l10n = context.l10n;
-    final label = session.labelA.isNotEmpty ? session.labelA : (l10n.isVietnamese ? 'Phiên đối chiếu' : 'Comparison session');
+    final label = session.labelA.isNotEmpty
+        ? session.labelA
+        : (l10n.isVietnamese ? 'Phiên đối chiếu' : 'Comparison session');
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -165,6 +193,61 @@ class _WorkflowSessionHistoryViewState extends State<WorkflowSessionHistoryView>
     }
   }
 
+  Widget _deletionNote(BuildContext context) {
+    final note = _latestDeletion!;
+    final isVi = context.l10n.isVietnamese;
+    return Container(
+      key: const Key('recent-latest-deletion'),
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF1F5F3),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFE2E8E4)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.history_rounded, size: 18, color: Color(0xFF64748B)),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  isVi ? 'Bản xoá gần nhất' : 'Last deleted comparison',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF475569),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '${note.labelA} · ${note.labelB}',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: Color(0xFF64748B),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '${formatRecentSessionDate(note.deletedAt, isVietnamese: isVi)} · ${isVi ? "Chỉ giữ thông tin tệp" : "File details only"}',
+                  style: const TextStyle(
+                    fontSize: 11,
+                    color: Color(0xFF64748B),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_loading && _sessions.isEmpty && _totalCount == 0) {
@@ -175,6 +258,7 @@ class _WorkflowSessionHistoryViewState extends State<WorkflowSessionHistoryView>
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (_latestDeletion != null) _deletionNote(context),
           Padding(
             padding: const EdgeInsets.only(top: 2, bottom: 8),
             child: Align(
@@ -197,7 +281,10 @@ class _WorkflowSessionHistoryViewState extends State<WorkflowSessionHistoryView>
               child: SingleChildScrollView(
                 physics: const ClampingScrollPhysics(),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 24,
+                    vertical: 16,
+                  ),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
@@ -275,6 +362,20 @@ class _WorkflowSessionHistoryViewState extends State<WorkflowSessionHistoryView>
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Text(
+            context.l10n.isVietnamese
+                ? 'Lưu 7 ngày · Báo trước 6 giờ\nVuốt sang phải để giữ thêm 4 ngày'
+                : 'Kept for 7 days · 6-hour warning\nSwipe right to keep for 4 more days',
+            style: const TextStyle(
+              fontSize: 12,
+              height: 1.5,
+              color: Color(0xFF64748B),
+            ),
+          ),
+        ),
+        if (_latestDeletion != null) _deletionNote(context),
+        Padding(
           padding: const EdgeInsets.only(bottom: 12, top: 2),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -293,7 +394,10 @@ class _WorkflowSessionHistoryViewState extends State<WorkflowSessionHistoryView>
                 onTap: () => _confirmClearAll(context),
                 borderRadius: BorderRadius.circular(8),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -327,8 +431,11 @@ class _WorkflowSessionHistoryViewState extends State<WorkflowSessionHistoryView>
               final s = _sessions[index];
               return Dismissible(
                 key: ValueKey(s.sessionId),
-                direction: DismissDirection.endToStart,
-                background: Container(
+                direction: s.canExtend(DateTime.now())
+                    ? DismissDirection.horizontal
+                    : DismissDirection.endToStart,
+                background: const RecentExtendBackground(),
+                secondaryBackground: Container(
                   margin: const EdgeInsets.only(bottom: 10),
                   alignment: Alignment.centerRight,
                   padding: const EdgeInsets.only(right: 20),
@@ -339,7 +446,11 @@ class _WorkflowSessionHistoryViewState extends State<WorkflowSessionHistoryView>
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.delete_outline, color: Color(0xFFDC2626), size: 22),
+                      const Icon(
+                        Icons.delete_outline,
+                        color: Color(0xFFDC2626),
+                        size: 22,
+                      ),
                       const SizedBox(width: 4),
                       Text(
                         context.l10n.delete,
@@ -352,13 +463,25 @@ class _WorkflowSessionHistoryViewState extends State<WorkflowSessionHistoryView>
                     ],
                   ),
                 ),
-                confirmDismiss: (_) => _confirmDeleteItem(context, s),
+                confirmDismiss: (direction) async {
+                  if (direction == DismissDirection.startToEnd) {
+                    await extendRecentWithFeedback(
+                      context,
+                      () => widget.flow.extendRecentSession(s.sessionId),
+                    );
+                    await _loadPage(page: _currentPage);
+                    return false;
+                  }
+                  return _confirmDeleteItem(context, s);
+                },
                 onDismissed: (_) async {
                   await widget.flow.deleteSavedSession(s.sessionId);
                   await _loadPage(page: _currentPage);
                 },
                 child: RecentComparisonCard(
                   session: s,
+                  swipeToExtend: false,
+                  onExtend: () => widget.flow.extendRecentSession(s.sessionId),
                   onTap: () async {
                     if (widget.onRestoreSession != null) {
                       widget.onRestoreSession!(s.sessionId);

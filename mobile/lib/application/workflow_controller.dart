@@ -8,11 +8,13 @@ import '../domain/smart_proposal_engine.dart';
 import '../domain/workflow.dart';
 import '../domain/workbook_comparison.dart';
 import '../infrastructure/database/comparison_database.dart';
+import '../infrastructure/recent_retention_notifications.dart';
 import '../infrastructure/file_upload_service.dart';
 import '../ocr/infrastructure/ocr_capture_service.dart';
 import '../l10n/app_localizations.dart';
 
-export '../infrastructure/database/comparison_database.dart' show SavedSessionSummary;
+export '../infrastructure/database/comparison_database.dart'
+    show SavedSessionSummary, RecentDeletionNote;
 
 final class _Work {
   final cancel = Cancellation();
@@ -70,9 +72,13 @@ final class WorkflowController extends ChangeNotifier {
     AppLocalizations.current = AppLocalizations(loc);
     _emit();
   }
+
   void toggleLocale() {
-    setLocale(_locale.languageCode == 'vi' ? const Locale('en') : const Locale('vi'));
+    setLocale(
+      _locale.languageCode == 'vi' ? const Locale('en') : const Locale('vi'),
+    );
   }
+
   AppLocalizations get l10n => AppLocalizations(_locale);
   int progressDone = 0;
   int? progressTotal;
@@ -151,8 +157,7 @@ final class WorkflowController extends ChangeNotifier {
       if (a != null && o.$1 == a) return false;
       if (b != null && o.$2 == b) return false;
       return true;
-    }).toList()
-      ..add((a, b));
+    }).toList()..add((a, b));
     mapWorkbookSnapshots(
       slot(SourceSide.a).snapshot!,
       slot(SourceSide.b).snapshot!,
@@ -169,7 +174,9 @@ final class WorkflowController extends ChangeNotifier {
 
   void unresolveSheetPair(String? a, String? b) {
     if (!inputsReady || busy || sheetOverrides.isEmpty) return;
-    final next = sheetOverrides.where((o) => !(o.$1 == a && o.$2 == b)).toList();
+    final next = sheetOverrides
+        .where((o) => !(o.$1 == a && o.$2 == b))
+        .toList();
     if (next.length == sheetOverrides.length) return;
     mapWorkbookSnapshots(
       slot(SourceSide.a).snapshot!,
@@ -245,10 +252,7 @@ final class WorkflowController extends ChangeNotifier {
 
   WorkflowIssue _safe(Object error) => error is WorkflowIssue
       ? error
-      : WorkflowIssue(
-          'ACTIVITY_FAILED',
-          l10n.activityFailed,
-        );
+      : WorkflowIssue('ACTIVITY_FAILED', l10n.activityFailed);
   void _invalidate({bool source = false, bool revoked = false}) {
     _planRevision++;
     _jobAttempts = 0;
@@ -311,8 +315,8 @@ final class WorkflowController extends ChangeNotifier {
     _invalidate(source: true);
     _duplicateSlotSide =
         (otherHash != null && nextHash != null && otherHash == nextHash)
-            ? side
-            : null;
+        ? side
+        : null;
     issue = null;
     _emit();
     // Replacement is selectable immediately; new work waits for old cleanup.
@@ -383,10 +387,7 @@ final class WorkflowController extends ChangeNotifier {
     }
     if (old.state == InputState.failed && old.issue?.retryable != true) return;
     if (old.attempt >= maxAttempts) {
-      issue = WorkflowIssue(
-        'RETRY_LIMIT',
-        l10n.retryLimitExceeded,
-      );
+      issue = WorkflowIssue('RETRY_LIMIT', l10n.retryLimitExceeded);
       _emit();
       return;
     }
@@ -493,8 +494,9 @@ final class WorkflowController extends ChangeNotifier {
         tb = workbookTables(slot(SourceSide.b).snapshot!);
     int value(SheetPair p) {
       final a = ta[p.a!], b = tb[p.b!];
-      final bLabels =
-          b.fields.map((fb) => normalizeSheetLabel(fb.label)).toSet();
+      final bLabels = b.fields
+          .map((fb) => normalizeSheetLabel(fb.label))
+          .toSet();
       final shared = a.fields
           .where((fa) => bLabels.contains(normalizeSheetLabel(fa.label)))
           .length;
@@ -515,9 +517,9 @@ final class WorkflowController extends ChangeNotifier {
               .firstOrNull;
     if (pair == null && preferredName != null && preferredSide != null) {
       final old = slot(preferredSide), original = old.snapshot!;
-      final selected = workbookTables(original)
-          .where((s) => s.sheetName == preferredName)
-          .firstOrNull;
+      final selected = workbookTables(
+        original,
+      ).where((s) => s.sheetName == preferredName).firstOrNull;
       if (selected != null) {
         _slots[preferredSide] = SourceSlot(
           side: preferredSide,
@@ -583,10 +585,7 @@ final class WorkflowController extends ChangeNotifier {
       return;
     }
     if (old.review!.cells.any((c) => !reviewedCells.contains(c.id))) {
-      issue = WorkflowIssue(
-        'OCR_REVIEW_REQUIRED',
-        l10n.ocrReviewRequired,
-      );
+      issue = WorkflowIssue('OCR_REVIEW_REQUIRED', l10n.ocrReviewRequired);
       _emit();
       return;
     }
@@ -653,10 +652,7 @@ final class WorkflowController extends ChangeNotifier {
       state: InputState.failed,
       artifact: old.artifact,
       generation: old.generation + 1,
-      issue: WorkflowIssue(
-        'INP-ERR-006',
-        l10n.accessRevoked,
-      ),
+      issue: WorkflowIssue('INP-ERR-006', l10n.accessRevoked),
     );
     _invalidate(source: true, revoked: true);
     _emit();
@@ -728,10 +724,7 @@ final class WorkflowController extends ChangeNotifier {
     final blockers = <WorkflowIssue>[];
     if (sheetMapping?.complete == false) {
       blockers.add(
-        WorkflowIssue(
-          'SHEET_MAPPING_REQUIRED',
-          l10n.sheetMappingRequired,
-        ),
+        WorkflowIssue('SHEET_MAPPING_REQUIRED', l10n.sheetMappingRequired),
       );
     }
     for (final side in SourceSide.values) {
@@ -787,12 +780,7 @@ final class WorkflowController extends ChangeNotifier {
                   config.rules[k]?.tolerance != '0' ||
                   config.rules[k]?.trim != false,
             ))) {
-      blockers.add(
-        WorkflowIssue(
-          'KEY_INVALID',
-          l10n.keyInvalid,
-        ),
-      );
+      blockers.add(WorkflowIssue('KEY_INVALID', l10n.keyInvalid));
     }
     if (inputsReady) {
       final a = slot(SourceSide.a).snapshot!.fields.map((f) => f.id).toSet();
@@ -804,12 +792,7 @@ final class WorkflowController extends ChangeNotifier {
           config.mappings.any(
             (m) => !a.contains(m.fieldA) || !b.contains(m.fieldB),
           )) {
-        blockers.add(
-          WorkflowIssue(
-            'MAPPING_INVALID',
-            l10n.mappingInvalid,
-          ),
-        );
+        blockers.add(WorkflowIssue('MAPPING_INVALID', l10n.mappingInvalid));
       }
     }
     for (final mapping in config.mappings) {
@@ -818,12 +801,7 @@ final class WorkflowController extends ChangeNotifier {
         if (rule == null) throw const FormatException();
         rule.compile(mapping.fieldA);
       } on FormatException {
-        blockers.add(
-          WorkflowIssue(
-            'POLICY_INVALID',
-            l10n.policyInvalid,
-          ),
-        );
+        blockers.add(WorkflowIssue('POLICY_INVALID', l10n.policyInvalid));
       }
     }
     blockers.addAll(comparator.startBlockers);
@@ -838,10 +816,7 @@ final class WorkflowController extends ChangeNotifier {
       return;
     }
     if (_jobAttempts >= maxAttempts) {
-      issue = WorkflowIssue(
-        'RETRY_LIMIT',
-        l10n.retryLimitConfig,
-      );
+      issue = WorkflowIssue('RETRY_LIMIT', l10n.retryLimitConfig);
       _emit();
       return;
     }
@@ -882,10 +857,7 @@ final class WorkflowController extends ChangeNotifier {
         if (done < 0 ||
             (total != null && (total < done || total < 0)) ||
             (p == phase && done < progressDone)) {
-          throw WorkflowIssue(
-            'PROGRESS_INVALID',
-            l10n.progressInvalid,
-          );
+          throw WorkflowIssue('PROGRESS_INVALID', l10n.progressInvalid);
         }
         phase = p;
         progressDone = done;
@@ -910,24 +882,27 @@ final class WorkflowController extends ChangeNotifier {
       // Persist in SQLite asynchronously for multi-app resilience & crash recovery
       storagePersistenceWarning = null;
       unawaited(
-        ComparisonDatabase.instance.saveSession(
-          result: output,
-          labelA: slot(SourceSide.a).artifact?.label ?? l10n.sourceA,
-          labelB: slot(SourceSide.b).artifact?.label ?? l10n.sourceB,
-          formatA: slot(SourceSide.a).artifact?.format ?? SourceFormat.csv,
-          formatB: slot(SourceSide.b).artifact?.format ?? SourceFormat.csv,
-          config: config,
-        ).then((_) async {
-          await _refreshRecentSessionCache();
-          _emit();
-        }).catchError((Object err) {
-          final msg = l10n.isVietnamese
-              ? 'Không thể lưu phiên đối chiếu vào SQLite cục bộ: $err'
-              : 'Could not save comparison session to local SQLite: $err';
-          ComparisonDatabase.instance.lastPersistenceWarning = msg;
-          storagePersistenceWarning = msg;
-          _emit();
-        }),
+        ComparisonDatabase.instance
+            .saveSession(
+              result: output,
+              labelA: slot(SourceSide.a).artifact?.label ?? l10n.sourceA,
+              labelB: slot(SourceSide.b).artifact?.label ?? l10n.sourceB,
+              formatA: slot(SourceSide.a).artifact?.format ?? SourceFormat.csv,
+              formatB: slot(SourceSide.b).artifact?.format ?? SourceFormat.csv,
+              config: config,
+            )
+            .then((_) async {
+              await _refreshRecentSessionCache();
+              _emit();
+            })
+            .catchError((Object err) {
+              final msg = l10n.isVietnamese
+                  ? 'Không thể lưu phiên đối chiếu vào SQLite cục bộ: $err'
+                  : 'Could not save comparison session to local SQLite: $err';
+              ComparisonDatabase.instance.lastPersistenceWarning = msg;
+              storagePersistenceWarning = msg;
+              _emit();
+            }),
       );
     } on WorkCancelled {
       jobState = JobState.cancelled;
@@ -1021,26 +996,17 @@ final class WorkflowController extends ChangeNotifier {
   Future<void> exportResult(ExportRequest request) async {
     if (!usable || _export != null || _comparison != null) return;
     if (!resultCurrent) {
-      issue = WorkflowIssue(
-        'RESULT_NOT_CURRENT',
-        l10n.resultNotCurrent,
-      );
+      issue = WorkflowIssue('RESULT_NOT_CURRENT', l10n.resultNotCurrent);
       _emit();
       return;
     }
     if (!exporter.supports(request.kind)) {
-      issue = WorkflowIssue(
-        'EXPORT_CAPABILITY_DISABLED',
-        l10n.exportDisabled,
-      );
+      issue = WorkflowIssue('EXPORT_CAPABILITY_DISABLED', l10n.exportDisabled);
       _emit();
       return;
     }
     if (_exportAttempts >= maxAttempts) {
-      issue = WorkflowIssue(
-        'RETRY_LIMIT',
-        l10n.exportRetriesExceeded,
-      );
+      issue = WorkflowIssue('RETRY_LIMIT', l10n.exportRetriesExceeded);
       _emit();
       return;
     }
@@ -1057,10 +1023,7 @@ final class WorkflowController extends ChangeNotifier {
     void check() {
       work.cancel.check();
       if (!resultCurrent || !identical(result, output)) {
-        throw WorkflowIssue(
-          'RESULT_NOT_CURRENT',
-          l10n.resultStale,
-        );
+        throw WorkflowIssue('RESULT_NOT_CURRENT', l10n.resultStale);
       }
     }
 
@@ -1095,10 +1058,7 @@ final class WorkflowController extends ChangeNotifier {
           exportState = ExportState.cancelled;
         }
       } catch (_) {
-        issue = WorkflowIssue(
-          'CLEANUP_FAILED',
-          l10n.cleanupFailed,
-        );
+        issue = WorkflowIssue('CLEANUP_FAILED', l10n.cleanupFailed);
         if (exportState != ExportState.completed) {
           exportState = ExportState.failed;
         }
@@ -1126,9 +1086,21 @@ final class WorkflowController extends ChangeNotifier {
   Future<void> _refreshRecentSessionCache() async {
     final list = await ComparisonDatabase.instance.listRecentSessions(limit: 3);
     _recentSavedSessions = list;
+    unawaited(RecentRetentionNotifications.instance.sync(isVietnamese: l10n.isVietnamese));
     _lastSavedSession = list.isEmpty
         ? null
         : list.firstWhere((s) => s.isActive, orElse: () => list.first);
+  }
+
+  Future<RecentDeletionNote?> getLatestRecentDeletion() =>
+      ComparisonDatabase.instance.getLatestDeletionNote();
+
+  Future<bool> extendRecentSession(String sessionId) async {
+    final extended = await ComparisonDatabase.instance.extendSessionRetention(
+      sessionId,
+    );
+    await loadLastSavedSession();
+    return extended;
   }
 
   String? _activeDiskBackedSessionId;
@@ -1146,21 +1118,27 @@ final class WorkflowController extends ChangeNotifier {
     } catch (_) {}
   }
 
-  bool get persistRawCellValues => ComparisonDatabase.instance.persistRawCellValues;
+  bool get persistRawCellValues =>
+      ComparisonDatabase.instance.persistRawCellValues;
   Future<void> setPersistRawCellValues(bool value) async {
     ComparisonDatabase.instance.persistRawCellValues = value;
     _emit();
     try {
-      await ComparisonDatabase.instance.savePrivacyPreferences(persistRaw: value);
+      await ComparisonDatabase.instance.savePrivacyPreferences(
+        persistRaw: value,
+      );
     } catch (_) {}
   }
 
-  int get maxRetainedSessions => ComparisonDatabase.instance.maxRetainedSessions;
+  int get maxRetainedSessions =>
+      ComparisonDatabase.instance.maxRetainedSessions;
   Future<void> setMaxRetainedSessions(int value) async {
     final clamped = value.clamp(1, 100);
     ComparisonDatabase.instance.maxRetainedSessions = clamped;
     try {
-      await ComparisonDatabase.instance.savePrivacyPreferences(maxRetained: clamped);
+      await ComparisonDatabase.instance.savePrivacyPreferences(
+        maxRetained: clamped,
+      );
     } catch (_) {}
     await ComparisonDatabase.instance.pruneOldSessions(
       maxKeep: ComparisonDatabase.instance.maxRetainedSessions,
@@ -1177,26 +1155,24 @@ final class WorkflowController extends ChangeNotifier {
     DecisionStatus? statusFilter,
     int pageIndex = 0,
     int limit = pageSize,
-  }) =>
-      ComparisonDatabase.instance.queryCells(
-        sessionId: sessionId,
-        sheetPairId: sheetPairId,
-        statusFilter: statusFilter,
-        offset: pageIndex * limit,
-        limit: limit,
-      );
+  }) => ComparisonDatabase.instance.queryCells(
+    sessionId: sessionId,
+    sheetPairId: sheetPairId,
+    statusFilter: statusFilter,
+    offset: pageIndex * limit,
+    limit: limit,
+  );
 
   /// Counts matching cells directly in SQLite disk storage without loading entities into RAM.
   Future<int> countDiskBackedCells({
     required String sessionId,
     String? sheetPairId,
     DecisionStatus? statusFilter,
-  }) =>
-      ComparisonDatabase.instance.countCells(
-        sessionId: sessionId,
-        sheetPairId: sheetPairId,
-        statusFilter: statusFilter,
-      );
+  }) => ComparisonDatabase.instance.countCells(
+    sessionId: sessionId,
+    sheetPairId: sheetPairId,
+    statusFilter: statusFilter,
+  );
 
   /// Loads the most recent persisted session summaries from SQLite.
   Future<void> loadLastSavedSession() async {
@@ -1257,11 +1233,10 @@ final class WorkflowController extends ChangeNotifier {
   Future<List<SavedSessionSummary>> getRecentSavedSessions({
     int limit = 10,
     int offset = 0,
-  }) =>
-      ComparisonDatabase.instance.listRecentSessions(
-        limit: limit,
-        offset: offset,
-      );
+  }) => ComparisonDatabase.instance.listRecentSessions(
+    limit: limit,
+    offset: offset,
+  );
 
   /// Deletes a specific saved comparison session from SQLite.
   Future<void> deleteSavedSession(String sessionId) async {
@@ -1273,6 +1248,7 @@ final class WorkflowController extends ChangeNotifier {
   /// Wipes all saved comparison sessions from SQLite.
   Future<void> clearAllSavedSessions() async {
     await ComparisonDatabase.instance.clearAll();
+    unawaited(RecentRetentionNotifications.instance.sync(isVietnamese: l10n.isVietnamese));
     _lastSavedSession = null;
     _recentSavedSessions = const [];
     _emit();
@@ -1362,10 +1338,7 @@ final class WorkflowController extends ChangeNotifier {
         state: InputState.selected,
         generation: slot(entry.key).generation + 1,
         artifact: artifact,
-        issue: WorkflowIssue(
-          'INP-ERR-018',
-          l10n.sourceRevalidationRequired,
-        ),
+        issue: WorkflowIssue('INP-ERR-018', l10n.sourceRevalidationRequired),
       );
     }
     jobState = interruptedJob ? JobState.interrupted : JobState.created;

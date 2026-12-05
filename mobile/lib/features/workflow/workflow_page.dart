@@ -13,6 +13,7 @@ import '../../application/workflow_controller.dart';
 import '../../design_system/design_system.dart';
 import '../../domain/workflow.dart';
 import '../../infrastructure/file_upload_service.dart';
+import '../../infrastructure/recent_retention_notifications.dart';
 import '../../ocr/domain/ocr_session.dart';
 import '../../ocr/infrastructure/ocr_capture_service.dart';
 import '../../l10n/app_localizations.dart';
@@ -57,6 +58,7 @@ class _WorkflowPageState extends State<WorkflowPage>
 
   /// Số lượng phiên so sánh đã lưu để hiển thị chính xác trên header lịch sử
   int? _historyCount;
+  Timer? _retentionTimer;
 
   @override
   void initState() {
@@ -64,7 +66,15 @@ class _WorkflowPageState extends State<WorkflowPage>
     flow = widget.controller ?? createMobileWorkflow();
     flow.addListener(_refresh);
     WidgetsBinding.instance.addObserver(this);
+    RecentRetentionNotifications.instance.onOpenRecent = () {
+      if (!mounted) return;
+      flow.navigate(WorkflowScreen.home);
+      setState(() => _auxView = _AuxiliaryView.history);
+    };
     unawaited(flow.loadLastSavedSession());
+    _retentionTimer = Timer.periodic(const Duration(minutes: 1), (_) {
+      unawaited(flow.loadLastSavedSession());
+    });
   }
 
   void _refresh() {
@@ -80,6 +90,9 @@ class _WorkflowPageState extends State<WorkflowPage>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(flow.loadLastSavedSession());
+    }
     if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.detached) {
       for (final side in SourceSide.values) {
@@ -92,6 +105,8 @@ class _WorkflowPageState extends State<WorkflowPage>
 
   @override
   void dispose() {
+    _retentionTimer?.cancel();
+    RecentRetentionNotifications.instance.onOpenRecent = null;
     WidgetsBinding.instance.removeObserver(this);
     flow.removeListener(_refresh);
     if (widget.controller == null) flow.dispose();
@@ -378,12 +393,13 @@ class _WorkflowPageState extends State<WorkflowPage>
   }
 
   String _appBarTitle(BuildContext context) {
-    final hasExplicitLocale = Localizations.of<AppLocalizations>(context, AppLocalizations) != null;
+    final hasExplicitLocale =
+        Localizations.of<AppLocalizations>(context, AppLocalizations) != null;
     final l10n = hasExplicitLocale
         ? context.l10n
         : (flow.screen == WorkflowScreen.ocrReview
-            ? AppLocalizations(const Locale('vi'))
-            : context.l10n);
+              ? AppLocalizations(const Locale('vi'))
+              : context.l10n);
     if (_auxView == _AuxiliaryView.history) return l10n.titleHistory;
     if (_auxView == _AuxiliaryView.presets) return l10n.titlePresets;
     if (_auxView == _AuxiliaryView.settings) return l10n.titleSettings;
@@ -395,8 +411,7 @@ class _WorkflowPageState extends State<WorkflowPage>
           OcrPipelineStage.preprocess => l10n.ocrStagePreprocess,
           OcrPipelineStage.recognizing => l10n.ocrStageRecognizing,
           OcrPipelineStage.gridStructure ||
-          OcrPipelineStage.cellReview =>
-            l10n.ocrStageReview,
+          OcrPipelineStage.cellReview => l10n.ocrStageReview,
         };
       }
       return l10n.titleOcr;
@@ -425,7 +440,8 @@ class _WorkflowPageState extends State<WorkflowPage>
       builder: (context, constraints) {
         // Tự động nhận diện Desktop / Web màn hình lớn để căn giữa, thiết bị Android/iOS mở rộng tự nhiên
         final isLandscape = constraints.maxWidth > constraints.maxHeight;
-        final isDesktopOrWeb = kIsWeb ||
+        final isDesktopOrWeb =
+            kIsWeb ||
             {
               TargetPlatform.macOS,
               TargetPlatform.windows,
@@ -625,13 +641,14 @@ class _WorkflowPageState extends State<WorkflowPage>
                     bottom: 20 + MediaQuery.paddingOf(context).bottom,
                   ),
                   child: SizedBox(
-                    width: (MediaQuery.textScalerOf(context).scale(1) > 1.3
-                            ? 276.0
-                            : 236.0)
-                        .clamp(
-                          180.0,
-                          (constraints.maxWidth - 32.0).clamp(180.0, 320.0),
-                        ),
+                    width:
+                        (MediaQuery.textScalerOf(context).scale(1) > 1.3
+                                ? 276.0
+                                : 236.0)
+                            .clamp(
+                              180.0,
+                              (constraints.maxWidth - 32.0).clamp(180.0, 320.0),
+                            ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.center,
@@ -991,10 +1008,8 @@ class _WorkflowPageState extends State<WorkflowPage>
         content = ResultsScreenView(
           flow: flow,
           resultViewTab: _resultViewTab,
-          onResultViewTabChanged: (idx) =>
-              setState(() => _resultViewTab = idx),
-          onOpenDetail: (cellId) =>
-              _go(WorkflowScreen.detail, cellId: cellId),
+          onResultViewTabChanged: (idx) => setState(() => _resultViewTab = idx),
+          onOpenDetail: (cellId) => _go(WorkflowScreen.detail, cellId: cellId),
           onOpenExport: _openExport,
           onSwitchSheetsAndCompare: _switchSheetsAndCompare,
         );
@@ -1187,7 +1202,9 @@ class _MoreSessionPopoverButtonState extends State<_MoreSessionPopoverButton> {
             message: 'Session actions',
             child: Center(
               child: AnimatedRotation(
-                turns: _isOpen ? 0.125 : 0.0, // 0° khi đóng, 45° (1/8 vòng) khi mở
+                turns: _isOpen
+                    ? 0.125
+                    : 0.0, // 0° khi đóng, 45° (1/8 vòng) khi mở
                 duration: const Duration(milliseconds: 240),
                 curve: Curves.easeOutBack,
                 child: Icon(
@@ -1309,7 +1326,9 @@ class _RadialMorePopoverOverlay extends StatelessWidget {
                         borderRadius: BorderRadius.circular(24),
                         boxShadow: [
                           BoxShadow(
-                            color: const Color(0xFF14532D).withValues(alpha: 0.14),
+                            color: const Color(
+                              0xFF14532D,
+                            ).withValues(alpha: 0.14),
                             blurRadius: 28,
                             spreadRadius: 1,
                             offset: const Offset(0, 12),
@@ -1329,8 +1348,12 @@ class _RadialMorePopoverOverlay extends StatelessWidget {
                             decoration: BoxDecoration(
                               gradient: LinearGradient(
                                 colors: [
-                                  const Color(0xFFEAF5EE).withValues(alpha: 0.88),
-                                  const Color(0xFFDDF0E4).withValues(alpha: 0.82),
+                                  const Color(
+                                    0xFFEAF5EE,
+                                  ).withValues(alpha: 0.88),
+                                  const Color(
+                                    0xFFDDF0E4,
+                                  ).withValues(alpha: 0.82),
                                 ],
                                 begin: Alignment.topRight,
                                 end: Alignment.bottomLeft,
@@ -1349,7 +1372,10 @@ class _RadialMorePopoverOverlay extends StatelessWidget {
                                   child: IgnorePointer(
                                     child: CustomPaint(
                                       painter: _RadialArcGuidePainter(
-                                        progress: item3Anim.value.clamp(0.0, 1.0),
+                                        progress: item3Anim.value.clamp(
+                                          0.0,
+                                          1.0,
+                                        ),
                                       ),
                                     ),
                                   ),
@@ -1365,7 +1391,9 @@ class _RadialMorePopoverOverlay extends StatelessWidget {
                                     button: true,
                                     label: context.l10n.exitApp,
                                     child: _PopoverCircularActionButton(
-                                      buttonKey: const ValueKey('popover-close-session'),
+                                      buttonKey: const ValueKey(
+                                        'popover-close-session',
+                                      ),
                                       tooltip: context.l10n.exitApp,
                                       onTap: () {
                                         DytavaAudioFeedback.playClick();
@@ -1386,7 +1414,9 @@ class _RadialMorePopoverOverlay extends StatelessWidget {
                                     button: true,
                                     label: context.l10n.languageTitle,
                                     child: _PopoverCircularActionButton(
-                                      buttonKey: const ValueKey('app-language-toggle'),
+                                      buttonKey: const ValueKey(
+                                        'app-language-toggle',
+                                      ),
                                       tooltip: context.l10n.languageTitle,
                                       isPill: true,
                                       onTap: () {
@@ -1395,27 +1425,34 @@ class _RadialMorePopoverOverlay extends StatelessWidget {
                                       },
                                       child: Row(
                                         mainAxisSize: MainAxisSize.min,
-                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
                                         children: [
                                           const _GlobeGlyph(),
                                           const SizedBox(width: 3),
                                           Padding(
-                                            padding: const EdgeInsets.only(top: 1),
+                                            padding: const EdgeInsets.only(
+                                              top: 1,
+                                            ),
                                             child: AnimatedSwitcher(
-                                              duration: const Duration(milliseconds: 180),
-                                              transitionBuilder: (child, anim) =>
-                                                  ScaleTransition(
-                                                    scale: anim,
-                                                    child: FadeTransition(
-                                                      opacity: anim,
-                                                      child: child,
-                                                    ),
-                                                  ),
+                                              duration: const Duration(
+                                                milliseconds: 180,
+                                              ),
+                                              transitionBuilder:
+                                                  (child, anim) =>
+                                                      ScaleTransition(
+                                                        scale: anim,
+                                                        child: FadeTransition(
+                                                          opacity: anim,
+                                                          child: child,
+                                                        ),
+                                                      ),
                                               child: Text(
                                                 langCodeLabel,
                                                 key: ValueKey(langCodeLabel),
                                                 style: const TextStyle(
-                                                  fontFamily: DytavaTypography.primaryFont,
+                                                  fontFamily: DytavaTypography
+                                                      .primaryFont,
                                                   fontSize: 10.5,
                                                   fontWeight: FontWeight.w800,
                                                   color: Color(0xFF14633A),
@@ -1462,18 +1499,26 @@ class _RadialMorePopoverOverlay extends StatelessWidget {
                                   child: Opacity(
                                     opacity: plusAnim.value.clamp(0.0, 1.0),
                                     child: Transform.scale(
-                                      scale: 0.4 + 0.6 * plusAnim.value.clamp(0.0, 1.15),
+                                      scale:
+                                          0.4 +
+                                          0.6 * plusAnim.value.clamp(0.0, 1.15),
                                       child: Container(
                                         decoration: BoxDecoration(
-                                          color: const Color(0xFFE5F3EA).withValues(alpha: 0.92),
-                                          borderRadius: BorderRadius.circular(15),
+                                          color: const Color(
+                                            0xFFE5F3EA,
+                                          ).withValues(alpha: 0.92),
+                                          borderRadius: BorderRadius.circular(
+                                            15,
+                                          ),
                                           border: Border.all(
                                             color: Colors.white,
                                             width: 1.5,
                                           ),
                                           boxShadow: [
                                             BoxShadow(
-                                              color: const Color(0xFF14532D).withValues(alpha: 0.08),
+                                              color: const Color(
+                                                0xFF14532D,
+                                              ).withValues(alpha: 0.08),
                                               blurRadius: 10,
                                               offset: const Offset(0, 3),
                                             ),
@@ -1483,7 +1528,9 @@ class _RadialMorePopoverOverlay extends StatelessWidget {
                                           type: MaterialType.transparency,
                                           child: InkWell(
                                             key: const ValueKey('popover-plus'),
-                                            borderRadius: BorderRadius.circular(15),
+                                            borderRadius: BorderRadius.circular(
+                                              15,
+                                            ),
                                             onTap: () {
                                               DytavaAudioFeedback.playClick();
                                               onDismiss();
@@ -1544,10 +1591,7 @@ class _RadialMorePopoverOverlay extends StatelessWidget {
       height: size.height,
       child: Opacity(
         opacity: opacity,
-        child: Transform.scale(
-          scale: 0.45 + 0.55 * p,
-          child: child,
-        ),
+        child: Transform.scale(scale: 0.45 + 0.55 * p, child: child),
       ),
     );
   }
@@ -1598,13 +1642,7 @@ class _RadialArcGuidePainter extends CustomPainter {
       ..strokeWidth = 1.0;
 
     final rect = Rect.fromCircle(center: const Offset(142, 46), radius: 100);
-    canvas.drawArc(
-      rect,
-      math.pi,
-      -math.pi * 0.5 * progress,
-      false,
-      paint,
-    );
+    canvas.drawArc(rect, math.pi, -math.pi * 0.5 * progress, false, paint);
   }
 
   @override
@@ -1617,10 +1655,7 @@ class _PlusGlyph extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return CustomPaint(
-      size: const Size(22, 22),
-      painter: _PlusGlyphPainter(),
-    );
+    return CustomPaint(size: const Size(22, 22), painter: _PlusGlyphPainter());
   }
 }
 
@@ -1648,10 +1683,7 @@ class _PowerGlyph extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return CustomPaint(
-      size: const Size(28, 28),
-      painter: _PowerGlyphPainter(),
-    );
+    return CustomPaint(size: const Size(28, 28), painter: _PowerGlyphPainter());
   }
 }
 
@@ -1692,10 +1724,7 @@ class _GlobeGlyph extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return CustomPaint(
-      size: const Size(28, 28),
-      painter: _GlobeGlyphPainter(),
-    );
+    return CustomPaint(size: const Size(28, 28), painter: _GlobeGlyphPainter());
   }
 }
 
