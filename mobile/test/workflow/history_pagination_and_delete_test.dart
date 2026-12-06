@@ -121,6 +121,10 @@ void main() {
   });
 
   testWidgets('WorkflowSessionHistoryView displays saved comparisons and paginates items', (tester) async {
+    tester.view.physicalSize = const Size(400, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     await tester.runAsync(() async {
       for (int i = 1; i <= 7; i++) {
         await _saveDummySession(
@@ -213,11 +217,12 @@ void main() {
     // Confirm deletion
     await tester.runAsync(() async {
       await tester.tap(find.byKey(const Key('confirm-delete-item')));
-      for (int i = 0; i < 10; i++) {
-        await tester.pump(const Duration(milliseconds: 50));
-        await Future<void>.delayed(const Duration(milliseconds: 50));
+      for (int i = 0; i < 100 && count != 0; i++) {
+        await tester.pump(const Duration(milliseconds: 20));
+        await Future<void>.delayed(const Duration(milliseconds: 20));
       }
     });
+    await tester.pumpAndSettle();
 
     // Now empty state is displayed
     expect(find.text('No comparisons yet'), findsOneWidget);

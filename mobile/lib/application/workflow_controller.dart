@@ -537,6 +537,7 @@ final class WorkflowController extends ChangeNotifier {
             fullValidation: original.fullValidation,
             ocrReviewed: original.ocrReviewed,
             sheetName: selected.sheetName,
+            worksheetCells: selected.worksheetCells,
             workbookSheets: original.workbookSheets,
             warnings: original.warnings,
           ),
@@ -566,6 +567,7 @@ final class WorkflowController extends ChangeNotifier {
           fullValidation: original.fullValidation,
           ocrReviewed: original.ocrReviewed,
           sheetName: selected.sheetName,
+          worksheetCells: selected.worksheetCells,
           workbookSheets: original.workbookSheets,
           warnings: original.warnings,
         ),
@@ -828,6 +830,11 @@ final class WorkflowController extends ChangeNotifier {
       slot(SourceSide.b).snapshot!,
       config,
       sheetOverrides: List.unmodifiable(sheetOverrides),
+      compareWorksheetCells:
+          taskMode == ComparisonTaskMode.compareFiles &&
+          config.mode == MatchingMode.positional &&
+          slot(SourceSide.a).artifact?.format == SourceFormat.xlsx &&
+          slot(SourceSide.b).artifact?.format == SourceFormat.xlsx,
     );
     final work = _Work();
     _comparison = work;
@@ -881,29 +888,27 @@ final class WorkflowController extends ChangeNotifier {
       screen = WorkflowScreen.results;
       // Persist in SQLite asynchronously for multi-app resilience & crash recovery
       storagePersistenceWarning = null;
-      unawaited(
-        ComparisonDatabase.instance
-            .saveSession(
-              result: output,
-              labelA: slot(SourceSide.a).artifact?.label ?? l10n.sourceA,
-              labelB: slot(SourceSide.b).artifact?.label ?? l10n.sourceB,
-              formatA: slot(SourceSide.a).artifact?.format ?? SourceFormat.csv,
-              formatB: slot(SourceSide.b).artifact?.format ?? SourceFormat.csv,
-              config: config,
-            )
-            .then((_) async {
-              await _refreshRecentSessionCache();
-              _emit();
-            })
-            .catchError((Object err) {
-              final msg = l10n.isVietnamese
-                  ? 'Không thể lưu phiên đối chiếu vào SQLite cục bộ: $err'
-                  : 'Could not save comparison session to local SQLite: $err';
-              ComparisonDatabase.instance.lastPersistenceWarning = msg;
-              storagePersistenceWarning = msg;
-              _emit();
-            }),
-      );
+      _recentSessionWrite = ComparisonDatabase.instance
+          .saveSession(
+            result: output,
+            labelA: slot(SourceSide.a).artifact?.label ?? l10n.sourceA,
+            labelB: slot(SourceSide.b).artifact?.label ?? l10n.sourceB,
+            formatA: slot(SourceSide.a).artifact?.format ?? SourceFormat.csv,
+            formatB: slot(SourceSide.b).artifact?.format ?? SourceFormat.csv,
+            config: config,
+          )
+          .then((_) async {
+            await _refreshRecentSessionCache();
+            _emit();
+          })
+          .catchError((Object err) {
+            final msg = l10n.isVietnamese
+                ? 'Không thể lưu phiên đối chiếu vào SQLite cục bộ: $err'
+                : 'Could not save comparison session to local SQLite: $err';
+            ComparisonDatabase.instance.lastPersistenceWarning = msg;
+            storagePersistenceWarning = msg;
+            _emit();
+          });
     } on WorkCancelled {
       jobState = JobState.cancelled;
     } catch (error) {
@@ -1077,16 +1082,25 @@ final class WorkflowController extends ChangeNotifier {
     await work.stop();
   }
 
+  Future<void> _recentSessionWrite = Future.value();
   SavedSessionSummary? _lastSavedSession;
   SavedSessionSummary? get lastSavedSession => _lastSavedSession;
 
+  final Set<String> _previouslySavedSessionIds = {};
+  bool get showUnsavedLiveRecent =>
+      !_previouslySavedSessionIds.contains(result?.id);
   List<SavedSessionSummary> _recentSavedSessions = const [];
   List<SavedSessionSummary> get recentSavedSessions => _recentSavedSessions;
 
   Future<void> _refreshRecentSessionCache() async {
     final list = await ComparisonDatabase.instance.listRecentSessions(limit: 3);
+    _previouslySavedSessionIds.addAll(list.map((s) => s.sessionId));
     _recentSavedSessions = list;
-    unawaited(RecentRetentionNotifications.instance.sync(isVietnamese: l10n.isVietnamese));
+    unawaited(
+      RecentRetentionNotifications.instance.sync(
+        isVietnamese: l10n.isVietnamese,
+      ),
+    );
     _lastSavedSession = list.isEmpty
         ? null
         : list.firstWhere((s) => s.isActive, orElse: () => list.first);
@@ -1176,6 +1190,7 @@ final class WorkflowController extends ChangeNotifier {
 
   /// Loads the most recent persisted session summaries from SQLite.
   Future<void> loadLastSavedSession() async {
+    await _recentSessionWrite;
     await _refreshRecentSessionCache();
     _emit();
   }
@@ -1240,15 +1255,28 @@ final class WorkflowController extends ChangeNotifier {
 
   /// Deletes a specific saved comparison session from SQLite.
   Future<void> deleteSavedSession(String sessionId) async {
+    await _recentSessionWrite;
+    _previouslySavedSessionIds.add(sessionId);
     await ComparisonDatabase.instance.deleteSession(sessionId);
     await loadLastSavedSession();
     _emit();
   }
 
   /// Wipes all saved comparison sessions from SQLite.
-  Future<void> clearAllSavedSessions() async {
-    await ComparisonDatabase.instance.clearAll();
-    unawaited(RecentRetentionNotifications.instance.sync(isVietnamese: l10n.isVietnamese));
+  Future<void> clearAllSavedSessions({bool keepDeletionNote = true}) async {
+    await _recentSessionWrite;
+    _previouslySavedSessionIds.addAll(
+      _recentSavedSessions.map((s) => s.sessionId),
+    );
+    if (result != null) _previouslySavedSessionIds.add(result!.id);
+    await ComparisonDatabase.instance.clearAll(
+      keepDeletionNote: keepDeletionNote,
+    );
+    unawaited(
+      RecentRetentionNotifications.instance.sync(
+        isVietnamese: l10n.isVietnamese,
+      ),
+    );
     _lastSavedSession = null;
     _recentSavedSessions = const [];
     _emit();
@@ -1266,6 +1294,7 @@ final class WorkflowController extends ChangeNotifier {
       maxInMemoryCells: maxInMemoryCells,
     );
     if (restored == null) return false;
+    _previouslySavedSessionIds.add(sessionId);
     _activeDiskBackedSessionId = sessionId;
     selectedSheetPairId = null;
     config = restored.plan.config;

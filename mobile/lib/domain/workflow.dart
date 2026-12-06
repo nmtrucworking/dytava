@@ -51,21 +51,27 @@ enum ComparisonTaskMode { compareFiles, compareColumns, reconcile }
 
 extension ComparisonTaskModeInfo on ComparisonTaskMode {
   String localizedLabel(bool isVietnamese) => switch (this) {
-    ComparisonTaskMode.compareFiles => isVietnamese ? 'So sánh hai tệp' : 'Compare two files',
-    ComparisonTaskMode.compareColumns => isVietnamese ? 'So sánh hai cột' : 'Compare two columns',
-    ComparisonTaskMode.reconcile => isVietnamese ? 'Đối soát theo ID' : 'Reconcile by ID',
+    ComparisonTaskMode.compareFiles =>
+      isVietnamese ? 'So sánh hai tệp' : 'Compare two files',
+    ComparisonTaskMode.compareColumns =>
+      isVietnamese ? 'So sánh hai cột' : 'Compare two columns',
+    ComparisonTaskMode.reconcile =>
+      isVietnamese ? 'Đối soát theo ID' : 'Reconcile by ID',
   };
 
   String localizedShortDescription(bool isVietnamese) => switch (this) {
-    ComparisonTaskMode.compareFiles => isVietnamese
-        ? 'Xem các ô khác nhau và hàng thêm/xóa trên toàn bộ bảng.'
-        : 'View different cells and added/removed rows across the sheet.',
-    ComparisonTaskMode.compareColumns => isVietnamese
-        ? 'Tìm giá trị trùng và giá trị chỉ xuất hiện ở một phía.'
-        : 'Find matches and values that appear only on one side.',
-    ComparisonTaskMode.reconcile => isVietnamese
-        ? 'So khớp bản ghi theo mã định danh (ID), không cần VLOOKUP.'
-        : 'Match records by identifier (ID) without needing VLOOKUP.',
+    ComparisonTaskMode.compareFiles =>
+      isVietnamese
+          ? 'Xem các ô khác nhau và hàng thêm/xóa trên toàn bộ bảng.'
+          : 'View different cells and added/removed rows across the sheet.',
+    ComparisonTaskMode.compareColumns =>
+      isVietnamese
+          ? 'Tìm giá trị trùng và giá trị chỉ xuất hiện ở một phía.'
+          : 'Find matches and values that appear only on one side.',
+    ComparisonTaskMode.reconcile =>
+      isVietnamese
+          ? 'So khớp bản ghi theo mã định danh (ID), không cần VLOOKUP.'
+          : 'Match records by identifier (ID) without needing VLOOKUP.',
   };
 
   String get label => localizedLabel(true);
@@ -225,6 +231,13 @@ final class TableRecord {
   final Map<String, String> locations;
 }
 
+/// An XLSX cell keeps its presentation separate from its typed cached value.
+final class WorksheetCell {
+  const WorksheetCell({required this.display, required this.value});
+  final SourceCell display;
+  final SourceCell value;
+}
+
 final class InputSnapshot {
   InputSnapshot({
     required this.id,
@@ -234,9 +247,13 @@ final class InputSnapshot {
     required this.fullValidation,
     required this.ocrReviewed,
     this.sheetName,
+    Map<String, WorksheetCell>? worksheetCells,
     Iterable<InputSnapshot> workbookSheets = const [],
     Iterable<String> warnings = const [],
-  }) : workbookSheets = List.unmodifiable(workbookSheets),
+  }) : worksheetCells = worksheetCells == null
+           ? null
+           : Map.unmodifiable(worksheetCells),
+       workbookSheets = List.unmodifiable(workbookSheets),
        warnings = List.unmodifiable(warnings),
        fields = List.unmodifiable(fields),
        records = List.unmodifiable(records);
@@ -248,6 +265,7 @@ final class InputSnapshot {
   final bool ocrReviewed;
   final String? sheetName;
   final List<InputSnapshot> workbookSheets;
+  final Map<String, WorksheetCell>? worksheetCells;
   final List<String> warnings;
 }
 
@@ -382,6 +400,7 @@ final class FrozenPlan {
     this.b,
     this.config, {
     this.sheetOverrides = const [],
+    this.compareWorksheetCells = false,
   });
   final String id;
   final int revision;
@@ -389,6 +408,7 @@ final class FrozenPlan {
   final InputSnapshot b;
   final ComparisonConfiguration config;
   final List<(String?, String?)> sheetOverrides;
+  final bool compareWorksheetCells;
 }
 
 final class CellDifference {
@@ -509,8 +529,9 @@ final class ComparisonResult {
 
   late final Map<String, (String?, int)> _recordOrdinalMap = () {
     final map = <String, (String?, int)>{};
-    final plans =
-        sheetResults.isEmpty ? [plan] : sheetResults.map((r) => r.plan);
+    final plans = sheetResults.isEmpty
+        ? [plan]
+        : sheetResults.map((r) => r.plan);
     for (final p in plans) {
       for (final r in p.a.records) {
         map['${SourceSide.a.name}:${r.id}'] = (p.a.sheetName, r.ordinal);

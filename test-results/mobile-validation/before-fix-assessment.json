@@ -1,0 +1,62 @@
+[
+  {
+    "id": "TC01 Event strict",
+    "expected": 1,
+    "observed": 108,
+    "tp": 1,
+    "fp": 107,
+    "fn": 0,
+    "precision": 0.009259259259259259,
+    "recall": 1.0,
+    "f1": 0.01834862385321101,
+    "status": "FAIL"
+  },
+  {
+    "id": "TC01 Event trim",
+    "expected": 0,
+    "observed": 107,
+    "tp": 0,
+    "fp": 107,
+    "fn": 0,
+    "precision": 0.0,
+    "recall": null,
+    "f1": 0.0,
+    "status": "FAIL"
+  },
+  {
+    "id": "TC02 Gantt",
+    "expected": 186,
+    "observed": 186,
+    "tp": 186,
+    "fp": 0,
+    "fn": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "status": "PASS"
+  },
+  {
+    "id": "Research V100 to V101",
+    "expected": 7866,
+    "observed": 9264,
+    "tp": 6929,
+    "fp": 2335,
+    "fn": 937,
+    "precision": 0.7479490500863558,
+    "recall": 0.8808797355708111,
+    "f1": 0.8089900758902511,
+    "status": "FAIL"
+  },
+  {
+    "id": "Research V101 to v2",
+    "expected": 9,
+    "observed": 9,
+    "tp": 9,
+    "fp": 0,
+    "fn": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "status": "PASS"
+  }
+]

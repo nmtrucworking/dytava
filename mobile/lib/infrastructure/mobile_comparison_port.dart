@@ -9,6 +9,7 @@ import 'package:excelcompare_core/excelcompare_core.dart';
 import '../domain/workflow.dart';
 import '../domain/workbook_comparison.dart';
 import '../domain/smart_proposal_engine.dart';
+import 'worksheet_cell_comparison.dart';
 
 /// Web engine pipeline on a native worker isolate, terminated on cancel/timeout.
 final class MobileComparisonPort implements ComparisonPort {
@@ -200,6 +201,7 @@ ComparisonResult _compareWorkbooks(
       left,
       right,
       config,
+      compareWorksheetCells: plan.compareWorksheetCells,
     );
     final raw = compareMobileTables(
       scoped,
@@ -221,7 +223,7 @@ ComparisonResult _compareWorkbooks(
     results.add(
       ComparisonResult(
         id: raw.id,
-        plan: scoped,
+        plan: raw.plan,
         cells: raw.cells,
         structural: structural,
         unresolvedRecords: raw.unresolvedRecords,
@@ -257,6 +259,16 @@ ComparisonResult compareMobileTables(
 ) {
   if (plan.a.workbookSheets.isNotEmpty || plan.b.workbookSheets.isNotEmpty) {
     return _compareWorkbooks(plan, progress);
+  }
+  if (plan.compareWorksheetCells &&
+      plan.config.mode == MatchingMode.positional) {
+    if (plan.a.worksheetCells == null && plan.b.worksheetCells == null) {
+      throw const WorkflowIssue(
+        'WORKSHEET_SOURCE_REQUIRED',
+        'Cần nhập lại tệp gốc để so sánh giá trị ô.',
+      );
+    }
+    return compareWorksheetCells(plan, progress);
   }
   final watch = Stopwatch()..start();
   final config = plan.config;

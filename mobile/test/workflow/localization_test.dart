@@ -139,6 +139,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Used storage'), findsOneWidget);
     expect(find.text('Saved comparisons'), findsOneWidget);
+    await tester.ensureVisible(find.text('Close'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Close'));
     await tester.pumpAndSettle();
 

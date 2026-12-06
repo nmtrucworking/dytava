@@ -56,67 +56,72 @@ ComparisonConfiguration config() => ComparisonConfiguration(
 );
 void main() {
   tearDown(MobileFileUploadService.clear);
-  test('workbook inventory includes hidden/empty tabs and maps swapped default sheet labels by structure', () {
-    final a = load('workbook-a.xlsx', SourceSide.a),
-        b = load('workbook-b.xlsx', SourceSide.b);
-    expect(a.workbookSheets.length, 4);
-    expect(b.workbookSheets.length, 5);
-    final mapping = mapWorkbookSnapshots(a, b);
-    expect(mapping.complete, isTrue);
-    expect(
-      mapping.pairs.firstWhere((p) => p.nameA == 'Sheet1').nameB,
-      'Sheet2',
-    );
-    final output = compareMobileTables(
-      FrozenPlan('p', 1, a, b, config()),
-      (_, _, _) {},
-    );
-    expect(output.sheetResults.length, 5);
-    expect(output.count(DecisionStatus.different), 2);
-    expect(output.cells.length, 11);
-    expect(
-      output.structural.where((s) => s.kind == 'SHEET_ADDED').single.recordId,
-      'New empty',
-    );
-    final products = output.sheetResults.firstWhere(
-      (r) => r.sheetPair!.nameA == 'Sheet1',
-    );
-    expect(
-      products.cells
-          .firstWhere((c) => c.mapping.fieldA == 'Photo')
-          .decision
-          .status,
-      DecisionStatus.exact,
-    );
-    expect(
-      products.cells
-          .where((c) => c.mapping.fieldA == 'Photo')
-          .last
-          .decision
-          .status,
-      DecisionStatus.different,
-    );
-    expect(products.cells.first.locationA, 'Sheet1!A2');
-    expect(products.cells.first.locationB, 'Sheet2!A2');
-    final report = jsonDecode(
-      renderMobileReport(
+  test(
+    'workbook inventory includes hidden/empty tabs and maps swapped default sheet labels by structure',
+    () {
+      final a = load('workbook-a.xlsx', SourceSide.a),
+          b = load('workbook-b.xlsx', SourceSide.b);
+      expect(a.workbookSheets.length, 4);
+      expect(b.workbookSheets.length, 5);
+      final mapping = mapWorkbookSnapshots(a, b);
+      expect(mapping.complete, isTrue);
+      expect(
+        mapping.pairs.firstWhere((p) => p.nameA == 'Sheet1').nameB,
+        'Sheet2',
+      );
+      final output = compareMobileTables(
+        FrozenPlan('p', 1, a, b, config()),
+        (_, _, _) {},
+      );
+      expect(output.sheetResults.length, 5);
+      expect(output.count(DecisionStatus.different), 2);
+      expect(output.cells.length, 11);
+      expect(
+        output.structural.where((s) => s.kind == 'SHEET_ADDED').single.recordId,
+        'New empty',
+      );
+      final products = output.sheetResults.firstWhere(
+        (r) => r.sheetPair!.nameA == 'Sheet1',
+      );
+      expect(
+        products.cells
+            .firstWhere((c) => c.mapping.fieldA == 'Photo')
+            .decision
+            .status,
+        DecisionStatus.exact,
+      );
+      expect(
+        products.cells
+            .where((c) => c.mapping.fieldA == 'Photo')
+            .last
+            .decision
+            .status,
+        DecisionStatus.different,
+      );
+      expect(products.cells.first.locationA, 'Sheet1!A2');
+      expect(products.cells.first.locationB, 'Sheet2!A2');
+      final report =
+          jsonDecode(
+                renderMobileReport(
+                  output,
+                  const ExportRequest(
+                    ExportKind.jsonReport,
+                    ExportSelection.fullComparison,
+                  ),
+                ).previewText,
+              )
+              as Map;
+      expect(report['sheets'].length, 5);
+      expect(report['scope'], 'ALL_WORKSHEETS');
+      final csv = renderMobileReport(
         output,
-        const ExportRequest(
-          ExportKind.jsonReport,
-          ExportSelection.fullComparison,
-        ),
-      ).previewText,
-    ) as Map;
-    expect(report['sheets'].length, 5);
-    expect(report['scope'], 'ALL_WORKSHEETS');
-    final csv = renderMobileReport(
-      output,
-      const ExportRequest(ExportKind.csvDiff, ExportSelection.fullComparison),
-    ).previewText;
-    expect(csv, contains('"sheet_a","sheet_b"'));
-    expect(csv, contains('"Sheet1","Sheet2","CELL"'));
-    expect(csv, contains('SHEET_ADDED'));
-  });
+        const ExportRequest(ExportKind.csvDiff, ExportSelection.fullComparison),
+      ).previewText;
+      expect(csv, contains('"sheet_a","sheet_b"'));
+      expect(csv, contains('"Sheet1","Sheet2","CELL"'));
+      expect(csv, contains('SHEET_ADDED'));
+    },
+  );
   test(
     'missing image content stays unresolved for equal cached #VALUE! cells',
     () {
@@ -151,78 +156,88 @@ void main() {
       throwsFormatException,
     );
   });
-  test('controller imports all worksheets, aligns previews, runs all and filters without rerunning', () async {
-    final flow = createMobileWorkflow();
-    addTearDown(flow.dispose);
-    for (final side in SourceSide.values) {
-      final name = side == SourceSide.a ? 'workbook-a.xlsx' : 'workbook-b.xlsx';
-      final info = MobileFileUploadService.processFileBytes(
-        side: side,
-        fileName: name,
-        bytes: Uint8List.fromList(
-          File('../tests/fixtures/$name').readAsBytesSync(),
-        ),
+  test(
+    'controller imports all worksheets, aligns previews, runs all and filters without rerunning',
+    () async {
+      final flow = createMobileWorkflow();
+      addTearDown(flow.dispose);
+      for (final side in SourceSide.values) {
+        final name = side == SourceSide.a
+            ? 'workbook-a.xlsx'
+            : 'workbook-b.xlsx';
+        final info = MobileFileUploadService.processFileBytes(
+          side: side,
+          fileName: name,
+          bytes: Uint8List.fromList(
+            File('../tests/fixtures/$name').readAsBytesSync(),
+          ),
+        );
+        await flow.selectSource(
+          side,
+          info.format,
+          info.privateRef,
+          info.fileName,
+        );
+        await flow.importSource(side);
+      }
+      expect(flow.inputsReady, isTrue);
+      expect(flow.sheetMapping!.complete, isTrue);
+      flow.applyProposal();
+      flow.configure(
+        flow.config.copyWith(mode: MatchingMode.positional, keys: const []),
       );
-      await flow.selectSource(
-        side,
-        info.format,
-        info.privateRef,
-        info.fileName,
+      await flow.runComparison();
+      expect(flow.resultCurrent, isTrue, reason: flow.issue?.message);
+      expect(flow.result!.sheetResults.length, 5);
+      final id = flow.result!.id;
+      flow.selectResultSheet(
+        flow.result!.sheetResults
+            .firstWhere((r) => r.sheetPair!.nameA == 'Sheet1')
+            .sheetPair!
+            .id,
       );
-      await flow.importSource(side);
-    }
-    expect(flow.inputsReady, isTrue);
-    expect(flow.sheetMapping!.complete, isTrue);
-    flow.applyProposal();
-    flow.configure(
-      flow.config.copyWith(mode: MatchingMode.positional, keys: const []),
-    );
-    await flow.runComparison();
-    expect(flow.resultCurrent, isTrue, reason: flow.issue?.message);
-    expect(flow.result!.sheetResults.length, 5);
-    final id = flow.result!.id;
-    flow.selectResultSheet(
-      flow.result!.sheetResults
-          .firstWhere((r) => r.sheetPair!.nameA == 'Sheet1')
-          .sheetPair!
-          .id,
-    );
-    expect(flow.displayedResult!.cells.length, 6);
-    expect(flow.selectedCells.length, 6);
-    expect(flow.result!.id, id);
-    flow.selectResultSheet(null);
-    expect(flow.selectedCells.length, flow.result!.cells.length);
-  });
-  test('empty workbooks and added empty sheets complete without field-mapping blockers', () async {
-    final flow = createMobileWorkflow();
-    addTearDown(flow.dispose);
-    for (final side in SourceSide.values) {
-      final wb = xlsx.Excel.createExcel();
-      wb.rename('Sheet1', 'Empty');
-      if (side == SourceSide.b) wb['New empty'];
-      final info = MobileFileUploadService.processFileBytes(
-        side: side,
-        fileName: 'empty.xlsx',
-        bytes: Uint8List.fromList(wb.save()!),
+      // Cell-address mode includes the three original header cells as well.
+      expect(flow.result!.plan.compareWorksheetCells, isTrue);
+      expect(flow.displayedResult!.cells.length, 9);
+      expect(flow.selectedCells.length, 9);
+      expect(flow.result!.id, id);
+      flow.selectResultSheet(null);
+      expect(flow.selectedCells.length, flow.result!.cells.length);
+    },
+  );
+  test(
+    'empty workbooks and added empty sheets complete without field-mapping blockers',
+    () async {
+      final flow = createMobileWorkflow();
+      addTearDown(flow.dispose);
+      for (final side in SourceSide.values) {
+        final wb = xlsx.Excel.createExcel();
+        wb.rename('Sheet1', 'Empty');
+        if (side == SourceSide.b) wb['New empty'];
+        final info = MobileFileUploadService.processFileBytes(
+          side: side,
+          fileName: 'empty.xlsx',
+          bytes: Uint8List.fromList(wb.save()!),
+        );
+        await flow.selectSource(
+          side,
+          info.format,
+          info.privateRef,
+          info.fileName,
+        );
+        await flow.importSource(side);
+      }
+      expect(flow.structuralWorkbookOnly, isTrue);
+      flow.applyProposal();
+      await flow.runComparison();
+      expect(flow.resultCurrent, isTrue, reason: flow.issue?.message);
+      expect(flow.result!.sheetResults.length, 2);
+      expect(
+        flow.result!.structural.where((s) => s.kind == 'SHEET_ADDED').length,
+        1,
       );
-      await flow.selectSource(
-        side,
-        info.format,
-        info.privateRef,
-        info.fileName,
-      );
-      await flow.importSource(side);
-    }
-    expect(flow.structuralWorkbookOnly, isTrue);
-    flow.applyProposal();
-    await flow.runComparison();
-    expect(flow.resultCurrent, isTrue, reason: flow.issue?.message);
-    expect(flow.result!.sheetResults.length, 2);
-    expect(
-      flow.result!.structural.where((s) => s.kind == 'SHEET_ADDED').length,
-      1,
-    );
-  });
+    },
+  );
   testWidgets(
     'results show all sheet groups and switch to one pair without replacing the result',
     (tester) async {
@@ -257,7 +272,10 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('All sheets (${result.sheetResults.length})'), findsOneWidget);
+      expect(
+        find.text('All sheets (${result.sheetResults.length})'),
+        findsOneWidget,
+      );
       final products = result.sheetResults.firstWhere(
         (r) => r.sheetPair!.nameA == 'Sheet1',
       );
@@ -274,7 +292,9 @@ void main() {
   test(
     'merged cells blank non-anchor child cells, formulas normalize (=sum(A1;B2) == =SUM(A1,B2)) and shared formulas expand',
     () {
-      final baseBytes = File('../tests/fixtures/workbook-a.xlsx').readAsBytesSync();
+      final baseBytes = File(
+        '../tests/fixtures/workbook-a.xlsx',
+      ).readAsBytesSync();
       final decoded = ZipDecoder().decodeBytes(baseBytes);
       final customSheetXml = '''
 <?xml version="1.0" encoding="UTF-8"?>
@@ -314,9 +334,7 @@ void main() {
           final bytes = utf8.encode(customSheetXml);
           archive.addFile(ArchiveFile(file.name, bytes.length, bytes));
         } else {
-          archive.addFile(
-            ArchiveFile(file.name, file.size, file.content),
-          );
+          archive.addFile(ArchiveFile(file.name, file.size, file.content));
         }
       }
       final encoded = Uint8List.fromList(ZipEncoder().encode(archive)!);
@@ -342,30 +360,16 @@ void main() {
       // 1. Merge cell B2:C2 keeps anchor B2 ('AnchorOnly') and blanks child C2 ('')
       expect(sheet2.records[0].cells['MergedNote']!.rawLexeme, 'AnchorOnly');
       expect(sheet2.records[0].cells['ChildCol']!.rawLexeme, '');
-      expect(
-        sheet2.warnings.any((w) => w.contains('ô gộp')),
-        isTrue,
-      );
+      expect(sheet2.warnings.any((w) => w.contains('ô gộp')), isTrue);
 
-      // 2. Formula with semicolons `=sum(A2;B2)` and `_xlfn.CONCAT(A3;B3)` normalizes nicely
-      expect(
-        sheet2.records[0].cells['FormulaCol']!.rawLexeme,
-        '=sum(A2,B2)',
-      );
-      expect(
-        sheet2.records[1].cells['FormulaCol']!.rawLexeme,
-        '=CONCAT(A3,B3)',
-      );
+      // 2. Missing caches retain formula text for preview; an explicit empty
+      // string cache stays empty instead of becoming a formula expression.
+      expect(sheet2.records[0].cells['FormulaCol']!.rawLexeme, '=sum(A2,B2)');
+      expect(sheet2.records[1].cells['FormulaCol']!.rawLexeme, '');
 
       // 3. Shared formula child E3 (`<f t="shared" si="0"/>`) expands relative row ref A2+B2 → A3+B3
-      expect(
-        sheet2.records[0].cells['SharedCol']!.rawLexeme,
-        '=A2+B2',
-      );
-      expect(
-        sheet2.records[1].cells['SharedCol']!.rawLexeme,
-        '=A3+B3',
-      );
+      expect(sheet2.records[0].cells['SharedCol']!.rawLexeme, '=A2+B2');
+      expect(sheet2.records[1].cells['SharedCol']!.rawLexeme, '=A3+B3');
 
       // 4. WebCellEngine compares `=sum(A1;B2)` and `=SUM(A1, B2)` as EQUIVALENT
       const engine = WebCellEngine();
@@ -381,16 +385,19 @@ void main() {
   testWidgets(
     'place-in-cell and manual drawing-anchored images distinguish placement and render Image widgets in results and detail view',
     (tester) async {
-      final baseBytes =
-          File('../tests/fixtures/workbook-a.xlsx').readAsBytesSync();
+      final baseBytes = File(
+        '../tests/fixtures/workbook-a.xlsx',
+      ).readAsBytesSync();
       final decoded = ZipDecoder().decodeBytes(baseBytes);
       final archive = Archive();
       for (final file in decoded.files) {
         if (file.name == 'xl/worksheets/sheet2.xml') {
-          final sheetXml = utf8.decode(file.content).replaceFirst(
-            '</worksheet>',
-            '<drawing xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:id="rIdDrawing1"/></worksheet>',
-          );
+          final sheetXml = utf8
+              .decode(file.content)
+              .replaceFirst(
+                '</worksheet>',
+                '<drawing xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:id="rIdDrawing1"/></worksheet>',
+              );
           final bytes = utf8.encode(sheetXml);
           archive.addFile(ArchiveFile(file.name, bytes.length, bytes));
         } else {
@@ -583,19 +590,33 @@ void main() {
       await tester.pumpAndSettle();
 
       // Multiple notices start collapsed into a single summary banner
-      expect(find.byKey(const ValueKey('workbook-notices-section')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('workbook-notices-section')),
+        findsOneWidget,
+      );
       expect(find.text('Outside-grid notices (2)'), findsOneWidget);
-      expect(find.byKey(ValueKey('warning-${chartWarning.hashCode}')), findsNothing);
+      expect(
+        find.byKey(ValueKey('warning-${chartWarning.hashCode}')),
+        findsNothing,
+      );
 
       // Tap toggle to expand full untruncated explanations and distinct badges
-      final toggleFinder = find.byKey(const ValueKey('workbook-notices-toggle'));
+      final toggleFinder = find.byKey(
+        const ValueKey('workbook-notices-toggle'),
+      );
       await tester.ensureVisible(toggleFinder);
       await tester.pumpAndSettle();
       await tester.tap(toggleFinder);
       await tester.pumpAndSettle();
 
-      expect(find.byKey(ValueKey('warning-${chartWarning.hashCode}')), findsOneWidget);
-      expect(find.byKey(ValueKey('warning-${imageWarning.hashCode}')), findsOneWidget);
+      expect(
+        find.byKey(ValueKey('warning-${chartWarning.hashCode}')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(ValueKey('warning-${imageWarning.hashCode}')),
+        findsOneWidget,
+      );
       expect(find.text('Floating chart'), findsOneWidget);
       expect(find.text('Floating image'), findsOneWidget);
       expect(
@@ -654,7 +675,10 @@ void main() {
       expect(find.textContaining('Numeric difference:'), findsOneWidget);
 
       // Comparison details button exists and opens bottom sheet
-      final compDetailsBtn = find.widgetWithText(OutlinedButton, 'Comparison details');
+      final compDetailsBtn = find.widgetWithText(
+        OutlinedButton,
+        'Comparison details',
+      );
       expect(compDetailsBtn, findsOneWidget);
       await tester.tap(compDetailsBtn);
       await tester.pumpAndSettle();
@@ -725,7 +749,8 @@ void main() {
             body: SingleChildScrollView(
               child: AnimatedBuilder(
                 animation: flow,
-                builder: (_, _) => SheetMappingReview(flow: flow, inModal: true),
+                builder: (_, _) =>
+                    SheetMappingReview(flow: flow, inModal: true),
               ),
             ),
           ),
@@ -750,7 +775,9 @@ void main() {
       expect(flow.sheetMapping!.unresolvedA.length, 3);
 
       // Mark all remaining sheets separate with 1 tap, then reset
-      await tester.tap(find.byKey(const ValueKey('keep-unpaired-sheets-button')));
+      await tester.tap(
+        find.byKey(const ValueKey('keep-unpaired-sheets-button')),
+      );
       await tester.pumpAndSettle();
       expect(flow.sheetMapping!.complete, isTrue);
 

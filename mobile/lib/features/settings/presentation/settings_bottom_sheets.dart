@@ -462,7 +462,9 @@ Future<void> showLocalStorageBottomSheet({
                   key: const ValueKey('settings-clear-local-storage-button'),
                   onPressed: hasAnyData
                       ? () async {
-                          await flow.clearAllSavedSessions();
+                          await flow.clearAllSavedSessions(
+                            keepDeletionNote: false,
+                          );
                           if (sheetContext.mounted) {
                             Navigator.pop(sheetContext);
                           }

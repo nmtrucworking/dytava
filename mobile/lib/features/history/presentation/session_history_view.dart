@@ -380,13 +380,15 @@ class _WorkflowSessionHistoryViewState
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                context.l10n.savedComparisonsCount(_totalCount),
-                style: const TextStyle(
-                  fontFamily: DytavaTypography.primaryFont,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: Color(0xFF64748B),
+              Expanded(
+                child: Text(
+                  context.l10n.savedComparisonsCount(_totalCount),
+                  style: const TextStyle(
+                    fontFamily: DytavaTypography.primaryFont,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF64748B),
+                  ),
                 ),
               ),
               InkWell(
@@ -520,7 +522,18 @@ class _WorkflowSessionHistoryViewState
                     splashRadius: 18,
                   ),
                   const SizedBox(width: 4),
-                  for (int p = 1; p <= totalPages; p++) ...[
+                  for (
+                    int p = (_currentPage - 1).clamp(
+                      1,
+                      (totalPages - 2).clamp(1, totalPages),
+                    );
+                    p <=
+                        (_currentPage + 1).clamp(
+                          3.clamp(1, totalPages),
+                          totalPages,
+                        );
+                    p++
+                  ) ...[
                     InkWell(
                       onTap: () => _loadPage(page: p),
                       borderRadius: BorderRadius.circular(10),

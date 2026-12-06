@@ -77,3 +77,30 @@ Các màn hình được thay: launch (`19:1003`), Home (`1:23`), nhập tệp (
 Quick Compare tự phân tích hai nguồn, chạy khi đề xuất có độ tin cậy cao và chuyển sang review khi chưa chắc chắn. Advanced giữ khả năng chọn sheet/cột, ghép hàng theo vị trí/khóa/chuỗi, loại tác vụ và quy tắc từng cột. Kết quả mặc định là danh sách thay đổi, có thể chuyển sang bảng A/B, lọc toàn workbook/từng sheet và xem cả các ô tương đương hoặc giống nhau.
 
 Nội dung dùng dữ liệu và khả năng thật của mobile: lịch sử chỉ có phiên trong bộ nhớ, xuất CSV/JSON, OCR vẫn là dữ liệu mẫu. Không hiển thị lịch sử, PDF/XLSX export hoặc lưu mặc định lâu dài như tính năng đã triển khai chỉ vì prototype có minh họa. Layout co giãn ở 320–600dp và hỗ trợ chữ 200%; animation launch/progress tôn trọng cài đặt giảm chuyển động.
+
+## Thời hạn Recent
+
+- Phiên đã lưu tự hết hạn sau **7 ngày kể từ lúc lưu**; mở lại phiên không đặt lại thời hạn.
+- Trong **6 giờ cuối**, Home và Recent All hiển thị cảnh báo. Vuốt **trái → phải** hoặc chạm **Giữ thêm 4 ngày** để gia hạn **một lần**, tính từ hạn cũ (tổng 11 ngày). Vuốt ngược chiều vẫn là xoá với xác nhận.
+- Recent All giữ đúng **một ghi chú bản xoá gần nhất**, gồm hai tên tệp, lúc tạo và lúc xoá; không giữ ô dữ liệu, kết quả hoặc cấu hình. Xoá dữ liệu trong Cài đặt xoá cả ghi chú.
+- Android/iOS lên lịch thông báo cục bộ trước hạn 6 giờ; chạm thông báo mở Recent All. App xin quyền một lần khi có phiên lưu đầu tiên. Nếu từ chối, cảnh báo trong app vẫn hoạt động. Android dùng lịch không chính xác để không yêu cầu quyền báo thức đặc biệt; thời điểm nhận có thể bị hệ điều hành trì hoãn. iOS giới hạn số lịch chờ, nên app gom các phiên cùng phút và ưu tiên 60 mốc gần nhất, đồng bộ lại khi app hoạt động.
+- Dọn SQLite khi mở/tiếp tục app, trước truy vấn Recent/khôi phục phiên và mỗi phút khi app hoạt động. Hệ điều hành không bảo đảm thực thi xoá khi app đã tắt; phiên quá hạn bị dọn trước khi xuất hiện lại. Chính sách theo thời gian thay cho giới hạn tự cắt 10 phiên cũ.
+
+Kiểm tra: `flutter test test/infrastructure/recent_retention_test.dart test/infrastructure/recent_notification_test.dart test/workflow/recent_retention_widget_test.dart test/workflow/history_pagination_and_delete_test.dart`.
+
+## Đối chiếu XLSX theo vị trí ô
+
+Khi chọn **Theo vị trí** cho hai tệp XLSX, mobile so sánh theo địa chỉ ô gốc
+(A1, B2…), bao gồm hàng tiêu đề và ô công thức có cache chuỗi rỗng. Dòng trống
+không làm dịch vị trí ghép; giá trị số/logic/văn bản/lỗi giữ đúng kiểu trong XLSX.
+Số được so bằng Decimal với dung sai tương đối `1e-12`, cộng dung sai tuyệt đối
+đã cấu hình nếu có. Định dạng ngày, phần trăm, số 0 ở đầu và kiểu ghi số khoa học
+không thay đổi giá trị số gốc; phần xem trước/kết quả vẫn giữ chuỗi hiển thị.
+Công thức thiếu cache hợp lệ được báo chưa xác định và cần tính lại/lưu tệp nguồn.
+Các chế độ ghép theo khóa/chuỗi và nguồn CSV vẫn dùng bảng dữ liệu đã nhập.
+
+Bộ hồi quy: `test/workflow/worksheet_cell_comparison_test.dart` và
+`../packages/excelcompare_core/test/spreadsheet_value_test.dart`.
+Bộ tệp thật: `flutter test test/real_files/workbook_dataset_test.dart`;
+đối chiếu từng ô bằng `python3 scripts/validate-real-workbooks.py --check`
+từ gốc repo. Kết quả tại `test-results/mobile-validation/REPORT.md`.

@@ -61,7 +61,9 @@ final class _ParsedTable {
     this.sourceRows = const [],
     this.specialCells = const {},
     this.warnings = const [],
+    this.worksheetCells,
   });
+  final Map<String, WorksheetCell>? worksheetCells;
   final List<String> headers;
   final List<List<String>> rows;
   final int headerRow;
@@ -79,7 +81,8 @@ final class _ParsedFile {
 }
 
 abstract final class MobileFileUploadService {
-  static const maxFileBytes = 1024 * 1024 * 1024, // 1 GiB (PRD P0 upper bound)
+  static const maxFileBytes =
+          1024 * 1024 * 1024, // 1 GiB (PRD P0 upper bound)
       mobileRecommendedMaxBytes = 50 * 1024 * 1024,
       maxRows = 1500000,
       maxColumns = 500,
@@ -218,12 +221,9 @@ abstract final class MobileFileUploadService {
     final digest = hashSink.value.toString();
     final ext = fileName.split('.').last.toLowerCase();
     final format = ext == 'tsv' ? SourceFormat.tsv : SourceFormat.csv;
-    return _ParsedFile(
-      fileName,
-      format,
-      {'Data': _validate(headers!, rows, 1)},
-      sha256Digest: digest,
-    );
+    return _ParsedFile(fileName, format, {
+      'Data': _validate(headers!, rows, 1),
+    }, sha256Digest: digest);
   }
 
   static Future<UploadedFileInfo?> pickAndProcessFile(SourceSide side) async {
@@ -237,12 +237,17 @@ abstract final class MobileFileUploadService {
     final ext = name.split('.').last.toLowerCase();
     final isStreamingTabular = {'csv', 'tsv', 'txt'}.contains(ext);
 
-    if (isStreamingTabular && !kIsWeb && file.path != null && file.path!.isNotEmpty) {
+    if (isStreamingTabular &&
+        !kIsWeb &&
+        file.path != null &&
+        file.path!.isNotEmpty) {
       final ioFile = File(file.path!);
       if (await ioFile.exists()) {
         final len = await ioFile.length();
         if (len == 0 || len > maxFileBytes) {
-          throw const FormatException('Tệp phải có dữ liệu và không vượt 1 GB.');
+          throw const FormatException(
+            'Tệp phải có dữ liệu và không vượt 1 GB.',
+          );
         }
         final path = file.path!;
         final parsed = await Isolate.run(
@@ -361,6 +366,66 @@ abstract final class MobileFileUploadService {
     );
   }
 
+  static String? _excelDateTimeDisplay(
+    double number,
+    bool date1904,
+    int formatId,
+    String formatCode,
+  ) {
+    // Strip quoted/escaped literals and locale/color directives before looking
+    // for date/time tokens. Preserve [h]/[m]/[s] elapsed-time directives.
+    final code = formatCode
+        .replaceAll(_quotedPattern, '')
+        .replaceAll(RegExp(r'\\.'), '')
+        .replaceAllMapped(
+          RegExp(r'\[([^\]]+)\]'),
+          (match) =>
+              RegExp(r'^[hms]+$', caseSensitive: false).hasMatch(match[1]!)
+              ? match[1]!
+              : '',
+        )
+        .toLowerCase();
+    final hasDate =
+        (formatId >= 14 && formatId <= 17) ||
+        formatId == 22 ||
+        _dateLetterPattern.hasMatch(code);
+    final hasTime =
+        (formatId >= 18 && formatId <= 22) || RegExp(r'[hs]').hasMatch(code);
+    if (!hasDate && !hasTime) return null;
+    final millis = (number * 86400000).round();
+    final date = DateTime.utc(
+      date1904 ? 1904 : 1899,
+      date1904 ? 1 : 12,
+      date1904 ? 1 : 30,
+    ).add(Duration(milliseconds: millis));
+    final parts = <String>[];
+    if (hasDate) parts.add(date.toIso8601String().substring(0, 10));
+    if (hasTime) {
+      final amPm =
+          formatId == 18 ||
+          formatId == 19 ||
+          code.contains('am/pm') ||
+          code.contains('a/p');
+      final elapsed = RegExp(
+        r'\[h+\]',
+        caseSensitive: false,
+      ).hasMatch(formatCode);
+      final hours = elapsed
+          ? millis ~/ 3600000
+          : amPm
+          ? (date.hour % 12 == 0 ? 12 : date.hour % 12)
+          : date.hour;
+      var time =
+          '${hours.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
+      if (formatId == 19 || formatId == 21 || code.contains('s')) {
+        time += ':${date.second.toString().padLeft(2, '0')}';
+      }
+      if (amPm) time += date.hour < 12 ? ' AM' : ' PM';
+      parts.add(time);
+    }
+    return parts.join(' ');
+  }
+
   static String? sha256Of(String ref) => _files[ref]?.sha256Digest;
 
   /// Returns estimated byte size of currently loaded in-memory files.
@@ -378,7 +443,8 @@ abstract final class MobileFileUploadService {
           }
         }
         for (final sc in table.specialCells.values) {
-          total += (sc.imageBytes?.length ?? 0) + (sc.rawLexeme?.length ?? 0) * 2;
+          total +=
+              (sc.imageBytes?.length ?? 0) + (sc.rawLexeme?.length ?? 0) * 2;
         }
       }
     }
@@ -481,6 +547,7 @@ abstract final class MobileFileUploadService {
       id: '${artifact.id}-sheet-$sheetIndex-${binding.revision}-${binding.attempt}',
       binding: binding,
       sheetName: file.format == SourceFormat.xlsx ? name : null,
+      worksheetCells: t.worksheetCells,
       fields: t.headers.map((h) => TableField(h, h)),
       fullValidation: true,
       ocrReviewed: false,
@@ -518,6 +585,7 @@ abstract final class MobileFileUploadService {
       fullValidation: true,
       ocrReviewed: false,
       sheetName: selected.sheetName,
+      worksheetCells: selected.worksheetCells,
       workbookSheets: file.format == SourceFormat.xlsx ? sheets : const [],
       warnings: sheets.expand((s) => s.warnings),
     );
@@ -614,7 +682,9 @@ abstract final class MobileFileUploadService {
           col = col * 26 + code - 64;
         }
         final nextCol = lockCol ? col : (col + colDelta).clamp(1, maxColumns);
-        final nextRow = lockRow ? rowNum : (rowNum + rowDelta).clamp(1, maxRows);
+        final nextRow = lockRow
+            ? rowNum
+            : (rowNum + rowDelta).clamp(1, maxRows);
         return '${lockCol ? r'$' : ''}${_columnLetters(nextCol)}'
             '${lockRow ? r'$' : ''}$nextRow';
       },
@@ -778,7 +848,14 @@ abstract final class MobileFileUploadService {
     }
     XmlDocument? doc(String path) {
       final file = archive.findFile(path);
-      return file == null ? null : XmlDocument.parse(utf8.decode(file.content));
+      return file == null
+          ? null
+          : XmlDocument.parse(
+              utf8
+                  .decode(file.content)
+                  .replaceAll('\r\n', '\n')
+                  .replaceAll('\r', '\n'),
+            );
     }
 
     Iterable<XmlElement> elements(XmlNode? node, String name) =>
@@ -877,8 +954,10 @@ abstract final class MobileFileUploadService {
           }
         }
       }
-      final sharedFormulas = <String, ({int baseRow, int baseCol, String formula})>{};
+      final sharedFormulas =
+          <String, ({int baseRow, int baseCol, String formula})>{};
       final specialContent = content[entry.key];
+      final worksheetCells = <String, WorksheetCell>{};
       final sparse = <int, Map<int, String>>{};
       final sparseSpecial = <String, SourceCell>{};
       var width = 0;
@@ -890,8 +969,10 @@ abstract final class MobileFileUploadService {
         }
         final values = <int, String>{};
         for (final c in row.childElements.where((e) => e.name.local == 'c')) {
-          final letters =
-              (c.getAttribute('r') ?? '').replaceAll(_digitsOnly, '');
+          final letters = (c.getAttribute('r') ?? '').replaceAll(
+            _digitsOnly,
+            '',
+          );
           var col = 0;
           for (final code in letters.toUpperCase().codeUnits) {
             col = col * 26 + code - 64;
@@ -944,15 +1025,19 @@ abstract final class MobileFileUploadService {
             value = strings[i];
           } else if (t == 'inlineStr') {
             final isElem = directChild(c, 'is');
-            final tElem =
-                isElem != null ? directChild(isElem, 't') : directChild(c, 't');
+            final tElem = isElem != null
+                ? directChild(isElem, 't')
+                : directChild(c, 't');
             value = tElem?.innerText ?? text(c, 't');
           } else if (t == 'b') {
             value = v == '1' ? 'true' : 'false';
           } else if (t == 'str' || t == 'e') {
-            value = v.isNotEmpty
+            // An explicit empty string cache is a valid result, not a missing cache.
+            value = vElem != null
                 ? v
-                : (formulaText != null ? '=${_normalizeFormula(formulaText)}' : '');
+                : (formulaText != null
+                      ? '=${_normalizeFormula(formulaText)}'
+                      : '');
           } else {
             if (formulaText != null && v.isEmpty) {
               value = '=${_normalizeFormula(formulaText)}';
@@ -968,18 +1053,47 @@ abstract final class MobileFileUploadService {
                   final percent = number * 100;
                   value =
                       '${percent == percent.truncateToDouble() ? percent.toInt() : percent}%';
-                } else if ((fmt >= 14 && fmt <= 22) ||
-                    _dateLetterPattern
-                        .hasMatch(code.replaceAll(_quotedPattern, 'null'))) {
-                  final date = DateTime.utc(
-                    date1904 ? 1904 : 1899,
-                    date1904 ? 1 : 12,
-                    date1904 ? 1 : 30,
-                  ).add(Duration(milliseconds: (number * 86400000).round()));
-                  value = date.toIso8601String().substring(0, 10);
+                } else {
+                  value =
+                      _excelDateTimeDisplay(number, date1904, fmt, code) ??
+                      value;
                 }
               }
             }
+          }
+          final address =
+              c.getAttribute('r') ?? '${_columnLetters(col + 1)}$ri';
+          final hasFormula = fElem != null;
+          final missingCache =
+              hasFormula &&
+              (vElem == null || (v.isEmpty && t != 'str' && t != 'inlineStr'));
+          final isString = t == 's' || t == 'inlineStr' || t == 'str';
+          final storedKind = isString
+              ? CellKind.text
+              : t == 'b'
+              ? CellKind.boolean
+              : t == 'e'
+              ? CellKind.error
+              : t == 'd'
+              ? CellKind.text
+              : CellKind.number;
+          final storedText = isString ? value : v;
+          final stored = missingCache
+              ? const SourceCell(
+                  CellKind.unsupported,
+                  contentIssue:
+                      'Công thức chưa có kết quả cache hợp lệ; cần tính lại và lưu tệp bằng Excel.',
+                )
+              : SourceCell(storedKind, rawLexeme: storedText);
+          if (hasFormula || (isString ? value.isNotEmpty : v.isNotEmpty)) {
+            worksheetCells[address] = WorksheetCell(
+              display: SourceCell(
+                missingCache ? CellKind.unsupported : storedKind,
+                rawLexeme: value,
+                contentIssue: stored.contentIssue,
+              ),
+              value: stored,
+            );
           }
           final special = specialContent?.cells[c.getAttribute('r')];
           if (special != null) {
@@ -992,6 +1106,10 @@ abstract final class MobileFileUploadService {
               value = special.rawLexeme ?? '';
             }
             sparseSpecial['$ri,$col'] = special;
+            worksheetCells[address] = WorksheetCell(
+              display: special,
+              value: special,
+            );
           }
           if (value.length > 32767) {
             throw const FormatException('Nội dung một ô vượt 32.767 ký tự.');
@@ -1007,6 +1125,11 @@ abstract final class MobileFileUploadService {
           final parsedAddr = _parseCellAddress(entryCell.key);
           if (parsedAddr == null) continue;
           final ri = parsedAddr.row;
+          worksheetCells.putIfAbsent(
+            entryCell.key,
+            () =>
+                WorksheetCell(display: entryCell.value, value: entryCell.value),
+          );
           var col = parsedAddr.col;
           if (ri > maxRows + 1 || col >= maxColumns) continue;
           if (mergedNonAnchors.contains((ri, col))) continue;
@@ -1035,6 +1158,7 @@ abstract final class MobileFileUploadService {
           [],
           0,
           warnings: specialContent?.warnings ?? const [],
+          worksheetCells: worksheetCells,
         );
         continue;
       }
@@ -1048,31 +1172,39 @@ abstract final class MobileFileUploadService {
       // A vertically merged leaf beside a horizontal group identifies an
       // explicit multi-row header. Keep leaf names, not the group caption,
       // and exclude every header level from the data records.
-      for (final vertical in mergeRanges.where((m) =>
-          m.startCol == m.endCol && m.endRow > m.startRow && m.endRow <= 15)) {
+      for (final vertical in mergeRanges.where(
+        (m) =>
+            m.startCol == m.endCol && m.endRow > m.startRow && m.endRow <= 15,
+      )) {
         final top = vertical.startRow;
         final bottom = vertical.endRow;
-        if (!mergeRanges.any((m) => m.startRow == top &&
-            m.endRow < bottom && m.endCol > m.startCol)) {
+        if (!mergeRanges.any(
+          (m) =>
+              m.startRow == top && m.endRow < bottom && m.endCol > m.startCol,
+        )) {
           continue;
         }
-        if ([for (var r = top; r <= bottom; r++) ...rowAt(r)]
-            .any((v) => num.tryParse(v) != null)) {
+        if ([
+          for (var r = top; r <= bottom; r++) ...rowAt(r),
+        ].any((v) => num.tryParse(v) != null)) {
           continue;
         }
         final leaves = rowAt(bottom);
         for (var c = 0; c < width; c++) {
           if (leaves[c].isNotEmpty) continue;
           for (final m in mergeRanges) {
-            if (m.startCol == c && m.endCol == c &&
-                m.startRow == top && m.endRow == bottom) {
+            if (m.startCol == c &&
+                m.endCol == c &&
+                m.startRow == top &&
+                m.endRow == bottom) {
               leaves[c] = sparse[top]?[c] ?? '';
             }
           }
         }
         if (leaves.every((v) => v.trim().isNotEmpty) &&
             leaves.toSet().length == leaves.length &&
-            sparse[bottom + 1]?.values.any((v) => num.tryParse(v) != null) == true) {
+            sparse[bottom + 1]?.values.any((v) => num.tryParse(v) != null) ==
+                true) {
           header = bottom;
           headers = leaves;
           break;
@@ -1114,13 +1246,35 @@ abstract final class MobileFileUploadService {
       }
       if (sparseSpecial.entries.any(
         (e) =>
-            e.key.startsWith('1,') &&
-            e.value.imagePlacement != 'drawingAnchor',
+            e.key.startsWith('1,') && e.value.imagePlacement != 'drawingAnchor',
       )) {
         header = 0;
         headers = List.filled(width, '', growable: true);
       }
+      if (headers.isEmpty) {
+        if (worksheetCells.isEmpty) {
+          tables[entry.key] = _ParsedTable(
+            [],
+            [],
+            0,
+            worksheetCells: worksheetCells,
+            warnings: specialContent?.warnings ?? const [],
+          );
+          continue;
+        }
+        // A sheet made solely of cached empty formulas is still a valid grid.
+        header = 0;
+        headers = List.filled(width, '', growable: true);
+      }
       var dataWidth = headers.length;
+      final rowsWithValues = <int>{};
+      for (final address in worksheetCells.keys) {
+        final position = _parseCellAddress(address)!;
+        rowsWithValues.add(position.row);
+        if (position.row > header && position.col + 1 > dataWidth) {
+          dataWidth = position.col + 1;
+        }
+      }
       for (final row in sparse.entries.where((e) => e.key > header)) {
         for (final cell in row.value.entries) {
           if (cell.value.isNotEmpty && cell.key + 1 > dataWidth) {
@@ -1136,7 +1290,7 @@ abstract final class MobileFileUploadService {
           specialCells = <String, SourceCell>{};
       for (final r in sparse.keys.where((r) => r > header).toList()..sort()) {
         final row = List.generate(headers.length, (c) => sparse[r]?[c] ?? '');
-        if (row.any((v) => v.isNotEmpty)) {
+        if (row.any((v) => v.isNotEmpty) || rowsWithValues.contains(r)) {
           for (var c = 0; c < headers.length; c++) {
             final special = sparseSpecial['$r,$c'];
             if (special != null) specialCells['${rows.length},$c'] = special;
@@ -1151,6 +1305,7 @@ abstract final class MobileFileUploadService {
         validated.rows,
         header,
         sourceRows: sourceRows,
+        worksheetCells: worksheetCells,
         specialCells: specialCells,
         warnings: specialContent?.warnings ?? const [],
       );

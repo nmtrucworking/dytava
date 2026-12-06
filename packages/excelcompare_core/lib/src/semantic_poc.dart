@@ -307,3 +307,78 @@ final class SemanticPolicyEngine {
     return false;
   }
 }
+
+/// Compares typed values stored in a spreadsheet, independently of display
+/// number formats. Decimal arithmetic avoids losing precision through doubles.
+ComparisonDecision compareSpreadsheetValues(
+  SourceCell a,
+  SourceCell b, {
+  bool trimText = false,
+  bool caseSensitiveText = true,
+  String toleranceAbs = '0',
+  String toleranceRel = '0.000000000001',
+}) {
+  final content = compareCellContent(a, b);
+  if (content != null) return content;
+  final x = a.rawLexeme ?? '', y = b.rawLexeme ?? '';
+  ComparisonDecision result(DecisionStatus status, String rule, String reason,
+          [String? left, String? right]) =>
+      ComparisonDecision(
+          status: status,
+          ruleId: rule,
+          explanation: reason,
+          left: TextValue(left ?? x),
+          right: TextValue(right ?? y));
+  if (a.kind != b.kind) {
+    return result(DecisionStatus.different, 'spreadsheet/type',
+        'Kiểu giá trị ô khác nhau.');
+  }
+  if (a.kind == CellKind.number) {
+    final left = _tryDecimal(x), right = _tryDecimal(y);
+    final absolute = _tryDecimal(toleranceAbs),
+        relative = _tryDecimal(toleranceRel);
+    if (left == null ||
+        right == null ||
+        absolute == null ||
+        relative == null ||
+        absolute < Decimal.zero ||
+        relative < Decimal.zero) {
+      return result(DecisionStatus.unresolved, 'spreadsheet/invalid_number',
+          'Giá trị số hoặc dung sai không hợp lệ.');
+    }
+    if (x == y) {
+      return result(DecisionStatus.exact, 'spreadsheet/exact',
+          'Giá trị lưu trong ô giống nhau.');
+    }
+    final magnitude = left.abs() > right.abs() ? left.abs() : right.abs();
+    final relativeLimit = magnitude * relative;
+    final limit = absolute > relativeLimit ? absolute : relativeLimit;
+    final same = (left - right).abs() <= limit;
+    return result(
+        same ? DecisionStatus.equivalent : DecisionStatus.different,
+        'spreadsheet/number',
+        'So sánh số gốc, không phụ thuộc cách hiển thị.',
+        left.toString(),
+        right.toString());
+  }
+  if (x == y) {
+    return result(DecisionStatus.exact, 'spreadsheet/exact',
+        'Giá trị lưu trong ô giống nhau.');
+  }
+  if (a.kind == CellKind.text) {
+    String normalize(String text) {
+      if (trimText) text = text.trim();
+      return caseSensitiveText ? text : text.toLowerCase();
+    }
+
+    final left = normalize(x), right = normalize(y);
+    return result(
+        left == right ? DecisionStatus.equivalent : DecisionStatus.different,
+        'spreadsheet/text',
+        'So sánh văn bản theo chính sách khoảng trắng và hoa thường.',
+        left,
+        right);
+  }
+  return result(DecisionStatus.different, 'spreadsheet/value',
+      'Giá trị lưu trong ô khác nhau.');
+}

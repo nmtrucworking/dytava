@@ -9,23 +9,31 @@ import 'database/comparison_database.dart';
 /// OS reminders survive process death. Expired payloads are removed on the next
 /// foreground refresh; mobile operating systems do not guarantee background work.
 final class RecentRetentionNotifications {
-  RecentRetentionNotifications._();
+  RecentRetentionNotifications._() : _testing = false;
+  @visibleForTesting
+  RecentRetentionNotifications.forTesting() : _testing = true;
+  final bool _testing;
   static final instance = RecentRetentionNotifications._();
   final _plugin = FlutterLocalNotificationsPlugin();
   Future<void>? _initializing;
   Future<void> _queue = Future.value();
   VoidCallback? onOpenRecent;
 
-  bool get _supported => !kIsWeb &&
-      !Platform.environment.containsKey('FLUTTER_TEST') &&
-      (Platform.isAndroid || Platform.isIOS);
+  bool get _supported =>
+      _testing ||
+      !kIsWeb &&
+          !Platform.environment.containsKey('FLUTTER_TEST') &&
+          (Platform.isAndroid || Platform.isIOS);
 
   Future<void> _initialize() async {
     await _plugin.initialize(
       const InitializationSettings(
         android: AndroidInitializationSettings('ic_stat_recent'),
-        iOS: DarwinInitializationSettings(requestAlertPermission: false,
-          requestBadgePermission: false, requestSoundPermission: false),
+        iOS: DarwinInitializationSettings(
+          requestAlertPermission: false,
+          requestBadgePermission: false,
+          requestSoundPermission: false,
+        ),
       ),
       onDidReceiveNotificationResponse: (_) => onOpenRecent?.call(),
     );
@@ -49,15 +57,25 @@ final class RecentRetentionNotifications {
     final sessions = await database.listRecentSessions(limit: 100000);
     final db = await database.database;
     if (sessions.isNotEmpty) {
-      final asked = await db.query('app_preferences', where: 'pref_key = ?',
-        whereArgs: ['recent_notification_permission_requested']);
+      final asked = await db.query(
+        'app_preferences',
+        where: 'pref_key = ?',
+        whereArgs: ['recent_notification_permission_requested'],
+      );
       if (asked.isEmpty) {
-        await _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
-          ?.requestNotificationsPermission();
-        await _plugin.resolvePlatformSpecificImplementation<IOSFlutterLocalNotificationsPlugin>()
-          ?.requestPermissions(alert: true, sound: true, badge: false);
+        await _plugin
+            .resolvePlatformSpecificImplementation<
+              AndroidFlutterLocalNotificationsPlugin
+            >()
+            ?.requestNotificationsPermission();
+        await _plugin
+            .resolvePlatformSpecificImplementation<
+              IOSFlutterLocalNotificationsPlugin
+            >()
+            ?.requestPermissions(alert: true, sound: true, badge: false);
         await db.insert('app_preferences', {
-          'pref_key': 'recent_notification_permission_requested', 'pref_value': 'true',
+          'pref_key': 'recent_notification_permission_requested',
+          'pref_value': 'true',
         });
       }
     }
@@ -73,7 +91,8 @@ final class RecentRetentionNotifications {
       }
     }
     final pending = await _plugin.pendingNotificationRequests();
-    final desired = <int, ({String title, String body, String payload, DateTime at})>{};
+    final desired =
+        <int, ({String title, String body, String payload, DateTime at})>{};
     final minutes = groups.keys.toList()..sort();
     for (final minute in minutes.take(60)) {
       final items = groups[minute]!;
@@ -81,33 +100,51 @@ final class RecentRetentionNotifications {
       final id = 1000000000 + minute % 1000000000;
       final title = isVi ? 'Đối chiếu sắp được xoá' : 'Comparisons expire soon';
       final body = items.length == 1
-        ? (isVi ? '${items.first.labelA} · còn 6 giờ. Mở Recent để giữ thêm 4 ngày.'
-          : '${items.first.labelA} · 6 hours left. Open Recent to keep 4 more days.')
-        : (isVi ? '${items.length} đối chiếu sẽ xoá sau 6 giờ. Mở Recent để xem.'
-          : '${items.length} comparisons expire in 6 hours. Open Recent to review.');
-      final payload = 'recent:$minute:${items.map((s) => s.sessionId).join(',')}:$isVi';
+          ? (isVi
+                ? '${items.first.labelA} · còn 6 giờ. Mở Recent để xem.'
+                : '${items.first.labelA} · 6 hours left. Open Recent to review.')
+          : (isVi
+                ? '${items.length} đối chiếu sẽ xoá sau 6 giờ. Mở Recent để xem.'
+                : '${items.length} comparisons expire in 6 hours. Open Recent to review.');
+      final payload =
+          'recent:$minute:${items.map((s) => s.sessionId).join(',')}:$isVi';
       // Round up so the reminder never appears before the six-hour window.
-      final at = items.map((s) => s.expiresAt.subtract(const Duration(hours: 6)))
-        .reduce((a, b) => a.isAfter(b) ? a : b);
+      final at = items
+          .map((s) => s.expiresAt.subtract(const Duration(hours: 6)))
+          .reduce((a, b) => a.isAfter(b) ? a : b);
       desired[id] = (title: title, body: body, payload: payload, at: at);
     }
     for (final request in pending) {
-      if (request.payload?.startsWith('recent:') == true && !desired.containsKey(request.id)) {
+      if (request.payload?.startsWith('recent:') == true &&
+          !desired.containsKey(request.id)) {
         await _plugin.cancel(request.id);
       }
     }
     for (final entry in desired.entries) {
       final reminder = entry.value;
-      if (pending.any((p) => p.id == entry.key && p.payload == reminder.payload)) continue;
-      await _plugin.zonedSchedule(entry.key, reminder.title, reminder.body,
+      if (pending.any(
+        (p) => p.id == entry.key && p.payload == reminder.payload,
+      )) {
+        continue;
+      }
+      await _plugin.zonedSchedule(
+        entry.key,
+        reminder.title,
+        reminder.body,
         tz.TZDateTime.from(reminder.at, tz.UTC),
         const NotificationDetails(
-          android: AndroidNotificationDetails('recent_retention', 'Recent comparisons',
+          android: AndroidNotificationDetails(
+            'recent_retention',
+            'Recent comparisons',
             channelDescription: 'Reminders before saved comparisons expire',
-            importance: Importance.defaultImportance, priority: Priority.defaultPriority),
-          iOS: DarwinNotificationDetails()),
+            importance: Importance.defaultImportance,
+            priority: Priority.defaultPriority,
+          ),
+          iOS: DarwinNotificationDetails(),
+        ),
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-        payload: reminder.payload);
+        payload: reminder.payload,
+      );
     }
   }
 }

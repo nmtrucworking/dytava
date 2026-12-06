@@ -42,7 +42,9 @@ Map<String, XlsxSheetContent> inspectXlsxCellContent(Archive archive) {
     if (value.contains('<!DOCTYPE')) {
       throw const FormatException('Không hỗ trợ DTD trong workbook.');
     }
-    return XmlDocument.parse(value);
+    return XmlDocument.parse(
+      value.replaceAll('\r\n', '\n').replaceAll('\r', '\n'),
+    );
   }
 
   List<XmlElement> all(XmlNode? node, String name) =>
@@ -304,7 +306,11 @@ _inspectSheetDrawings(
     final drawingDoc = doc(rel.path);
     if (drawingDoc == null) continue;
     final drawingRels = rels(rel.path!);
-    for (final anchorTag in ['twoCellAnchor', 'oneCellAnchor', 'absoluteAnchor']) {
+    for (final anchorTag in [
+      'twoCellAnchor',
+      'oneCellAnchor',
+      'absoluteAnchor',
+    ]) {
       for (final anchor in all(drawingDoc, anchorTag)) {
         final fromElem = all(anchor, 'from').firstOrNull;
         String? anchorCell;
@@ -384,8 +390,9 @@ _inspectSheetDrawings(
             anchorCell != null ? 'gần ô $anchorCell' : 'vị trí tự do',
           );
         } else {
-          final locLabel =
-              anchorCell != null ? 'gần ô $anchorCell' : 'vị trí tự do';
+          final locLabel = anchorCell != null
+              ? 'gần ô $anchorCell'
+              : 'vị trí tự do';
           if (all(anchor, 'chart').isNotEmpty ||
               all(anchor, 'graphicFrame').isNotEmpty) {
             chartAnchors.add(locLabel);

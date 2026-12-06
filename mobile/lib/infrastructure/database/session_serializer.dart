@@ -16,9 +16,7 @@ abstract final class SessionSerializer {
     'fields': [
       for (final f in snap.fields) {'id': f.id, 'label': f.label},
     ],
-    'record_ordinals': {
-      for (final r in snap.records) r.id: r.ordinal,
-    },
+    'record_ordinals': {for (final r in snap.records) r.id: r.ordinal},
   };
 
   static Map<String, Object?> serializeConfigMeta(
@@ -61,6 +59,7 @@ abstract final class SessionSerializer {
     required bool persistRawCellValues,
   }) => {
     'plan_id': result.plan.id,
+    'compare_worksheet_cells': result.plan.compareWorksheetCells,
     'revision': result.plan.revision,
     'warnings': result.warnings,
     'persist_raw': persistRawCellValues,
@@ -81,6 +80,7 @@ abstract final class SessionSerializer {
       for (final sr in result.sheetResults)
         {
           'id': sr.id,
+          'compare_worksheet_cells': sr.plan.compareWorksheetCells,
           'matched_records': sr.matchedRecords,
           'duration_ms': sr.durationMs,
           'warnings': sr.warnings,
@@ -114,8 +114,7 @@ abstract final class SessionSerializer {
       final decoded = jsonDecode(dataJson);
       if (decoded is Map<String, dynamic>) {
         if (decoded.containsKey('cells') && decoded['cells'] is Map) {
-          final ord =
-              (decoded['ordinal'] as num?)?.toInt() ?? fallbackOrdinal;
+          final ord = (decoded['ordinal'] as num?)?.toInt() ?? fallbackOrdinal;
           final rawCells = decoded['cells'] as Map;
           final rawLocs = decoded['locations'] as Map?;
           return TableRecord(
@@ -135,18 +134,13 @@ abstract final class SessionSerializer {
             },
           );
         } else {
-          return TableRecord(
-            recordId,
-            fallbackOrdinal,
-            {
-              for (final e in decoded.entries)
-                e.key: SourceCell(
-                  e.value == null ? CellKind.missing : CellKind.text,
-                  rawLexeme: e.value?.toString(),
-                ),
-            },
-            const {},
-          );
+          return TableRecord(recordId, fallbackOrdinal, {
+            for (final e in decoded.entries)
+              e.key: SourceCell(
+                e.value == null ? CellKind.missing : CellKind.text,
+                rawLexeme: e.value?.toString(),
+              ),
+          }, const {});
         }
       }
     } catch (_) {}
@@ -263,10 +257,7 @@ abstract final class SessionSerializer {
       for (final m in raw['mappings'] as List) {
         if (m is Map) {
           mappings.add(
-            FieldMapping(
-              m['a']?.toString() ?? '',
-              m['b']?.toString() ?? '',
-            ),
+            FieldMapping(m['a']?.toString() ?? '', m['b']?.toString() ?? ''),
           );
         }
       }

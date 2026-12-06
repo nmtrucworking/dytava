@@ -19,6 +19,21 @@ Future<void> tap(WidgetTester tester, String text) async {
   await tester.pumpAndSettle();
 }
 
+// SQLite uses real I/O while widget animation and callback futures use the
+// fake clock. Advance both until the tracked save and Recent refresh finish.
+Future<void> settleRecent(WidgetTester tester, WorkflowController flow) async {
+  var settled = false;
+  final completion = flow.loadLastSavedSession().then((_) => settled = true);
+  for (var i = 0; i < 200 && !settled; i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 5)),
+    );
+    await tester.pump();
+  }
+  expect(settled, isTrue, reason: 'Recent persistence should settle');
+  await completion;
+}
+
 Future<void> prepare(WorkflowController flow) async {
   for (final side in SourceSide.values) {
     await flow.selectSource(
@@ -117,6 +132,7 @@ void main() {
 
     await tap(tester, 'Cancel');
     expect(find.text('Comparison results'), findsOneWidget);
+    await settleRecent(tester, flow);
     expect(tester.takeException(), isNull);
   });
 
@@ -145,6 +161,7 @@ void main() {
       expect(flow.resultCurrent, isTrue);
       expect(flow.config.policyConfirmed, isTrue);
       await tester.pump(const Duration(seconds: 11));
+      await settleRecent(tester, flow);
       expect(tester.takeException(), isNull);
     },
   );
@@ -181,6 +198,7 @@ void main() {
             .onPressed,
         isNull,
       );
+      await settleRecent(tester, flow);
       expect(tester.takeException(), isNull);
     },
   );
@@ -218,6 +236,7 @@ void main() {
     }
     await tap(tester, 'Import reviewed values');
     expect(flow.slot(SourceSide.a).ready, isTrue);
+    await settleRecent(tester, flow);
     expect(tester.takeException(), isNull);
   });
 
@@ -246,9 +265,11 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
+        await settleRecent(tester, flow);
         expect(tester.takeException(), isNull);
         await tester.tap(find.byTooltip('Compare files'));
         await tester.pumpAndSettle();
+        await settleRecent(tester, flow);
         expect(tester.takeException(), isNull);
         await tester.runAsync(() async {
           await prepare(flow);
@@ -258,6 +279,7 @@ void main() {
         });
         await tester.pumpAndSettle();
         expect(find.text('RESULTS READY'), findsOneWidget);
+        await settleRecent(tester, flow);
         expect(tester.takeException(), isNull);
       });
     }
@@ -497,14 +519,14 @@ void main() {
       final exportBtnFinder = find.text('Export report');
       expect(exportBtnFinder, findsOneWidget);
       final exportRect = tester.getRect(
-        find.ancestor(
-          of: exportBtnFinder,
-          matching: find.byType(FilledButton),
-        ),
+        find.ancestor(of: exportBtnFinder, matching: find.byType(FilledButton)),
       );
       expect(exportRect.width, greaterThanOrEqualTo(44));
       expect(exportRect.height, greaterThanOrEqualTo(44));
-      expect(tester.getSemantics(exportBtnFinder).label, contains('Export report'));
+      expect(
+        tester.getSemantics(exportBtnFinder).label,
+        contains('Export report'),
+      );
 
       // Open detail view and verify Previous/Next navigation buttons meet >= 44x44dp touch target
       flow.navigate(WorkflowScreen.detail, cellId: flow.selectedCells.first.id);

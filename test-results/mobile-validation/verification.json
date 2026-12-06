@@ -1,0 +1,18 @@
+{
+  "executed_at": "2026-12-06T03:53:22.199530+00:00",
+  "mobile_tests": 181,
+  "core_tests": 18,
+  "all_tests_passed": true,
+  "analyze": "PASS",
+  "android_debug_apk_build": "PASS",
+  "ios_build": "Not run: full Xcode is unavailable",
+  "device_testing": "Not performed",
+  "image_mapping": "D6/D7 swap independently verified from XLSX metadata relationships and SHA-256 of embedded media",
+  "commands": [
+    "flutter test --reporter expanded (mobile/)",
+    "dart test (packages/excelcompare_core/)",
+    "flutter analyze --no-pub (mobile/)",
+    "flutter build apk --debug --no-pub (mobile/)",
+    "python3 scripts/validate-real-workbooks.py --check"
+  ]
+}

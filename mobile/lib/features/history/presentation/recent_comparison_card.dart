@@ -174,14 +174,10 @@ class RecentComparisonCard extends StatelessWidget {
                                 ),
                               ],
                               const SizedBox(height: 4),
-                              Row(
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 3,
                                 children: [
-                                  const Icon(
-                                    Icons.schedule_rounded,
-                                    size: 12,
-                                    color: Color(0xFF64748B),
-                                  ),
-                                  const SizedBox(width: 4),
                                   Text(
                                     formatRecentSessionDate(
                                       session.createdAt,
@@ -193,33 +189,16 @@ class RecentComparisonCard extends StatelessWidget {
                                       color: Color(0xFF64748B),
                                     ),
                                   ),
-                                  const Padding(
-                                    padding: EdgeInsets.symmetric(
-                                      horizontal: 5,
+                                  Text(
+                                    formatRecentSessionDiffLabel(
+                                      session,
+                                      isVietnamese: isVi,
                                     ),
-                                    child: Text(
-                                      '·',
-                                      style: TextStyle(
-                                        color: Color(0xFF94A3B8),
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    child: Text(
-                                      formatRecentSessionDiffLabel(
-                                        session,
-                                        isVietnamese: isVi,
-                                      ),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontFamily:
-                                            DytavaTypography.primaryFont,
-                                        fontSize: 11.5,
-                                        fontWeight: FontWeight.w600,
-                                        color: diffColor,
-                                      ),
+                                    style: TextStyle(
+                                      fontFamily: DytavaTypography.primaryFont,
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: diffColor,
                                     ),
                                   ),
                                 ],

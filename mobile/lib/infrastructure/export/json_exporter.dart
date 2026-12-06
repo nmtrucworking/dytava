@@ -32,8 +32,10 @@ PreparedExport renderJsonReportExport(
                     .where(
                       (c) =>
                           request.selection == ExportSelection.fullComparison ||
-                          ['different', 'unresolved']
-                              .contains(c.decision.status.name),
+                          [
+                            'different',
+                            'unresolved',
+                          ].contains(c.decision.status.name),
                     )
                     .toList(),
               ).previewText,
@@ -42,6 +44,9 @@ PreparedExport renderJsonReportExport(
       'selection': request.selection.name,
       'result_id': result.id,
       'alignment_mode': result.plan.config.mode.name,
+      'comparison_scope': result.plan.compareWorksheetCells
+          ? 'WORKSHEET_CELL_VALUES'
+          : 'TABLE_RECORDS',
       'direction': result.plan.config.direction.name,
       'duration_ms': result.durationMs,
       'summary': {

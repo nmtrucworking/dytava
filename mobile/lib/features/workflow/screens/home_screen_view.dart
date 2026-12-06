@@ -73,7 +73,9 @@ class HomeScreenView extends StatelessWidget {
 
     // Nếu phiên vừa chạy xong trong RAM chưa kịp ghi xuống SQLite (hoặc tắt tự động lưu),
     // vẫn hiển thị bằng đúng mẫu thẻ thống nhất và khử trùng theo sessionId.
-    if (flow.resultCurrent && flow.result != null) {
+    if (flow.resultCurrent &&
+        flow.result != null &&
+        flow.showUnsavedLiveRecent) {
       final liveId = flow.result!.id;
       final alreadyPersisted = persisted.any((s) => s.sessionId == liveId);
       if (!alreadyPersisted) {

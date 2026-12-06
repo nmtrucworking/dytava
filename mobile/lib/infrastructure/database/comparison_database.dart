@@ -695,6 +695,23 @@ final class ComparisonDatabase {
     final db = await database;
     final rows = await db.query(
       'comparison_sessions',
+      columns: [
+        'session_id',
+        'label_a',
+        'label_b',
+        'format_a',
+        'format_b',
+        'total_cells',
+        'exact_count',
+        'equivalent_count',
+        'different_count',
+        'unresolved_count',
+        'matched_records',
+        'duration_ms',
+        'created_at',
+        'is_active',
+        'retention_extended',
+      ],
       orderBy: 'created_at DESC',
       limit: limit,
       offset: offset,
@@ -1201,6 +1218,7 @@ final class ComparisonDatabase {
           snapA,
           snapB,
           sCfg,
+          compareWorksheetCells: sMap['compare_worksheet_cells'] == true,
         );
         final sWarnings = (sMap['warnings'] is List)
             ? (sMap['warnings'] as List).map((w) => w.toString()).toList()
@@ -1269,6 +1287,7 @@ final class ComparisonDatabase {
             warnings: topSnapB.warnings,
           ),
           topConfig,
+          compareWorksheetCells: planMeta?['compare_worksheet_cells'] == true,
         );
 
     return ComparisonResult(
@@ -1303,15 +1322,35 @@ final class ComparisonDatabase {
   }
 
   /// Wipes all comparison session tables (e.g. for user privacy data wipe or testing).
-  Future<void> clearAll({bool clearPreferences = false}) async {
+  Future<void> clearAll({
+    bool clearPreferences = false,
+    bool keepDeletionNote = false,
+  }) async {
     final db = await database;
     await db.transaction((txn) async {
+      if (keepDeletionNote && !clearPreferences) {
+        final latest = await txn.query(
+          'comparison_sessions',
+          columns: ['session_id', 'label_a', 'label_b', 'created_at'],
+          orderBy: 'created_at DESC, session_id DESC',
+          limit: 1,
+        );
+        if (latest.isNotEmpty) {
+          await _deleteWithNote(
+            txn,
+            latest.first,
+            DateTime.now().millisecondsSinceEpoch,
+          );
+        }
+      }
       await txn.delete('cell_differences');
       await txn.delete('aligned_rows');
       await txn.delete('structural_changes');
       await txn.delete('unresolved_records');
       await txn.delete('comparison_sessions');
-      await txn.delete('recent_deletion_note');
+      if (!keepDeletionNote || clearPreferences) {
+        await txn.delete('recent_deletion_note');
+      }
       if (clearPreferences) {
         await txn.delete('app_preferences');
       }
