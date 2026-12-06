@@ -460,6 +460,7 @@ class _OcrNativeTaskFlowViewState extends State<_OcrNativeTaskFlowView> {
   bool _flipVertical = false;
   final TransformationController _zoomController = TransformationController();
   double _zoomScale = 1.0;
+  int _riskCursor = 0;
 
   /// Projects the overlay [_bbox] (which sits in the unzoomed fitted image
   /// coordinate space `[0, 1]`) back through any active pan/zoom transform on
@@ -585,19 +586,19 @@ class _OcrNativeTaskFlowViewState extends State<_OcrNativeTaskFlowView> {
   // ===========================================================================
 
   Widget _buildLoadingView() {
-    return const Center(
+    return Center(
       child: Padding(
-        padding: EdgeInsets.all(24),
+        padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            SizedBox(
+            const SizedBox(
               width: 32,
               height: 32,
               child: CircularProgressIndicator(strokeWidth: 2.6),
             ),
-            SizedBox(height: 16),
-            Text(
+            const SizedBox(height: 16),
+            const Text(
               'Đang quét bảng…',
               textAlign: TextAlign.center,
               style: TextStyle(
@@ -606,6 +607,11 @@ class _OcrNativeTaskFlowViewState extends State<_OcrNativeTaskFlowView> {
                 fontWeight: FontWeight.w600,
                 color: DytavaColors.textPrimary,
               ),
+            ),
+            TextButton(
+              key: const ValueKey('ocr-cancel-recognition'),
+              onPressed: widget.session.cancelRecognition,
+              child: Text(context.l10n.cancel),
             ),
           ],
         ),
@@ -1071,6 +1077,29 @@ class _OcrNativeTaskFlowViewState extends State<_OcrNativeTaskFlowView> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _buildCompactSourceRow(context, session),
+        if (session.routing?.reason != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(session.routing!.reason!, style: DytavaTypography.bodySmall),
+          ),
+        if (session.flaggedCellCount > 0)
+          TextButton.icon(
+            key: const ValueKey('ocr-review-next-risk'),
+            icon: const Icon(Icons.fact_check_outlined),
+            label: Text(l10n.cellsNeedReviewCount(session.flaggedCellCount)),
+            onPressed: () {
+              for (var offset = 0; offset < grid.cellCount; offset++) {
+                final index = (_riskCursor + offset) % grid.cellCount;
+                final r = index ~/ grid.columnCount, c = index % grid.columnCount;
+                final ref = OcrCellRef(r,c);
+                if (grid.cells[r][c].risks.isNotEmpty && !session.isCellConfirmed(ref)) {
+                  _riskCursor = (index + 1) % grid.cellCount;
+                  _openCellEditSheet(context, session, ref);
+                  return;
+                }
+              }
+            },
+          ),
         const SizedBox(height: 14),
         Row(
           children: [
@@ -1196,9 +1225,13 @@ class _OcrNativeTaskFlowViewState extends State<_OcrNativeTaskFlowView> {
 
   Future<void> _openSourceImageZoomDialog(
     BuildContext context,
-    OcrSession session,
-  ) async {
+    OcrSession session, {
+    OcrCellRef? ref,
+  }) async {
     final processed = session.processed;
+    final box = ref == null ? null : session.grid.cells[ref.row][ref.column].box;
+    final polygon = box == null || processed == null ? const <OcrPoint>[] :
+        processed.geometry.polygonToOriented(box.corners);
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => Dialog.fullscreen(
@@ -1218,9 +1251,18 @@ class _OcrNativeTaskFlowViewState extends State<_OcrNativeTaskFlowView> {
                   minScale: 0.8,
                   maxScale: 5.0,
                   child: Center(
-                    child: processed != null
-                        ? Image.memory(processed.pngBytes, fit: BoxFit.contain)
-                        : Image.memory(session.rawBytes, fit: BoxFit.contain),
+                    child: processed == null
+                        ? Image.memory(session.rawBytes, fit: BoxFit.contain)
+                        : AspectRatio(
+                            aspectRatio: processed.geometry.orientedWidth /
+                                processed.geometry.orientedHeight,
+                            child: CustomPaint(
+                              foregroundPainter: _OcrSourceCellPainter(polygon,
+                                processed.geometry.orientedWidth.toDouble(),
+                                processed.geometry.orientedHeight.toDouble()),
+                              child: Image.memory(session.rawBytes, fit: BoxFit.fill),
+                            ),
+                          ),
                   ),
                 ),
               ),
@@ -1420,6 +1462,38 @@ class _OcrNativeTaskFlowViewState extends State<_OcrNativeTaskFlowView> {
                   ),
               ],
             ),
+            if (cell.risks.isNotEmpty)
+              Flexible(
+                child: SingleChildScrollView(
+                  child: Text([
+                    for (final risk in cell.risks) '${risk.label}: ${risk.help}',
+                  ].join('\n'), style: DytavaTypography.bodySmall),
+                ),
+              ),
+            TextButton.icon(
+              key: ValueKey('ocr-cell-source-$ref'),
+              onPressed: () => _openSourceImageZoomDialog(context, session, ref: ref),
+              icon: const Icon(Icons.image_search),
+              label: Text(l10n.viewSourceImage),
+            ),
+            if (cell.box != null)
+              TextButton.icon(
+                key: ValueKey('ocr-retry-cell-$ref'),
+                icon: const Icon(Icons.document_scanner_outlined),
+                label: const Text('Nhận dạng lại ô — dùng làm đề xuất'),
+                onPressed: () async {
+                  try {
+                    final suggestion = await session.suggestCellRecognition(ref);
+                    if (sheetContext.mounted && suggestion != null) {
+                      controller.text = suggestion;
+                    }
+                  } catch (error) {
+                    if (sheetContext.mounted) {
+                      DytavaToast.error(sheetContext, '$error');
+                    }
+                  }
+                },
+              ),
             const SizedBox(height: 12),
             TextField(
               key: ValueKey('ocr-sheet-input-$ref'),
@@ -1441,7 +1515,11 @@ class _OcrNativeTaskFlowViewState extends State<_OcrNativeTaskFlowView> {
               key: ValueKey('ocr-sheet-save-$ref'),
               label: l10n.save,
               onPressed: () {
-                session.editCellText(ref, controller.text);
+                if (session.gridConfirmed) {
+                  session.saveAndConfirmCell(ref, controller.text);
+                } else {
+                  session.editCellText(ref, controller.text);
+                }
                 Navigator.pop(sheetContext);
               },
             ),
@@ -1889,4 +1967,28 @@ class _BboxOverlayPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _BboxOverlayPainter oldDelegate) =>
       oldDelegate.rect != rect;
+}
+
+/// Draw the selected cell on the original oriented image, not a rewritten crop.
+class _OcrSourceCellPainter extends CustomPainter {
+  const _OcrSourceCellPainter(this.polygon, this.width, this.height);
+  final List<OcrPoint> polygon;
+  final double width, height;
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (polygon.isEmpty) return;
+    final path = Path();
+    for (var i = 0; i < polygon.length; i++) {
+      final p = polygon[i];
+      final x = p.x / width * size.width, y = p.y / height * size.height;
+      if (i == 0) { path.moveTo(x,y); } else { path.lineTo(x,y); }
+    }
+    path.close();
+    canvas.drawPath(path, Paint()..color = const Color(0x44FFB300));
+    canvas.drawPath(path, Paint()..color = const Color(0xFFFFB300)
+      ..style = PaintingStyle.stroke..strokeWidth = 2);
+  }
+  @override
+  bool shouldRepaint(covariant _OcrSourceCellPainter oldDelegate) =>
+      polygon != oldDelegate.polygon || width != oldDelegate.width || height != oldDelegate.height;
 }

@@ -5,8 +5,13 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 
 import 'ocr_models.dart';
+import 'cell_provenance.dart';
 import 'ocr_table_reconstructor.dart';
 import 'vietnamese_text.dart';
+import '../application/adaptive_router.dart';
+import '../application/resource_budget.dart';
+import '../infrastructure/geometric_structure_adapter.dart';
+import '../infrastructure/ocr_image_preprocessor.dart';
 
 /// Port for Step 2 (image preprocessing: EXIF orientation, rotation, crop /
 /// perspective rectification, contrast enhancement) and Step 3 (OCR character
@@ -48,12 +53,39 @@ final class OcrSession extends ChangeNotifier {
   OcrSession({
     required this.port,
     required this.label,
-    required this.rawBytes,
+    required Uint8List rawBytes,
+    this.budget = const OcrResourceBudget(),
     OcrPreprocessSettings initialSettings = const OcrPreprocessSettings(),
   }) : artifactSha256 = sha256.convert(rawBytes).toString(),
+       rawBytes = Uint8List.fromList(rawBytes).asUnmodifiableView(),
        _settings = initialSettings;
 
   final OcrRecognitionPort port;
+  final OcrResourceBudget budget;
+  OcrRoutingResult? _routing;
+  OcrRoutingResult? get routing => _routing;
+  ImageStructureEvidence? _imageEvidence;
+  ImageStructureEvidence? get imageEvidence => _imageEvidence;
+  int _operation = 0;
+  bool _disposed = false;
+
+  /// Native work may finish in the background; stale results cannot publish.
+  void cancelRecognition() {
+    _operation++;
+    _busy = false;
+    _error = null;
+    _clearRecognizedTable();
+    _stage = OcrPipelineStage.preprocess;
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _operation++;
+    super.dispose();
+  }
+
   final String label;
   final Uint8List rawBytes;
   final String artifactSha256;
@@ -109,18 +141,28 @@ final class OcrSession extends ChangeNotifier {
 
   /// Renders the preprocessed preview image without running recognition yet.
   Future<void> runPreprocessPreview() async {
+    final operation = ++_operation;
+    bool stale() => _disposed || operation != _operation;
     _busy = true;
     _error = null;
     notifyListeners();
     try {
-      _processed = await port.preprocess(rawBytes, _settings);
+      budget.checkInput(rawBytes.length);
+      final processed = await port
+          .preprocess(rawBytes, _settings)
+          .timeout(budget.timeout);
+      if (stale()) return;
+      _processed = processed;
       _stage = OcrPipelineStage.preprocess;
     } catch (e) {
+      if (stale()) return;
       _error = e.toString();
       _detectionState = OcrDetectionState.processingFailed;
     } finally {
-      _busy = false;
-      notifyListeners();
+      if (!stale()) {
+        _busy = false;
+        notifyListeners();
+      }
     }
   }
 
@@ -133,20 +175,27 @@ final class OcrSession extends ChangeNotifier {
     bool? flipHorizontal,
     bool? flipVertical,
   }) async {
+    final operation = ++_operation;
+    bool stale() => _disposed || operation != _operation;
     _clearRecognizedTable();
     _busy = true;
     _error = null;
     notifyListeners();
     try {
-      _processed = await port.preprocess(
-        rawBytes,
-        _settings.copyWith(
-          quarterTurns: (quarterTurns ?? _settings.quarterTurns) % 4,
-          flipHorizontal: flipHorizontal ?? _settings.flipHorizontal,
-          flipVertical: flipVertical ?? _settings.flipVertical,
-          clearCorners: true,
-        ),
-      );
+      budget.checkInput(rawBytes.length);
+      final fullFrame = await port
+          .preprocess(
+            rawBytes,
+            _settings.copyWith(
+              quarterTurns: (quarterTurns ?? _settings.quarterTurns) % 4,
+              flipHorizontal: flipHorizontal ?? _settings.flipHorizontal,
+              flipVertical: flipVertical ?? _settings.flipVertical,
+              clearCorners: true,
+            ),
+          )
+          .timeout(budget.timeout);
+      if (stale()) return;
+      _processed = fullFrame;
       _settings = _settings.copyWith(
         quarterTurns: (quarterTurns ?? _settings.quarterTurns) % 4,
         flipHorizontal: flipHorizontal ?? _settings.flipHorizontal,
@@ -169,10 +218,15 @@ final class OcrSession extends ChangeNotifier {
             OcrPoint(l, b),
           ],
         );
-        _processed = await port.preprocess(rawBytes, _settings);
+        final cropped = await port
+            .preprocess(rawBytes, _settings)
+            .timeout(budget.timeout);
+        if (stale()) return;
+        _processed = cropped;
       }
       _tableRegionConfirmed = true;
     } catch (e) {
+      if (stale()) return;
       _error = e.toString();
       _detectionState = OcrDetectionState.processingFailed;
       _busy = false;
@@ -193,15 +247,36 @@ final class OcrSession extends ChangeNotifier {
     _tableRegionConfirmed = true;
     _stage = OcrPipelineStage.recognizing;
     notifyListeners();
+    final operation = ++_operation;
+    bool stale() => _disposed || operation != _operation;
     try {
-      _processed ??= await port.preprocess(rawBytes, _settings);
-      final recognized = await port.recognize(_processed!);
+      budget.checkInput(rawBytes.length);
+      final processed =
+          _processed ??
+          await port.preprocess(rawBytes, _settings).timeout(budget.timeout);
+      if (stale()) return;
+      _processed = processed;
+      final recognized = await port
+          .recognize(processed)
+          .timeout(budget.timeout);
+      if (stale()) return;
+      budget.checkTokens(recognized.length);
+      final evidence = await GeometricStructureAdapter.inspect(
+        processed.pngBytes,
+      ).timeout(budget.timeout);
+      if (stale()) return;
+      _imageEvidence = evidence;
       _extractionRevision++;
       _tokens = List.unmodifiable(recognized);
-      _grid = OcrTableReconstructor.reconstruct(
+      final routing = await AdaptiveTableRouter.inBackground(
         _tokens,
         targetColumns: targetColumns,
-      );
+        structure: evidence.structure,
+        budget: budget,
+      ).timeout(budget.timeout);
+      if (stale()) return;
+      _routing = routing;
+      _grid = _routing!.grid;
       _gridRevision++;
       _gridConfirmed = false;
       _editedTexts.clear();
@@ -209,12 +284,64 @@ final class OcrSession extends ChangeNotifier {
       _detectionState = _evaluateDetectionState(_tokens, _grid);
       _stage = OcrPipelineStage.gridStructure;
     } catch (e) {
+      if (stale()) return;
       _error = e.toString();
       _detectionState = OcrDetectionState.processingFailed;
       _stage = OcrPipelineStage.gridStructure;
     } finally {
-      _busy = false;
-      notifyListeners();
+      if (!stale()) {
+        _busy = false;
+        notifyListeners();
+      }
+    }
+  }
+
+  /// Re-recognize only this source region. Returns a suggestion; raw extraction,
+  /// grid and receipts stay unchanged until an explicit edit/confirmation.
+  Future<String?> suggestCellRecognition(OcrCellRef ref) async {
+    if (_busy ||
+        _processed == null ||
+        ref.row < 0 ||
+        ref.row >= _grid.rowCount ||
+        ref.column < 0 ||
+        ref.column >= _grid.columnCount) {
+      return null;
+    }
+    final box = _grid.cells[ref.row][ref.column].box;
+    if (box == null) return null;
+    final operation = ++_operation;
+    final extraction = _extractionRevision, grid = _gridRevision;
+    _busy = true;
+    notifyListeners();
+    bool stale() =>
+        _disposed ||
+        operation != _operation ||
+        extraction != _extractionRevision ||
+        grid != _gridRevision;
+    try {
+      final cropped = await OcrImagePreprocessor.cropCell(
+        _processed!,
+        box,
+      ).timeout(budget.timeout);
+      if (stale()) return null;
+      final recognized = await port.recognize(cropped).timeout(budget.timeout);
+      if (stale()) return null;
+      budget.checkTokens(recognized.length);
+      final ordered = [...recognized]
+        ..sort((a, b) {
+          final delta = a.box.centerY - b.box.centerY;
+          return delta.abs() < 5
+              ? a.box.left.compareTo(b.box.left)
+              : delta.compareTo(0);
+        });
+      return ordered.isEmpty
+          ? null
+          : VietnameseText.nfc(ordered.map((t) => t.text).join(' '));
+    } finally {
+      if (!_disposed && operation == _operation) {
+        _busy = false;
+        notifyListeners();
+      }
     }
   }
 
@@ -251,6 +378,8 @@ final class OcrSession extends ChangeNotifier {
   }
 
   void returnToPreprocess() {
+    _operation++;
+    _clearRecognizedTable();
     _tableRegionConfirmed = false;
     _settings = _settings.copyWith(clearCorners: true);
     _processed = null;
@@ -691,6 +820,16 @@ final class OcrSession extends ChangeNotifier {
     return count;
   }
 
+  String get reviewedContentDigest => _digestText(
+    jsonEncode([
+      for (var r = 0; r < _grid.rowCount; r++)
+        [
+          for (var c = 0; c < _grid.columnCount; c++)
+            currentText(OcrCellRef(r, c)),
+        ],
+    ]),
+  );
+
   bool get readyToNormalize =>
       !_busy &&
       _detectionState == OcrDetectionState.tableDetected &&
@@ -757,6 +896,15 @@ final class OcrSession extends ChangeNotifier {
             polygon: polygon,
             gridRow: r,
             gridColumn: c,
+            provenance: CellProvenance(
+              artifactSha256: artifactSha256,
+              engine: port.engineId,
+              extractionRevision: _extractionRevision,
+              gridRevision: _gridRevision,
+              sourcePolygon: polygon,
+              receipt: _receipts[ref]!,
+              geometry: geometry,
+            ),
           ),
         );
       }
@@ -767,6 +915,7 @@ final class OcrSession extends ChangeNotifier {
       label: label,
       artifactSha256: artifactSha256,
       engine: port.engineId,
+      reviewedContentDigest: reviewedContentDigest,
       extractionRevision: _extractionRevision,
       gridRevision: _gridRevision,
       headers: headers,
@@ -777,12 +926,15 @@ final class OcrSession extends ChangeNotifier {
   }
 
   void _invalidateExtraction() {
+    _operation++;
     _processed = null;
     _clearRecognizedTable();
     _tableRegionConfirmed = false;
   }
 
   void _clearRecognizedTable() {
+    _routing = null;
+    _imageEvidence = null;
     _tokens = const [];
     _grid = OcrGrid(const []);
     _gridRevision++;

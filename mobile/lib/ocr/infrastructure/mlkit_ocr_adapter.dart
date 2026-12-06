@@ -25,8 +25,17 @@ final class MlKitOcrRecognitionAdapter implements OcrRecognitionPort {
     OcrPreprocessSettings settings,
   ) => OcrImagePreprocessor.process(rawBytes, settings);
 
+  // Bound native recognition to one worker across captured image sessions.
+  static Future<void> _nativeQueue = Future<void>.value();
+
   @override
-  Future<List<OcrToken>> recognize(OcrProcessedImage image) async {
+  Future<List<OcrToken>> recognize(OcrProcessedImage image) {
+    final result = _nativeQueue.then((_) => _recognize(image));
+    _nativeQueue = result.then<void>((_) {}, onError: (Object error, StackTrace stack) {});
+    return result;
+  }
+
+  Future<List<OcrToken>> _recognize(OcrProcessedImage image) async {
     if (kIsWeb || (!Platform.isAndroid && !Platform.isIOS)) {
       throw UnsupportedError('ML Kit on-device OCR chỉ chạy trên Android/iOS.');
     }

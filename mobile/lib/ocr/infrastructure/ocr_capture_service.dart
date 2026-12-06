@@ -5,7 +5,6 @@ import 'package:image/image.dart' as img;
 import 'package:image_picker/image_picker.dart';
 
 import '../../domain/workflow.dart';
-import '../../infrastructure/demo/demo_workflow_ports.dart';
 import '../domain/ocr_models.dart';
 import '../domain/ocr_session.dart';
 import 'mlkit_ocr_adapter.dart';
@@ -88,8 +87,12 @@ abstract final class OcrCaptureService {
     required Uint8List rawBytes,
     required OcrRecognitionPort port,
   }) {
-    _sessions.removeWhere((k, _) => k.endsWith('_${side.name}'));
-    _finalized.removeWhere((k, _) => k.endsWith('_${side.name}'));
+    final previous = _sessions.keys
+        .where((k) => k.endsWith('_${side.name}'))
+        .toList();
+    for (final key in previous) {
+      release(key);
+    }
     final ref = 'ocr:${DateTime.now().microsecondsSinceEpoch}_${side.name}';
     _sessions[ref] = OcrSession(
       port: port,
@@ -136,17 +139,6 @@ abstract final class OcrCaptureService {
     }
     final table = current.finalizeTable();
     _finalized[privateRef] = table;
-    DemoInputPort.registerUserFile(
-      privateRef,
-      fileName: table.label,
-      format: _formatForName(table.label),
-      fields: [for (final h in table.headers) TableField(h, h)],
-      values: [
-        for (final row in table.rows)
-          [for (final cell in row) cell.reviewedText],
-      ],
-      headerRow: current.grid.hasHeader ? 1 : 0,
-    );
     return table;
   }
 
@@ -165,7 +157,8 @@ abstract final class OcrCaptureService {
         table != null &&
         current.readyToNormalize &&
         table.extractionRevision == current.extractionRevision &&
-        table.gridRevision == current.gridRevision) {
+        table.gridRevision == current.gridRevision &&
+        table.reviewedContentDigest == current.reviewedContentDigest) {
       return ImportOutcome.ready(
         buildValidatedSnapshot(
           artifact: artifact,
@@ -224,18 +217,10 @@ abstract final class OcrCaptureService {
           rawLexeme: value.reviewedText,
           ocrReviewed: true,
         );
-        locations[field.id] = _formatOrientedLocation(
-          artifact.label,
-          value,
-        );
+        locations[field.id] = _formatOrientedLocation(artifact.label, value);
       }
       records.add(
-        TableRecord(
-          '${artifact.id}-ocr-row-$r',
-          r,
-          cells,
-          locations,
-        ),
+        TableRecord('${artifact.id}-ocr-row-$r', r, cells, locations),
       );
     }
     return InputSnapshot(
@@ -251,7 +236,6 @@ abstract final class OcrCaptureService {
   static void release(String privateRef) {
     _sessions.remove(privateRef)?.dispose();
     _finalized.remove(privateRef);
-    DemoInputPort.forgetUserFile(privateRef);
   }
 
   static void clear() {
@@ -270,10 +254,7 @@ abstract final class OcrCaptureService {
     return SourceFormat.png;
   }
 
-  static String _formatOrientedLocation(
-    String label,
-    OcrReviewedValue value,
-  ) {
+  static String _formatOrientedLocation(String label, OcrReviewedValue value) {
     final rc = 'R${value.gridRow + 1}C${value.gridColumn + 1}';
     if (value.polygon.isEmpty) {
       return '$label!$rc[user_entered]';
@@ -321,7 +302,8 @@ abstract final class OcrCaptureService {
       );
     }
     // Simulated glyph bars inside cells
-    for (final tok in SampleVietnameseOcrRecognitionAdapter.defaultVietnameseTokens()) {
+    for (final tok
+        in SampleVietnameseOcrRecognitionAdapter.defaultVietnameseTokens()) {
       final b = tok.box;
       final isHeader = tok.lineIndex == 0;
       img.fillRect(

@@ -6,6 +6,8 @@ import 'package:dytava/design_system/design_system.dart';
 import 'package:dytava/domain/workflow.dart';
 import 'package:dytava/features/workflow/workflow_page.dart';
 import 'package:dytava/infrastructure/file_upload_service.dart';
+import 'package:dytava/infrastructure/database/comparison_database.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:dytava/ocr/domain/ocr_models.dart';
 import 'package:dytava/ocr/domain/ocr_session.dart';
 import 'package:dytava/ocr/domain/ocr_table_reconstructor.dart';
@@ -33,6 +35,13 @@ Uint8List _testPng({int width = 320, int height = 200}) {
 }
 
 void main() {
+  setUpAll(() async {
+    sqfliteFfiInit();
+    await ComparisonDatabase.instance.init(customPath: inMemoryDatabasePath,
+      customFactory: databaseFactoryFfi);
+  });
+  tearDownAll(() => ComparisonDatabase.instance.close());
+
   tearDown(() {
     OcrCaptureService.clear();
     MobileFileUploadService.clear();
@@ -526,6 +535,7 @@ void main() {
             home: WorkflowPage(controller: flow),
           ),
         );
+        await tester.runAsync(flow.loadLastSavedSession);
         await tester.pumpAndSettle();
 
         // Compact native task header & empty state without noisy headers/filename
@@ -593,6 +603,7 @@ void main() {
             home: WorkflowPage(controller: flow),
           ),
         );
+        await tester.runAsync(flow.loadLastSavedSession);
         await tester.pumpAndSettle();
 
         // Screen 1: Full-viewport Touch BBox Canvas ("Chọn vùng bảng", "Quét bảng")
@@ -619,10 +630,25 @@ void main() {
         });
         await tester.pumpAndSettle();
 
+        expect(session.error, isNull);
         // Screen 2: Unified Table Review ("Kiểm tra bảng") — immediately ready to use
         expect(find.text('Kiểm tra bảng'), findsOneWidget);
         expect(find.text('5 hàng × 3 cột'), findsOneWidget);
         expect(find.text('Dùng bảng này'), findsOneWidget);
+
+        // Review warnings and original-image evidence before bulk approval.
+        await tester.tap(find.byKey(const ValueKey('ocr-review-next-risk')));
+        await tester.pumpAndSettle();
+        expect(find.textContaining('Kiểm tra dấu tiếng Việt'), findsWidgets);
+        expect(find.text('Nhận dạng lại ô — dùng làm đề xuất'), findsOneWidget);
+        final sheetSave = find.byWidgetPredicate((widget) =>
+            widget.key is ValueKey<String> &&
+            (widget.key! as ValueKey<String>).value.startsWith('ocr-sheet-save-'));
+        await tester.ensureVisible(sheetSave);
+        await tester.tap(sheetSave);
+        await tester.pumpAndSettle();
+        expect(session.gridConfirmed, isFalse);
+        expect(tester.takeException(), isNull);
 
         // 1-tap approval and import via session + controller
         await tester.runAsync(() async {

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'ocr_models.dart';
 import 'vietnamese_text.dart';
+import 'semantic_risk_validator.dart';
 
 /// Reconstructs a tabular grid from OCR tokens and computes structural risks
 /// (OCR-RULE-004 to OCR-RULE-007).
@@ -140,7 +141,9 @@ abstract final class OcrTableReconstructor {
       cells.add(builtRow);
     }
 
-    return OcrGrid(cells, hasHeader: inferredHeader);
+    return SemanticRiskValidator.validate(
+      OcrGrid(cells, hasHeader: inferredHeader),
+    );
   }
 
   /// Recomputes structural risks after the user edits grid structure (split,
@@ -210,19 +213,13 @@ abstract final class OcrTableReconstructor {
             risks.add(OcrRisk.typeOutlier);
           }
         }
-        row.add(
-          OcrCell(
-            recognizedText: cell.recognizedText,
-            confidence: cell.confidence,
-            box: cell.box,
-            tokenCount: cell.tokenCount,
-            risks: Set.unmodifiable(risks),
-          ),
-        );
+        row.add(cell.copyWith(risks: risks));
       }
       updated.add(row);
     }
-    return OcrGrid(updated, hasHeader: grid.hasHeader);
+    return SemanticRiskValidator.validate(
+      OcrGrid(updated, hasHeader: grid.hasHeader),
+    );
   }
 
   static List<List<OcrToken>> _groupIntoRows(List<OcrToken> tokens) {

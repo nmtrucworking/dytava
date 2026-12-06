@@ -1,5 +1,9 @@
 import 'dart:math' as math;
 
+import 'confidence_model.dart';
+import 'cell_provenance.dart';
+export 'confidence_model.dart';
+
 /// OCR module domain models. Coordinates are pixels.
 ///
 /// - *Processed* coordinates: the rotated, rectified image given to the
@@ -215,10 +219,18 @@ enum OcrRisk {
   typeOutlier,
   numericFormat,
   blank,
+  characterAmbiguity,
+  ambiguousDate,
+  criticalNumeric,
+  structureDisagreement,
 }
 
 extension OcrRiskInfo on OcrRisk {
   String get label => switch (this) {
+    OcrRisk.characterAmbiguity => 'Có thể nhầm chữ và số',
+    OcrRisk.ambiguousDate => 'Xác nhận quy ước ngày tháng',
+    OcrRisk.criticalNumeric => 'Kiểm tra giá trị số quan trọng',
+    OcrRisk.structureDisagreement => 'Cần kiểm tra cấu trúc bảng',
     OcrRisk.lowConfidence => 'Độ tin cậy thấp',
     OcrRisk.diacritics => 'Kiểm tra dấu tiếng Việt',
     OcrRisk.spansColumns => 'Chồng biên cột',
@@ -230,17 +242,28 @@ extension OcrRiskInfo on OcrRisk {
   };
 
   String get help => switch (this) {
-    OcrRisk.numericFormat => 'Chuỗi số khác định dạng thập phân của các ô cùng cột. Hãy đối chiếu ảnh gốc trước khi xác nhận.',
+    OcrRisk.characterAmbiguity =>
+      'Đối chiếu ảnh để phân biệt O/0, l/1 hoặc I/1; không tự thay thế.',
+    OcrRisk.ambiguousDate =>
+      'Ngày và tháng đều không lớn hơn 12; hãy xác nhận quy ước từ ảnh nguồn.',
+    OcrRisk.criticalNumeric =>
+      'Đối chiếu dấu âm, dấu phần trăm hoặc ký hiệu khoa học với ảnh nguồn.',
+    OcrRisk.structureDisagreement =>
+      'Các phương pháp suy luận cấu trúc chưa thống nhất; hãy kiểm tra hàng, cột và ô gộp.',
+    OcrRisk.numericFormat =>
+      'Chuỗi số khác định dạng thập phân của các ô cùng cột. Hãy đối chiếu ảnh gốc trước khi xác nhận.',
     OcrRisk.lowConfidence => 'Bộ nhận dạng chưa chắc chắn về chuỗi ký tự này.',
     OcrRisk.diacritics =>
       'Dấu thanh tiếng Việt có thể bị mờ, chồng dấu hoặc đặt sai nguyên âm.',
-    OcrRisk.spansColumns => 'Văn bản nằm vắt qua ranh giới hai cột, cần kiểm tra có bị gộp cột không.',
+    OcrRisk.spansColumns =>
+      'Văn bản nằm vắt qua ranh giới hai cột, cần kiểm tra có bị gộp cột không.',
     OcrRisk.multipleSegments =>
       'Nhiều cụm từ cách xa nhau đã được gộp vào cùng một ô.',
     OcrRisk.rowShape => 'Hàng này có số ô ít hơn các hàng còn lại trong bảng.',
     OcrRisk.typeOutlier =>
       'Đa số giá trị trong cột là số nhưng ô này chứa chữ (dễ nhầm O/0, l/1).',
-    OcrRisk.blank => 'Không phát hiện ký tự tại vị trí này. Hãy xác nhận ô trống hoặc nhập bổ sung.',
+    OcrRisk.blank =>
+      'Không phát hiện ký tự tại vị trí này. Hãy xác nhận ô trống hoặc nhập bổ sung.',
   };
 }
 
@@ -253,6 +276,11 @@ final class OcrCell {
     this.box,
     this.tokenCount = 0,
     this.risks = const {},
+    this.state,
+    this.scores = const OcrConfidence(),
+    this.rowSpan = 1,
+    this.columnSpan = 1,
+    this.tokenIndices = const [],
   });
 
   /// `null` when nothing was detected (`OCR_NO_DETECTION`).
@@ -261,6 +289,26 @@ final class OcrCell {
   final OcrBox? box;
   final int tokenCount;
   final Set<OcrRisk> risks;
+  final OcrCellState? state;
+  OcrCellState get effectiveState =>
+      state ??
+      (detected ? OcrCellState.recognized : OcrCellState.missingDetection);
+  final OcrConfidence scores;
+  final int rowSpan, columnSpan;
+  final List<int> tokenIndices;
+
+  OcrCell copyWith({Set<OcrRisk>? risks}) => OcrCell(
+    recognizedText: recognizedText,
+    confidence: confidence,
+    box: box,
+    tokenCount: tokenCount,
+    risks: Set.unmodifiable(risks ?? this.risks),
+    state: state,
+    scores: scores,
+    rowSpan: rowSpan,
+    columnSpan: columnSpan,
+    tokenIndices: tokenIndices,
+  );
 
   bool get detected => recognizedText != null && recognizedText!.isNotEmpty;
 
@@ -344,6 +392,7 @@ final class OcrReviewedTable {
     required this.label,
     required this.artifactSha256,
     required this.engine,
+    this.reviewedContentDigest,
     required this.extractionRevision,
     required this.gridRevision,
     required List<String> headers,
@@ -353,6 +402,7 @@ final class OcrReviewedTable {
   }) : headers = List.unmodifiable(headers),
        rows = List.unmodifiable(rows.map(List<OcrReviewedValue>.unmodifiable));
   final String label, artifactSha256, engine;
+  final String? reviewedContentDigest;
   final int extractionRevision, gridRevision;
   final List<String> headers;
   final List<List<OcrReviewedValue>> rows;
@@ -367,6 +417,7 @@ final class OcrReviewedValue {
     required this.polygon,
     required this.gridRow,
     required this.gridColumn,
+    this.provenance,
   });
 
   /// NFC text used by the Comparison Engine.
@@ -379,4 +430,5 @@ final class OcrReviewedValue {
   /// Source region in oriented image pixels; empty when no region is known.
   final List<OcrPoint> polygon;
   final int gridRow, gridColumn;
+  final CellProvenance? provenance;
 }

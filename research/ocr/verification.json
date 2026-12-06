@@ -1,0 +1,87 @@
+{
+  "date": "2026-12-06",
+  "status": "partial_implementation_not_full_strategy_acceptance",
+  "base_commit": "ec0bf78220ba98de98effa324c9d30bebc41b045",
+  "working_tree_changes": true,
+  "checks": {
+    "flutter_analyze": {
+      "result": "pass",
+      "issues": 0
+    },
+    "mobile_tests": {
+      "result": "pass",
+      "count": 192,
+      "command": "cd mobile && flutter test --reporter expanded"
+    },
+    "ocr_tests_in_mobile_suite": 35,
+    "updated_ocr_review_widget": {
+      "result": "pass",
+      "command": "cd mobile && flutter test test/ocr/ocr_module_test.dart --plain-name 'Touch BBox selection' --reporter expanded"
+    },
+    "core_tests": {
+      "result": "pass",
+      "count": 18,
+      "command": "cd packages/excelcompare_core && dart test --reporter expanded"
+    },
+    "benchmark_tool_tests": {
+      "result": "pass",
+      "count": 4,
+      "command": "python3 -m unittest discover -s research/ocr/benchmark -p 'test_*.py'"
+    }
+  },
+  "apk": {
+    "path": "mobile/build/app/outputs/flutter-apk/app-arm64-v8a-release.apk",
+    "bytes": 39221615,
+    "decimal_mb": 39.222,
+    "sha256": "a163124279bbb1b5b16bbeb8a4261738342968d93882de74a8447e4ea98ad284",
+    "abis": [
+      "arm64-v8a"
+    ],
+    "build_command": "cd mobile && flutter build apk --release --target-platform android-arm64 --split-per-abi",
+    "under_40_decimal_mb": true,
+    "under_30_decimal_mb": false,
+    "signing": "Existing repository release configuration uses debug signing",
+    "native_libraries": [
+      {
+        "path": "lib/arm64-v8a/libapp.so",
+        "bytes": 10093448,
+        "compressed_bytes": 10093448
+      },
+      {
+        "path": "lib/arm64-v8a/libdartjni.so",
+        "bytes": 131976,
+        "compressed_bytes": 131976
+      },
+      {
+        "path": "lib/arm64-v8a/libflutter.so",
+        "bytes": 11763360,
+        "compressed_bytes": 11763360
+      },
+      {
+        "path": "lib/arm64-v8a/libmlkit_google_ocr_pipeline.so",
+        "bytes": 11064544,
+        "compressed_bytes": 11064544
+      },
+      {
+        "path": "lib/arm64-v8a/libsqlite3.so",
+        "bytes": 1732360,
+        "compressed_bytes": 1732360
+      }
+    ]
+  },
+  "not_measured": [
+    "physical_device_latency",
+    "physical_device_ram",
+    "OCR_CER_and_CellEM_on_TableBench",
+    "GriTS",
+    "offline_device_network_audit",
+    "ANR_crash_stress",
+    "pre_change_APK_size"
+  ],
+  "model_status": {
+    "production": "ML Kit Latin",
+    "PaddleOCR": "not_integrated",
+    "SLANet": "not_integrated",
+    "ONNX_runtime": "not_integrated"
+  }
+}

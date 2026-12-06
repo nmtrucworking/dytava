@@ -1,11 +1,11 @@
 # Module OCR độc lập — trạng thái, pipeline và cổng tích hợp
 
 Document ID: INP-012\
-Version: 0.1.0 (documentation; không thay đổi wire schema)\
-Status: DRAFT — PLANNED / NOT_IMPLEMENTED\
+Version: 0.2.0 (implementation status; không thay đổi wire schema)\
+Status: IMPLEMENTED BASELINE + PARTIAL TABLE ENGINE EXTENSION — research/device gates pending\
 Platform: Flutter/Dart — Android trước, iOS sau\
 Owner: TBD\
-Updated: 22/11/2026
+Updated: 06/12/2026
 
 ## 1. Mục đích và quan hệ với tài liệu khác
 
@@ -21,7 +21,10 @@ Tài liệu này mô tả OCR như một **module độc lập**: trạng thái 
 
 Khi mâu thuẫn, INP-010/011 giữ ngữ nghĩa dữ liệu; tài liệu này giữ kế hoạch triển khai và cổng tích hợp.
 
-## 2. Trạng thái hiện tại (22/11/2026)
+## 2. Trạng thái hiện tại (06/12/2026)
+
+Nâng cấp theo [ADR nhận dạng bảng](../../decisions/ADR_OCR_TABLE_RECOGNITION_2026-12-06.md): router đường kẻ/hình học, assignment độc quyền, model span/header và graph validation, semantic risk, selective cell OCR, review đối chiếu ảnh gốc, cancel/stale-result guards và production import không dùng kho demo. [Backlog và bằng chứng](../../../research/ocr/README.md) ghi rõ các hạng mục đã chạy và còn thiếu. Paddle/SLANet/ONNX, tiling, dataset, calibration và full Input Contract 0.2 **chưa hoàn tất**; không coi bản cập nhật này là nghiệm thu OCR Engine 2.0.
+
 
 > **Module OCR độc lập đã được triển khai trong mã nguồn mobile (`lib/ocr/`) theo quy trình 6 bước, hỗ trợ tiếng Việt có dấu (NFC).** Việc tích hợp vào báo cáo hoàn thiện chính thức của dự án vẫn tuân thủ cổng kiểm thử G0–G7 bên dưới (ưu tiên hoàn thiện và kiểm thử luồng Excel/CSV trước).
 

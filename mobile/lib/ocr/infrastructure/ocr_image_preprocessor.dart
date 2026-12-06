@@ -50,6 +50,40 @@ abstract final class OcrImagePreprocessor {
     });
   }
 
+  static Future<OcrProcessedImage> cropCell(
+    OcrProcessedImage image,
+    OcrBox box,
+  ) => Isolate.run(() {
+    final decoded = img.decodePng(image.pngBytes)!;
+    final left = box.left.floor().clamp(0, decoded.width - 1);
+    final top = box.top.floor().clamp(0, decoded.height - 1);
+    final right = box.right.ceil().clamp(left + 1, decoded.width);
+    final bottom = box.bottom.ceil().clamp(top + 1, decoded.height);
+    final crop = img.copyCrop(
+      decoded,
+      x: left,
+      y: top,
+      width: right - left,
+      height: bottom - top,
+    );
+    return OcrProcessedImage(
+      pngBytes: Uint8List.fromList(img.encodePng(crop)),
+      geometry: OcrGeometry(
+        orientedWidth: crop.width,
+        orientedHeight: crop.height,
+        quarterTurns: 0,
+        corners: [
+          const OcrPoint(0, 0),
+          OcrPoint(crop.width - 1, 0),
+          OcrPoint(crop.width - 1, crop.height - 1),
+          OcrPoint(0, crop.height - 1),
+        ],
+        outputWidth: crop.width,
+        outputHeight: crop.height,
+      ),
+    );
+  });
+
   static Future<OcrProcessedImage> process(
     Uint8List rawBytes,
     OcrPreprocessSettings settings,
@@ -72,7 +106,22 @@ abstract final class OcrImagePreprocessor {
     if (rawBytes.isEmpty) {
       throw const FormatException('INP-ERR-004: Tệp ảnh rỗng.');
     }
-    final decoded = img.decodeImage(rawBytes);
+    // Read dimensions before allocating a decoded pixel buffer.
+    final decoder = img.findDecoderForData(rawBytes);
+    if (decoder == null ||
+        (decoder is! img.PngDecoder && decoder is! img.JpegDecoder)) {
+      throw const FormatException('INP-ERR-004: Chỉ hỗ trợ ảnh PNG/JPEG.');
+    }
+    final info = decoder.startDecode(rawBytes);
+    if (info == null ||
+        info.width <= 0 ||
+        info.height <= 0 ||
+        info.width * info.height > maxPixels) {
+      throw const FormatException(
+        'INP-ERR-004: Ảnh không hợp lệ hoặc vượt trần 12 MP.',
+      );
+    }
+    final decoded = decoder.decodeFrame(0);
     if (decoded == null) {
       throw const FormatException(
         'INP-ERR-004: Không giải mã được định dạng ảnh (chỉ hỗ trợ PNG/JPEG).',
@@ -128,6 +177,11 @@ abstract final class OcrImagePreprocessor {
       final rightH = _distance(corners[1], corners[2]);
       final outW = math.max(16, ((topW + bottomW) / 2).round());
       final outH = math.max(16, ((leftH + rightH) / 2).round());
+      if (outW * outH > maxPixels) {
+        throw const FormatException(
+          'INP-ERR-004: Ảnh hiệu chỉnh vượt trần 12 MP.',
+        );
+      }
       final target = img.Image(
         width: outW,
         height: outH,
@@ -178,13 +232,26 @@ abstract final class OcrImagePreprocessor {
         );
       }
     }
-    return [
+    final clamped = [
       for (final p in corners)
         OcrPoint(
           p.x.clamp(0.0, math.max(0.0, width - 1)),
           p.y.clamp(0.0, math.max(0.0, height - 1)),
         ),
     ];
+    double cross(OcrPoint a, OcrPoint b, OcrPoint c) =>
+        (b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x);
+    final turns = [
+      for (var i = 0; i < 4; i++)
+        cross(clamped[i], clamped[(i + 1) % 4], clamped[(i + 2) % 4]),
+    ];
+    if (turns.any((v) => v.abs() < 1) ||
+        !(turns.every((v) => v > 0) || turns.every((v) => v < 0))) {
+      throw const FormatException(
+        'INP-ERR-014: Vùng cắt phải là tứ giác lồi, không giao nhau.',
+      );
+    }
+    return clamped;
   }
 
   static bool _isFullFrame(List<OcrPoint> c, double w, double h) =>
