@@ -594,8 +594,35 @@ Widget buildInlineTextDiff(String a, String b) => Builder(
   },
 );
 
-String formatDifferenceChangeTitle(CellDifference cell) {
+String formatDifferenceChangeTitle(
+  CellDifference cell, {
+  bool isVietnamese = false,
+}) {
   final rule = cell.decision.ruleId.toLowerCase();
+  if (isVietnamese) {
+    String viType = 'Giá trị';
+    if (cell.a.kind == CellKind.image ||
+        cell.b.kind == CellKind.image ||
+        rule.contains('image')) {
+      viType = 'Hình ảnh';
+    } else if (rule.contains('bool') ||
+        isBooleanString(cell.a.rawLexeme) ||
+        isBooleanString(cell.b.rawLexeme)) {
+      viType = 'Giá trị Đúng/Sai';
+    } else if (rule.contains('dec') || rule.contains('num')) {
+      viType = 'Giá trị số';
+    } else if (rule.contains('date')) {
+      viType = 'Ngày tháng';
+    } else if (rule.contains('text')) {
+      viType = 'Văn bản';
+    }
+    return switch (cell.decision.status) {
+      DecisionStatus.different => '$viType đã thay đổi',
+      DecisionStatus.equivalent => '$viType tương đương',
+      DecisionStatus.unresolved => '$viType cần kiểm tra',
+      DecisionStatus.exact => '$viType giống nhau',
+    };
+  }
   String typeName = 'Value';
   if (cell.a.kind == CellKind.image ||
       cell.b.kind == CellKind.image ||
@@ -638,26 +665,29 @@ String formatNormalizedLabel(CanonicalValue? canonical, String? raw) {
   return '—';
 }
 
-String formatRuleTypeLabel(CellDifference cell) {
+String formatRuleTypeLabel(
+  CellDifference cell, {
+  bool isVietnamese = false,
+}) {
   final rule = cell.decision.ruleId.toLowerCase();
   if (cell.a.kind == CellKind.image ||
       cell.b.kind == CellKind.image ||
       rule.contains('image')) {
-    return 'Embedded Image (SHA-256 & Binary)';
+    return isVietnamese ? 'Hình ảnh' : 'Image';
   }
   if (rule.contains('bool') ||
       isBooleanString(cell.a.rawLexeme) ||
       isBooleanString(cell.b.rawLexeme)) {
-    return 'Boolean';
+    return isVietnamese ? 'Đúng / Sai' : 'Yes / No';
   }
   if (rule.contains('dec') || rule.contains('num')) {
-    return 'Decimal';
+    return isVietnamese ? 'Số' : 'Number';
   }
   if (rule.contains('date')) {
-    return 'Date';
+    return isVietnamese ? 'Ngày tháng' : 'Date';
   }
   if (rule.contains('text')) {
-    return 'Text';
+    return isVietnamese ? 'Văn bản' : 'Text';
   }
-  return 'Semantic';
+  return isVietnamese ? 'Khác' : 'General';
 }

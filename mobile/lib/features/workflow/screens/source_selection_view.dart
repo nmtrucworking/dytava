@@ -245,8 +245,8 @@ class _SourceSelectionViewState extends State<SourceSelectionView> {
                   palette: palette,
                   title: context.l10n.sequenceAlignment,
                   subtitle: context.l10n.isVietnamese
-                      ? 'Khớp tuần tự bằng thuật toán căn chỉnh LCS'
-                      : 'Match ordered sequences using LCS alignment',
+                      ? 'Tự động phát hiện dòng thêm mới hoặc bị xóa'
+                      : 'Automatically detect added or deleted rows',
                   isSelected: mode == MatchingMode.orderedSequence,
                   onTap: () {
                     flow.configure(

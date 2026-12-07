@@ -130,7 +130,10 @@ class DifferenceDetailScreenView extends StatelessWidget {
                 ),
                 _techRow(
                   context.l10n.comparisonType,
-                  formatRuleTypeLabel(cell),
+                  formatRuleTypeLabel(
+                    cell,
+                    isVietnamese: context.l10n.isVietnamese,
+                  ),
                   palette,
                 ),
                 _techRow(
@@ -396,7 +399,10 @@ class DifferenceDetailScreenView extends StatelessWidget {
             ),
             const SizedBox(height: 10),
             Text(
-              formatDifferenceChangeTitle(cell),
+              formatDifferenceChangeTitle(
+                cell,
+                isVietnamese: context.l10n.isVietnamese,
+              ),
               style: TextStyle(
                 fontSize: 22,
                 fontWeight: FontWeight.w800,

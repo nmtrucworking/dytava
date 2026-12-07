@@ -93,8 +93,8 @@ class AppLocalizations {
   String get close => isVietnamese ? 'Đóng' : 'Close';
   String get exitApp => isVietnamese ? 'Thoát ứng dụng' : 'Exit app';
   String get pdfSubtitle => isVietnamese
-      ? 'Báo cáo tài liệu PDF đầy đủ Unicode, không cắt bỏ dữ liệu'
-      : 'Full Unicode PDF comparison report without data truncation';
+      ? 'Báo cáo PDF đầy đủ, giữ nguyên dấu tiếng Việt'
+      : 'Full PDF comparison report';
   String get mergedPdfSubtitle => isVietnamese
       ? 'Bảng hợp nhất A/B song song (Merged Diff PDF)'
       : 'Side-by-side merged A/B table diff PDF';
@@ -471,9 +471,8 @@ class AppLocalizations {
   String imageLabel(String type) => isVietnamese
       ? 'Ảnh ($type)'
       : 'Image ($type)';
-  String normLabel(String norm) => isVietnamese
-      ? 'Chuẩn hóa: $norm'
-      : 'Norm: $norm';
+  String normLabel(String norm) =>
+      isVietnamese ? 'Chuẩn hóa: $norm' : 'Compared: $norm';
   String get reportScope => isVietnamese ? 'Phạm vi báo cáo' : 'Report scope';
   String get csvSubtitle => isVietnamese ? 'Danh sách phẳng các ô đã so sánh' : 'Flat list of compared cells';
   String get jsonSubtitle => isVietnamese ? 'Báo cáo đầy đủ và bằng chứng đối chiếu' : 'Complete comparison report and evidence';
@@ -557,8 +556,8 @@ class AppLocalizations {
         ? 'Tệp PDF không hợp lệ.'
         : 'Generated PDF file is invalid.',
     'PDF_UNICODE_FONT_UNAVAILABLE' => isVietnamese
-        ? 'Không tải được font Unicode TrueType để bảo toàn dấu tiếng Việt và ký hiệu đặc biệt trong PDF.'
-        : 'Unable to load Unicode TrueType font to preserve Vietnamese diacritics and symbols in PDF.',
+        ? 'Không tải được phông chữ tiếng Việt cho tệp PDF.'
+        : 'Unable to load font for PDF export.',
     'CLEANUP_FAILED' => cleanupFailed,
     _ => fallback,
   };
