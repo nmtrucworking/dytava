@@ -1263,7 +1263,12 @@ final class WorkflowController extends ChangeNotifier {
       exportState = ExportState.rendering;
       _exportStageTimes[ExportState.rendering] = DateTime.now();
       _emit();
-      pending = await exporter.render(exportInput, request, work.cancel);
+      final localizedRequest = ExportRequest(
+        request.kind,
+        request.selection,
+        isVietnamese: l10n.isVietnamese,
+      );
+      pending = await exporter.render(exportInput, localizedRequest, work.cancel);
       check();
       exportState = ExportState.verifying;
       _exportStageTimes[ExportState.verifying] = DateTime.now();

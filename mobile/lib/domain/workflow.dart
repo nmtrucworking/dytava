@@ -548,9 +548,14 @@ final class ComparisonResult {
 }
 
 final class ExportRequest {
-  const ExportRequest(this.kind, this.selection);
+  const ExportRequest(
+    this.kind,
+    this.selection, {
+    this.isVietnamese = false,
+  });
   final ExportKind kind;
   final ExportSelection selection;
+  final bool isVietnamese;
 }
 
 final class PreparedExport {

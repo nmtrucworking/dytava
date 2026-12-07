@@ -501,7 +501,7 @@ void main() {
       // Preview text and PDF structure preserve Vietnamese diacritics, € and ± without 400-cell truncation
       expect(reportPdf.previewText, contains('Nguyễn Văn An — Đã thanh toán'));
       expect(reportPdf.previewText, contains('100€ (10 ± 2)'));
-      expect(reportPdf.previewText, contains('900. [DIFFERENT]'));
+      expect(reportPdf.previewText, contains('900. [Different]'));
       expect(reportPdf.previewText, isNot(contains('additional cells')));
 
       final pdfString = latin1.decode(reportPdf.fileBytes!, allowInvalid: true);
@@ -529,7 +529,7 @@ void main() {
       expect(mergedPdf.fileName, 'dytava-merged-diff.pdf');
       expect(mergedPdf.fileBytes, isNotNull);
       expect(mergedPdf.previewText, contains('DYTAVA - MERGED A/B TABLE DIFF REPORT'));
-      expect(mergedPdf.previewText, contains('Row 450 [DIFFERENT]'));
+      expect(mergedPdf.previewText, contains('Row 450 [Different]'));
       expect(mergedPdf.previewText, contains('Nguyễn Văn An — Đã thanh toán'));
       final mergedBinaryStr = latin1.decode(mergedPdf.fileBytes!, allowInvalid: true);
       expect(mergedBinaryStr, contains('/ToUnicode'));

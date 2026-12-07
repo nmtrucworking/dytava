@@ -2624,11 +2624,7 @@ class _ResultsScreenViewState extends State<ResultsScreenView> {
         labelColor: palette.textSecondary,
         bg: modBg,
         child: Text(
-          cell.decision.explanation?.isNotEmpty == true
-              ? cell.decision.explanation!
-              : (l10n.isVietnamese
-                    ? 'Giá trị đã thay đổi (chế độ chỉ lưu thống kê)'
-                    : 'Value changed (summary-only privacy mode)'),
+          _localizedCellExplanation(cell, isVietnamese: l10n.isVietnamese),
           style: TextStyle(
             fontFamily: DytavaTypography.primaryFont,
             fontSize: 13.5,
@@ -2796,5 +2792,62 @@ class _ResultsScreenViewState extends State<ResultsScreenView> {
         ),
       ),
     );
+  }
+
+  String _localizedCellExplanation(
+    CellDifference cell, {
+    required bool isVietnamese,
+  }) {
+    final raw = (cell.decision.explanation ?? '').trim();
+    final rule = cell.decision.ruleId;
+    if (isVietnamese) {
+      if (raw.isNotEmpty) return raw;
+      return switch (rule) {
+        'text/exact' => 'Giá trị giống nhau.',
+        'text/trim' => 'Giống nhau sau khi bỏ khoảng trắng thừa.',
+        'text/whitespace_normalized' => 'Giống nhau sau khi chuẩn hóa khoảng trắng.',
+        'text/case_fold' => 'Giống nhau khi bỏ qua chữ hoa/thường.',
+        'text/lexical_diff' => 'Nội dung văn bản khác nhau.',
+        'metadata/ordinal_renumbered' => 'Số thứ tự thay đổi do dịch chuyển hàng.',
+        'schema/missing_column' => 'Cột chỉ tồn tại ở một nguồn.',
+        _ => 'Giá trị đã được ẩn theo cài đặt bảo mật.',
+      };
+    }
+    if (rule.startsWith('ratio') || raw.contains('tỷ lệ')) {
+      return 'Percentage values differ.';
+    }
+    if (rule.startsWith('boolean') || raw.contains('logic')) {
+      return 'Yes/No or True/False values differ.';
+    }
+    if (rule.startsWith('date') || raw.contains('ngày')) {
+      return 'Date values differ.';
+    }
+    if (rule.startsWith('numeric') ||
+        rule.startsWith('number') ||
+        rule.startsWith('decimal') ||
+        raw.contains('So sánh số')) {
+      return 'Numeric values differ.';
+    }
+    if (rule.startsWith('identifier') || raw.contains('mã định danh')) {
+      return 'Identifier values differ.';
+    }
+    if (rule.contains('empty') || raw.contains('ô trống')) {
+      return 'Empty cell vs zero value.';
+    }
+    return switch (rule) {
+      'text/exact' => 'Values match.',
+      'text/trim' => 'Match after trimming extra spaces.',
+      'text/whitespace_normalized' => 'Match after normalizing spaces.',
+      'text/case_fold' => 'Match ignoring upper/lowercase.',
+      'text/lexical_diff' => 'Text values differ.',
+      'metadata/ordinal_renumbered' => 'Row number shifted after alignment.',
+      'schema/missing_column' => 'Column exists in one file only.',
+      _ => (raw.isNotEmpty &&
+              !RegExp(r'[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]',
+                      caseSensitive: false)
+                  .hasMatch(raw))
+          ? raw
+          : 'Cell value hidden by privacy setting.',
+    };
   }
 }

@@ -484,4 +484,106 @@ void main() {
     expect(exported.fileName, 'dytava-report.pdf');
     expect(exported.fileBytes, isNotEmpty);
   });
+
+  test('PDF reports localize to Vietnamese and embed CellKind.image PNGs', () async {
+    // Minimal 1x1 valid PNG.
+    final pngBytes = base64Decode(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+    );
+    final imgCellA = SourceCell(
+      CellKind.image,
+      rawLexeme: '[Ảnh trong ô · SHA-256 deadbeef]',
+      imageBytes: pngBytes,
+      mediaType: 'image/png',
+    );
+    final imgCellB = SourceCell(
+      CellKind.image,
+      rawLexeme: '[Ảnh trong ô · SHA-256 cafebabe]',
+      imageBytes: pngBytes,
+      mediaType: 'image/png',
+    );
+    final plan = FrozenPlan(
+      'img-vi-pdf',
+      1,
+      InputSnapshot(
+        id: 'A',
+        binding: const ImportBinding('A', 1, 1, 1),
+        fields: const [TableField('Photo', 'Photo')],
+        fullValidation: true,
+        ocrReviewed: false,
+        records: [
+          TableRecord('r1', 0, {'Photo': imgCellA}, {'Photo': 'A!D6'}),
+        ],
+      ),
+      InputSnapshot(
+        id: 'B',
+        binding: const ImportBinding('B', 1, 1, 1),
+        fields: const [TableField('Photo', 'Photo')],
+        fullValidation: true,
+        ocrReviewed: false,
+        records: [
+          TableRecord('r1', 0, {'Photo': imgCellB}, {'Photo': 'B!D6'}),
+        ],
+      ),
+      ComparisonConfiguration(
+        mappings: const [FieldMapping('Photo', 'Photo')],
+        rules: const {'Photo': FieldRule(type: SemanticType.freeText, webAuto: true)},
+        mode: MatchingMode.positional,
+      ),
+    );
+    final result = ComparisonResult(
+      id: 'img-vi-result',
+      plan: plan,
+      matchedRecords: 1,
+      cells: [
+        CellDifference(
+          id: 'c1',
+          rowA: 'r1',
+          rowB: 'r1',
+          mapping: const FieldMapping('Photo', 'Photo'),
+          a: imgCellA,
+          b: imgCellB,
+          locationA: 'A!D6',
+          locationB: 'B!D6',
+          decision: const ComparisonDecision(
+            status: DecisionStatus.different,
+            ruleId: 'image/digest_diff',
+            explanation: 'Hình ảnh khác nhau.',
+          ),
+        ),
+      ],
+      structural: const [],
+      unresolvedRecords: const [],
+    );
+
+    final reportVi = await renderMobileReportAsync(
+      result,
+      const ExportRequest(
+        ExportKind.dytavaReportPdf,
+        ExportSelection.differencesOnly,
+        isVietnamese: true,
+      ),
+    );
+    expect(reportVi.previewText, contains('DYTAVA - BÁO CÁO ĐỐI CHIẾU EXCEL'));
+    expect(reportVi.previewText, contains('Khác nhau'));
+    expect(reportVi.previewText, contains('[Hình ảnh]'));
+    expect(reportVi.previewText, isNot(contains('Alignment Mode')));
+    expect(reportVi.fileBytes, isNotEmpty);
+    final reportPdfStr = latin1.decode(reportVi.fileBytes!);
+    expect(reportPdfStr, contains('/Subtype/Image'));
+
+    final mergedVi = await renderMobileReportAsync(
+      result,
+      const ExportRequest(
+        ExportKind.mergedDiffPdf,
+        ExportSelection.differencesOnly,
+        isVietnamese: true,
+      ),
+    );
+    expect(mergedVi.previewText, contains('DYTAVA - BÁO CÁO ĐỐI CHIẾU BẢNG GỘP A/B'));
+    expect(mergedVi.previewText, contains('[Hình ảnh]'));
+    expect(mergedVi.fileBytes, isNotEmpty);
+    final mergedPdfStr = latin1.decode(mergedVi.fileBytes!);
+    expect(mergedPdfStr, contains('/Subtype/Image'));
+  });
 }

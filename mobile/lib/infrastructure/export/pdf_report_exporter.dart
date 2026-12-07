@@ -1,17 +1,118 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:excelcompare_core/excelcompare_core.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import '../../domain/workflow.dart';
 import 'pdf_theme.dart';
 
+String _scopeLabel(ExportSelection selection, bool isVi) {
+  return switch (selection) {
+    ExportSelection.differencesOnly =>
+      isVi ? 'Chỉ các ô khác nhau' : 'Differences only',
+    ExportSelection.fullComparison =>
+      isVi ? 'Toàn bộ kết quả' : 'Full report',
+  };
+}
+
+String _statusLabel(String statusName, bool isVi) {
+  return switch (statusName) {
+    'exact' => isVi ? 'Giống hệt' : 'Exact',
+    'equivalent' => isVi ? 'Tương đương' : 'Equivalent',
+    'different' => isVi ? 'Khác nhau' : 'Different',
+    'unresolved' => isVi ? 'Cần xem lại' : 'Needs review',
+    _ => statusName,
+  };
+}
+
+String _modeLabel(MatchingMode mode, bool isVi) {
+  return switch (mode) {
+    MatchingMode.key => isVi ? 'Theo cột khóa' : 'By key column',
+    MatchingMode.orderedSequence => isVi ? 'Theo thứ tự dòng' : 'Row by row',
+    MatchingMode.positional => isVi ? 'Theo vị trí ô' : 'By cell position',
+  };
+}
+
+String _directionLabel(ComparisonDirection dir, bool isVi) {
+  return switch (dir) {
+    ComparisonDirection.aToB => isVi ? 'Tệp A -> Tệp B' : 'File A -> File B',
+    ComparisonDirection.bToA => isVi ? 'Tệp B -> Tệp A' : 'File B -> File A',
+  };
+}
+
+String _friendlyRuleReason(CellDifference cell, bool isVi) {
+  if (cell.a.kind == CellKind.image || cell.b.kind == CellKind.image) {
+    return isVi ? 'Hình ảnh' : 'Image';
+  }
+  final rule = cell.decision.ruleId;
+  if (rule.startsWith('text/trim') || rule.startsWith('text/whitespace')) {
+    return isVi ? 'Khoảng trắng' : 'Spacing';
+  }
+  if (rule.startsWith('text/case')) {
+    return isVi ? 'Chữ hoa/thường' : 'Letter case';
+  }
+  if (rule.startsWith('text/')) {
+    return isVi ? 'Văn bản' : 'Text';
+  }
+  if (rule.startsWith('ratio')) {
+    return isVi ? 'Tỷ lệ %' : 'Percentage';
+  }
+  if (rule.startsWith('numeric') ||
+      rule.startsWith('number') ||
+      rule.startsWith('decimal')) {
+    return isVi ? 'Số liệu' : 'Number';
+  }
+  if (rule.startsWith('date')) {
+    return isVi ? 'Ngày tháng' : 'Date';
+  }
+  if (rule.startsWith('boolean')) {
+    return isVi ? 'Đúng / Sai' : 'Yes / No';
+  }
+  if (rule.startsWith('identifier')) {
+    return isVi ? 'Mã định danh' : 'ID code';
+  }
+  if (rule.startsWith('formula')) {
+    return isVi ? 'Công thức' : 'Formula';
+  }
+  if (rule.startsWith('image')) {
+    return isVi ? 'Hình ảnh' : 'Image';
+  }
+  if (rule.startsWith('metadata/ordinal')) {
+    return isVi ? 'Số thứ tự' : 'Row order';
+  }
+  if (rule.startsWith('schema/missing')) {
+    return isVi ? 'Thiếu cột' : 'Missing column';
+  }
+  return isVi ? 'Giá trị' : 'Value';
+}
+
+String _friendlyStructuralKind(String kind, bool isVi) {
+  return switch (kind) {
+    'row_added' => isVi ? 'Thêm dòng' : 'Row added',
+    'row_removed' => isVi ? 'Xóa dòng' : 'Row removed',
+    'column_added' => isVi ? 'Thêm cột' : 'Column added',
+    'column_removed' => isVi ? 'Xóa cột' : 'Column removed',
+    _ => kind.replaceAll('_', ' '),
+  };
+}
+
+String _displayCellTextForReport(SourceCell cell, bool isVi) {
+  if (cell.kind == CellKind.image) {
+    final fmt = cell.mediaType?.split('/').last.toUpperCase();
+    final base = isVi ? '[Hình ảnh]' : '[Image]';
+    return fmt != null && fmt.isNotEmpty ? '$base ($fmt)' : base;
+  }
+  return cell.rawLexeme ?? '';
+}
+
 String buildDytavaPdfPreviewText(
   ComparisonResult result,
   ExportRequest request,
   List<CellDifference> cells,
 ) {
+  final isVi = request.isVietnamese;
   final exactCount = result.cells
       .where((c) => c.decision.status.name == 'exact')
       .length;
@@ -26,31 +127,46 @@ String buildDytavaPdfPreviewText(
       .length;
 
   final lines = <String>[
-    'DYTAVA - EXCEL COMPARE REPORT (PDF)',
+    isVi
+        ? 'DYTAVA - BÁO CÁO ĐỐI CHIẾU EXCEL (PDF)'
+        : 'DYTAVA - EXCEL COMPARE REPORT (PDF)',
     '============================================================',
-    'Report ID      : ${result.id}',
-    'Scope          : ${request.selection.name}',
-    'Alignment Mode : ${result.plan.config.mode.name}',
-    'Direction      : ${result.plan.config.direction.name}',
-    'Total Cells    : ${result.cells.length} (Selected: ${cells.length})',
-    'Summary        : Exact=$exactCount | Equivalent=$eqCount | Different=$diffCount | Unresolved=$unresCount',
+    '${isVi ? 'Mã báo cáo' : 'Report ID'}      : ${result.id}',
+    '${isVi ? 'Phạm vi' : 'Scope'}          : ${_scopeLabel(request.selection, isVi)}',
+    '${isVi ? 'Cách đối chiếu' : 'Matching'}       : ${_modeLabel(result.plan.config.mode, isVi)}',
+    '${isVi ? 'Chiều' : 'Direction'}      : ${_directionLabel(result.plan.config.direction, isVi)}',
+    '${isVi ? 'Tổng số ô' : 'Total Cells'}    : ${result.cells.length} (${isVi ? 'Đã chọn' : 'Selected'}: ${cells.length})',
+    '${isVi ? 'Tóm tắt' : 'Summary'}        : '
+        '${_statusLabel('exact', isVi)}=$exactCount | '
+        '${_statusLabel('equivalent', isVi)}=$eqCount | '
+        '${_statusLabel('different', isVi)}=$diffCount | '
+        '${_statusLabel('unresolved', isVi)}=$unresCount',
     '------------------------------------------------------------',
-    'CELL DIFFERENCES & VERDICTS (COMPLETE - NO TRUNCATION):',
+    isVi
+        ? 'CHI TIẾT CÁC Ô (ĐẦY ĐỦ - KHÔNG CẮT BỚT):'
+        : 'CELL DETAILS (COMPLETE - NO TRUNCATION):',
   ];
 
   if (cells.isEmpty) {
-    lines.add('  (No cell differences in selected scope)');
+    lines.add(
+      isVi
+          ? '  (Không có ô nào khác nhau trong phạm vi đã chọn)'
+          : '  (No cell differences in selected scope)',
+    );
   } else {
     for (var i = 0; i < cells.length; i++) {
       final c = cells[i];
       final sheetLabel = result.sheetPair != null
           ? '${result.sheetPair!.nameA}->${result.sheetPair!.nameB} '
           : '';
-      final rawA = (c.a.rawLexeme ?? '').replaceAll(RegExp(r'[\r\n]+'), ' ');
-      final rawB = (c.b.rawLexeme ?? '').replaceAll(RegExp(r'[\r\n]+'), ' ');
+      final rawA = _displayCellTextForReport(c.a, isVi)
+          .replaceAll(RegExp(r'[\r\n]+'), ' ');
+      final rawB = _displayCellTextForReport(c.b, isVi)
+          .replaceAll(RegExp(r'[\r\n]+'), ' ');
+      final rowWord = isVi ? 'Dòng' : 'Row';
       lines.add(
-        '${(i + 1).toString().padLeft(3, '0')}. [${c.decision.status.name.toUpperCase()}] '
-        '$sheetLabel${c.mapping.fieldA} (Row ${c.rowA} -> ${c.rowB}): '
+        '${(i + 1).toString().padLeft(3, '0')}. [${_statusLabel(c.decision.status.name, isVi)}] '
+        '$sheetLabel${c.mapping.fieldA} ($rowWord ${c.rowA} -> ${c.rowB}): '
         '"$rawA"  -->  "$rawB"',
       );
     }
@@ -58,15 +174,25 @@ String buildDytavaPdfPreviewText(
 
   if (result.structural.isNotEmpty) {
     lines.add('------------------------------------------------------------');
-    lines.add('STRUCTURAL CHANGES (${result.structural.length}):');
+    lines.add(
+      isVi
+          ? 'THAY ĐỔI DÒNG / CỘT (${result.structural.length}):'
+          : 'ROW & COLUMN CHANGES (${result.structural.length}):',
+    );
     for (final s in result.structural) {
-      lines.add('  - ${s.kind} (${s.side.name.toUpperCase()}): ${s.recordId}');
+      lines.add(
+        '  - ${_friendlyStructuralKind(s.kind, isVi)} (${s.side.name.toUpperCase()}): ${s.recordId}',
+      );
     }
   }
 
   if (result.unresolvedRecords.isNotEmpty) {
     lines.add('------------------------------------------------------------');
-    lines.add('UNRESOLVED RECORDS (${result.unresolvedRecords.length}):');
+    lines.add(
+      isVi
+          ? 'BẢN GHI CẦN XEM LẠI (${result.unresolvedRecords.length}):'
+          : 'ROWS NEEDING REVIEW (${result.unresolvedRecords.length}):',
+    );
     for (final u in result.unresolvedRecords) {
       lines.add(
         '  - ${u.reason}: A=[${u.recordsA.join(", ")}] | B=[${u.recordsB.join(", ")}]',
@@ -101,6 +227,7 @@ Future<PreparedExport> renderDytavaPdfReport(
     theme: theme,
   );
 
+  final isVi = request.isVietnamese;
   final exactCount = result.cells
       .where((c) => c.decision.status.name == 'exact')
       .length;
@@ -143,7 +270,9 @@ Future<PreparedExport> renderDytavaPdfReport(
           mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
           children: [
             pw.Text(
-              'DYTAVA — EXCEL COMPARE REPORT',
+              isVi
+                  ? 'DYTAVA — BÁO CÁO ĐỐI CHIẾU EXCEL'
+                  : 'DYTAVA — EXCEL COMPARE REPORT',
               style: pw.TextStyle(
                 fontSize: 11,
                 fontWeight: pw.FontWeight.bold,
@@ -151,7 +280,7 @@ Future<PreparedExport> renderDytavaPdfReport(
               ),
             ),
             pw.Text(
-              'ID: ${result.id} · Scope: ${request.selection.name}',
+              _scopeLabel(request.selection, isVi),
               style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey700),
             ),
           ],
@@ -169,11 +298,15 @@ Future<PreparedExport> renderDytavaPdfReport(
           mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
           children: [
             pw.Text(
-              'Dytava On-Device Verification Report · Unicode Preserved',
+              isVi
+                  ? 'Dytava · Báo cáo đối chiếu Excel'
+                  : 'Dytava · Excel Comparison Report',
               style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey600),
             ),
             pw.Text(
-              'Page ${context.pageNumber} of ${context.pagesCount}',
+              isVi
+                  ? 'Trang ${context.pageNumber} / ${context.pagesCount}'
+                  : 'Page ${context.pageNumber} of ${context.pagesCount}',
               style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey700),
             ),
           ],
@@ -191,7 +324,7 @@ Future<PreparedExport> renderDytavaPdfReport(
             crossAxisAlignment: pw.CrossAxisAlignment.start,
             children: [
               pw.Text(
-                'Comparison Summary',
+                isVi ? 'Tóm tắt đối chiếu' : 'Comparison Summary',
                 style: pw.TextStyle(
                   fontSize: 13,
                   fontWeight: pw.FontWeight.bold,
@@ -200,20 +333,28 @@ Future<PreparedExport> renderDytavaPdfReport(
               ),
               pw.SizedBox(height: 6),
               pw.Text(
-                'Alignment Mode: ${result.plan.config.mode.name}   |   '
-                'Direction: ${result.plan.config.direction.name}   |   '
-                'Matched Records: ${result.matchedRecords}',
+                isVi
+                    ? 'Cách đối chiếu: ${_modeLabel(result.plan.config.mode, isVi)}   |   '
+                        'Chiều: ${_directionLabel(result.plan.config.direction, isVi)}   |   '
+                        'Dòng khớp: ${result.matchedRecords}'
+                    : 'Matching: ${_modeLabel(result.plan.config.mode, isVi)}   |   '
+                        'Direction: ${_directionLabel(result.plan.config.direction, isVi)}   |   '
+                        'Matched rows: ${result.matchedRecords}',
                 style: const pw.TextStyle(fontSize: 9.5),
               ),
               pw.SizedBox(height: 4),
               pw.Text(
-                'Total Compared Cells: ${result.cells.length} (Exported in Scope: ${cells.length})',
+                isVi
+                    ? 'Tổng số ô đã kiểm tra: ${result.cells.length} (Trong báo cáo: ${cells.length})'
+                    : 'Total cells checked: ${result.cells.length} (In report: ${cells.length})',
                 style: const pw.TextStyle(fontSize: 9.5),
               ),
               pw.SizedBox(height: 4),
               pw.Text(
-                'Exact: $exactCount   |   Equivalent: $eqCount   |   '
-                'Different: $diffCount   |   Unresolved: $unresCount',
+                '${_statusLabel('exact', isVi)}: $exactCount   |   '
+                '${_statusLabel('equivalent', isVi)}: $eqCount   |   '
+                '${_statusLabel('different', isVi)}: $diffCount   |   '
+                '${_statusLabel('unresolved', isVi)}: $unresCount',
                 style: pw.TextStyle(
                   fontSize: 9.5,
                   fontWeight: pw.FontWeight.bold,
@@ -224,54 +365,59 @@ Future<PreparedExport> renderDytavaPdfReport(
         ),
         pw.SizedBox(height: 14),
         pw.Text(
-          'Cell Verdicts & Evidence (${cells.length} items)',
+          isVi
+              ? 'Chi tiết các ô (${cells.length} mục)'
+              : 'Cell Details (${cells.length} items)',
           style: pw.TextStyle(fontSize: 11.5, fontWeight: pw.FontWeight.bold),
         ),
         pw.SizedBox(height: 6),
         if (cells.isEmpty)
           pw.Text(
-            'No cell differences in the selected report scope.',
+            isVi
+                ? 'Không có ô nào khác nhau trong phạm vi đã chọn.'
+                : 'No differences found in the selected scope.',
             style: const pw.TextStyle(fontSize: 9.5, color: PdfColors.grey700),
           )
         else
           for (var cIdx = 0; cIdx < cellChunks.length; cIdx++) ...[
             // Table must be a direct child of MultiPage (not wrapped in Padding)
             // so SpanningWidget splits rows across pages in O(N) instead of looping.
-            pw.TableHelper.fromTextArray(
-              headers: const [
-                '#',
-                'Status',
-                'Field / Location',
-                'Source A (Original)',
-                'Source B (Updated)',
-                'Rule',
-              ],
-              headerStyle: pw.TextStyle(
-                fontSize: 8.5,
-                fontWeight: pw.FontWeight.bold,
-                color: PdfColors.white,
-              ),
-              headerDecoration: const pw.BoxDecoration(
-                color: PdfColors.green800,
-              ),
-              cellStyle: const pw.TextStyle(fontSize: 8.2),
-              cellPadding: const pw.EdgeInsets.symmetric(
-                horizontal: 5,
-                vertical: 4,
-              ),
+            pw.Table(
+              border: pw.TableBorder.all(color: PdfColors.grey300, width: 0.5),
               columnWidths: {
                 0: const pw.FixedColumnWidth(26),
-                1: const pw.FixedColumnWidth(54),
+                1: const pw.FixedColumnWidth(58),
                 2: const pw.FlexColumnWidth(1.4),
                 3: const pw.FlexColumnWidth(2.0),
                 4: const pw.FlexColumnWidth(2.0),
-                5: const pw.FlexColumnWidth(1.1),
+                5: const pw.FlexColumnWidth(1.0),
               },
-              data: [
+              children: [
+                _buildPdfTableHeaderRow(
+                  isVi
+                      ? const [
+                          '#',
+                          'Trạng thái',
+                          'Cột / Vị trí',
+                          'Tệp A (Gốc)',
+                          'Tệp B (Mới)',
+                          'Loại',
+                        ]
+                      : const [
+                          '#',
+                          'Status',
+                          'Column / Location',
+                          'File A (Original)',
+                          'File B (Updated)',
+                          'Type',
+                        ],
+                ),
                 for (var i = 0; i < cellChunks[cIdx].length; i++)
-                  ..._formatCellRowsForPdf(
+                  ..._buildCellTableRowsForPdf(
+                    doc: doc,
                     globalIdx: cIdx * chunkSize + i + 1,
                     cell: cellChunks[cIdx][i],
+                    isVi: isVi,
                   ),
               ],
             ),
@@ -280,12 +426,16 @@ Future<PreparedExport> renderDytavaPdfReport(
         if (result.structural.isNotEmpty) ...[
           pw.SizedBox(height: 12),
           pw.Text(
-            'Structural Changes (${result.structural.length})',
+            isVi
+                ? 'Thay đổi dòng / cột (${result.structural.length})'
+                : 'Row & Column Changes (${result.structural.length})',
             style: pw.TextStyle(fontSize: 11.5, fontWeight: pw.FontWeight.bold),
           ),
           pw.SizedBox(height: 6),
           pw.TableHelper.fromTextArray(
-            headers: const ['Kind', 'Side', 'Record / Field Identifier'],
+            headers: isVi
+                ? const ['Loại thay đổi', 'Tệp', 'Vị trí / Tên']
+                : const ['Change', 'File', 'Row / Column'],
             headerStyle: pw.TextStyle(
               fontSize: 8.5,
               fontWeight: pw.FontWeight.bold,
@@ -297,19 +447,27 @@ Future<PreparedExport> renderDytavaPdfReport(
             cellStyle: const pw.TextStyle(fontSize: 8.2),
             data: [
               for (final s in result.structural)
-                [s.kind, s.side.name.toUpperCase(), s.recordId],
+                [
+                  _friendlyStructuralKind(s.kind, isVi),
+                  s.side.name.toUpperCase(),
+                  s.recordId,
+                ],
             ],
           ),
         ],
         if (result.unresolvedRecords.isNotEmpty) ...[
           pw.SizedBox(height: 12),
           pw.Text(
-            'Unresolved Records (${result.unresolvedRecords.length})',
+            isVi
+                ? 'Bản ghi cần xem lại (${result.unresolvedRecords.length})'
+                : 'Rows Needing Review (${result.unresolvedRecords.length})',
             style: pw.TextStyle(fontSize: 11.5, fontWeight: pw.FontWeight.bold),
           ),
           pw.SizedBox(height: 6),
           pw.TableHelper.fromTextArray(
-            headers: const ['Reason', 'Records A', 'Records B'],
+            headers: isVi
+                ? const ['Lý do', 'Dòng tệp A', 'Dòng tệp B']
+                : const ['Reason', 'File A rows', 'File B rows'],
             headerStyle: pw.TextStyle(
               fontSize: 8.5,
               fontWeight: pw.FontWeight.bold,
@@ -373,26 +531,128 @@ List<String> _splitPdfCellText(String text, {int maxChars = 600, int maxLines = 
   return chunks.isEmpty ? const [''] : chunks;
 }
 
-List<List<String>> _formatCellRowsForPdf({
+pw.TableRow _buildPdfTableHeaderRow(List<String> headers) {
+  return pw.TableRow(
+    repeat: true,
+    decoration: const pw.BoxDecoration(color: PdfColors.green800),
+    children: [
+      for (final h in headers)
+        pw.Padding(
+          padding: const pw.EdgeInsets.symmetric(horizontal: 5, vertical: 4),
+          child: pw.Text(
+            h,
+            style: pw.TextStyle(
+              fontSize: 8.5,
+              fontWeight: pw.FontWeight.bold,
+              color: PdfColors.white,
+            ),
+          ),
+        ),
+    ],
+  );
+}
+
+pw.ImageProvider? _tryDecodePdfImage(pw.Document doc, SourceCell sourceCell) {
+  final rawBytes = sourceCell.imageBytes;
+  if (sourceCell.kind != CellKind.image ||
+      rawBytes == null ||
+      rawBytes.isEmpty) {
+    return null;
+  }
+  try {
+    final bytes =
+        rawBytes is Uint8List ? rawBytes : Uint8List.fromList(rawBytes);
+    PdfImage.file(PdfDocument(), bytes: bytes);
+    return pw.MemoryImage(bytes);
+  } catch (_) {
+    return null;
+  }
+}
+
+pw.Widget _buildPdfCellValueWidget(
+  SourceCell sourceCell,
+  pw.ImageProvider? decodedImage,
+  String sliceText,
+  bool isFirstSlice,
+) {
+  if (isFirstSlice && decodedImage != null) {
+    final fmt = sourceCell.mediaType?.split('/').last.toUpperCase() ?? 'IMG';
+    final kb = ((sourceCell.imageBytes?.length ?? 0) / 1024).toStringAsFixed(1);
+    return pw.Column(
+      crossAxisAlignment: pw.CrossAxisAlignment.start,
+      mainAxisSize: pw.MainAxisSize.min,
+      children: [
+        pw.Image(decodedImage, height: 36, fit: pw.BoxFit.contain),
+        pw.SizedBox(height: 2),
+        pw.Text(
+          '$fmt · $kb KB',
+          style: const pw.TextStyle(fontSize: 7, color: PdfColors.grey700),
+        ),
+      ],
+    );
+  }
+  return pw.Text(
+    sliceText,
+    style: const pw.TextStyle(fontSize: 8.2),
+  );
+}
+
+List<pw.TableRow> _buildCellTableRowsForPdf({
+  required pw.Document doc,
   required int globalIdx,
   required CellDifference cell,
+  required bool isVi,
 }) {
   final loc = cell.locationA ?? cell.locationB ?? '${cell.rowA}->${cell.rowB}';
   final fieldLabel = cell.mapping.fieldA.isNotEmpty
       ? cell.mapping.fieldA
       : cell.mapping.fieldB;
-  final aSlices = _splitPdfCellText(cell.a.rawLexeme ?? '');
-  final bSlices = _splitPdfCellText(cell.b.rawLexeme ?? '');
+  final imgA = _tryDecodePdfImage(doc, cell.a);
+  final imgB = _tryDecodePdfImage(doc, cell.b);
+
+  final aSlices = imgA != null
+      ? const ['']
+      : _splitPdfCellText(_displayCellTextForReport(cell.a, isVi));
+  final bSlices = imgB != null
+      ? const ['']
+      : _splitPdfCellText(_displayCellTextForReport(cell.b, isVi));
   final count = math.max(aSlices.length, bSlices.length);
+  final statusText = _statusLabel(cell.decision.status.name, isVi);
+  final contText = isVi ? 'Tiếp' : 'Cont.';
+  final reasonText = _friendlyRuleReason(cell, isVi);
+
+  pw.Widget textCell(String text) => pw.Padding(
+        padding: const pw.EdgeInsets.symmetric(horizontal: 5, vertical: 4),
+        child: pw.Text(text, style: const pw.TextStyle(fontSize: 8.2)),
+      );
+
   return [
     for (var k = 0; k < count; k++)
-      [
-        k == 0 ? '$globalIdx' : '',
-        k == 0 ? cell.decision.status.name.toUpperCase() : 'CONT.',
-        k == 0 ? '$fieldLabel\n($loc)' : '($loc)',
-        k < aSlices.length ? aSlices[k] : '',
-        k < bSlices.length ? bSlices[k] : '',
-        k == 0 ? cell.decision.ruleId : '',
-      ],
+      pw.TableRow(
+        children: [
+          textCell(k == 0 ? '$globalIdx' : ''),
+          textCell(k == 0 ? statusText : contText),
+          textCell(k == 0 ? '$fieldLabel\n($loc)' : '($loc)'),
+          pw.Padding(
+            padding: const pw.EdgeInsets.symmetric(horizontal: 5, vertical: 4),
+            child: _buildPdfCellValueWidget(
+              cell.a,
+              imgA,
+              k < aSlices.length ? aSlices[k] : '',
+              k == 0,
+            ),
+          ),
+          pw.Padding(
+            padding: const pw.EdgeInsets.symmetric(horizontal: 5, vertical: 4),
+            child: _buildPdfCellValueWidget(
+              cell.b,
+              imgB,
+              k < bSlices.length ? bSlices[k] : '',
+              k == 0,
+            ),
+          ),
+          textCell(k == 0 ? reasonText : ''),
+        ],
+      ),
   ];
 }

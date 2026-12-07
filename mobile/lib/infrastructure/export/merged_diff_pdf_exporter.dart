@@ -1,26 +1,76 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:excelcompare_core/excelcompare_core.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import '../../domain/workflow.dart';
 import 'pdf_theme.dart';
 
+String _mergedScopeLabel(ExportSelection selection, bool isVi) {
+  return switch (selection) {
+    ExportSelection.differencesOnly =>
+      isVi ? 'Chỉ các ô khác nhau' : 'Differences only',
+    ExportSelection.fullComparison =>
+      isVi ? 'Toàn bộ kết quả' : 'Full report',
+  };
+}
+
+String _mergedStatusLabel(String rawStatus, bool isVi) {
+  return switch (rawStatus.toLowerCase()) {
+    'exact' => isVi ? 'Giống hệt' : 'Exact',
+    'equivalent' => isVi ? 'Tương đương' : 'Equivalent',
+    'different' => isVi ? 'Khác nhau' : 'Different',
+    'unresolved' => isVi ? 'Cần xem lại' : 'Needs review',
+    'added' => isVi ? 'Thêm mới' : 'Added',
+    'removed' => isVi ? 'Đã xóa' : 'Removed',
+    _ => rawStatus,
+  };
+}
+
+String _mergedModeLabel(MatchingMode mode, bool isVi) {
+  return switch (mode) {
+    MatchingMode.key => isVi ? 'Theo cột khóa' : 'By key column',
+    MatchingMode.orderedSequence => isVi ? 'Theo thứ tự dòng' : 'Row by row',
+    MatchingMode.positional => isVi ? 'Theo vị trí ô' : 'By cell position',
+  };
+}
+
+String _mergedDirectionLabel(ComparisonDirection dir, bool isVi) {
+  return switch (dir) {
+    ComparisonDirection.aToB => isVi ? 'Tệp A -> Tệp B' : 'File A -> File B',
+    ComparisonDirection.bToA => isVi ? 'Tệp B -> Tệp A' : 'File B -> File A',
+  };
+}
+
+String _mergedCellText(SourceCell? cell, bool isVi) {
+  if (cell == null) return '';
+  if (cell.kind == CellKind.image) {
+    final fmt = cell.mediaType?.split('/').last.toUpperCase();
+    final base = isVi ? '[Hình ảnh]' : '[Image]';
+    return fmt != null && fmt.isNotEmpty ? '$base ($fmt)' : base;
+  }
+  return cell.rawLexeme ?? '';
+}
+
 String buildMergedDiffPdfPreviewText(
   ComparisonResult result,
   ExportRequest request,
   List<CellDifference> cells,
 ) {
+  final isVi = request.isVietnamese;
   final sheets = result.sheetResults.isNotEmpty ? result.sheetResults : [result];
   final lines = <String>[
-    'DYTAVA - MERGED A/B TABLE DIFF REPORT (PDF)',
+    isVi
+        ? 'DYTAVA - BÁO CÁO ĐỐI CHIẾU BẢNG GỘP A/B (PDF)'
+        : 'DYTAVA - MERGED A/B TABLE DIFF REPORT (PDF)',
     '============================================================',
-    'Report ID      : ${result.id}',
-    'Scope          : ${request.selection.name}',
-    'Alignment Mode : ${result.plan.config.mode.name}',
-    'Direction      : ${result.plan.config.direction.name}',
-    'Total Cells    : ${result.cells.length} (Selected: ${cells.length})',
+    '${isVi ? 'Mã báo cáo' : 'Report ID'}      : ${result.id}',
+    '${isVi ? 'Phạm vi' : 'Scope'}          : ${_mergedScopeLabel(request.selection, isVi)}',
+    '${isVi ? 'Cách đối chiếu' : 'Matching'}       : ${_mergedModeLabel(result.plan.config.mode, isVi)}',
+    '${isVi ? 'Chiều' : 'Direction'}      : ${_mergedDirectionLabel(result.plan.config.direction, isVi)}',
+    '${isVi ? 'Tổng số ô' : 'Total Cells'}    : ${result.cells.length} (${isVi ? 'Đã chọn' : 'Selected'}: ${cells.length})',
     '------------------------------------------------------------',
   ];
 
@@ -28,30 +78,31 @@ String buildMergedDiffPdfPreviewText(
     final sheetTitle = sheet.sheetPair?.label ??
         sheet.plan.a.sheetName ??
         sheet.plan.b.sheetName ??
-        'Table A <-> B';
-    lines.add('SHEET: $sheetTitle');
+        (isVi ? 'Bảng A <-> B' : 'Table A <-> B');
+    lines.add('${isVi ? 'BẢNG' : 'SHEET'}: $sheetTitle');
     final mappings = sheet.plan.config.mappings;
     final headerNames = mappings.isNotEmpty
         ? [for (final m in mappings) m.fieldA.isNotEmpty ? m.fieldA : m.fieldB]
         : [for (final f in sheet.plan.a.fields) f.label];
     if (headerNames.isNotEmpty) {
-      lines.add('Columns: ${headerNames.join(" | ")}');
+      lines.add('${isVi ? 'Các cột' : 'Columns'}: ${headerNames.join(" | ")}');
     }
 
     if (sheet.alignedRows.isNotEmpty) {
       for (var rIdx = 0; rIdx < sheet.alignedRows.length; rIdx++) {
         final row = sheet.alignedRows[rIdx];
-        final rowStatus = row.unresolved
-            ? 'UNRESOLVED'
+        final rawStatus = row.unresolved
+            ? 'unresolved'
             : row.a == null
-            ? 'ADDED'
+            ? 'added'
             : row.b == null
-            ? 'REMOVED'
-            : row.status.name.toUpperCase();
+            ? 'removed'
+            : row.status.name;
         if (request.selection == ExportSelection.differencesOnly &&
-            rowStatus == 'EXACT') {
+            rawStatus == 'exact') {
           continue;
         }
+        final rowStatusLabel = _mergedStatusLabel(rawStatus, isVi);
         final cellDiffsByField = {
           for (final cd in row.cells)
             (cd.mapping.fieldA.isNotEmpty
@@ -63,12 +114,12 @@ String buildMergedDiffPdfPreviewText(
         for (final col in headerNames) {
           final cd = cellDiffsByField[col];
           if (cd != null) {
-            final aVal = cd.a.rawLexeme ?? '';
-            final bVal = cd.b.rawLexeme ?? '';
+            final aVal = _mergedCellText(cd.a, isVi);
+            final bVal = _mergedCellText(cd.b, isVi);
             if (cd.decision.status.name == 'different' ||
                 cd.decision.status.name == 'unresolved') {
               formattedCells.add(
-                '$col: "$aVal" -> "$bVal" [${cd.decision.status.name.toUpperCase()}]',
+                '$col: "$aVal" -> "$bVal" [${_mergedStatusLabel(cd.decision.status.name, isVi)}]',
               );
             } else if (cd.decision.status.name == 'equivalent' &&
                 aVal != bVal) {
@@ -77,8 +128,8 @@ String buildMergedDiffPdfPreviewText(
               formattedCells.add('$col: "$bVal"');
             }
           } else {
-            final aVal = row.a?.cells[col]?.rawLexeme ?? '';
-            final bVal = row.b?.cells[col]?.rawLexeme ?? '';
+            final aVal = _mergedCellText(row.a?.cells[col], isVi);
+            final bVal = _mergedCellText(row.b?.cells[col], isVi);
             if (row.a == null) {
               formattedCells.add('$col: +"$bVal"');
             } else if (row.b == null) {
@@ -89,7 +140,7 @@ String buildMergedDiffPdfPreviewText(
           }
         }
         lines.add(
-          'Row ${rIdx + 1} [$rowStatus] (${row.a?.id ?? "-"} <-> ${row.b?.id ?? "-"}): '
+          '${isVi ? 'Dòng' : 'Row'} ${rIdx + 1} [$rowStatusLabel] (${row.a?.id ?? "-"} <-> ${row.b?.id ?? "-"}): '
           '${formattedCells.join(" | ")}',
         );
       }
@@ -97,9 +148,9 @@ String buildMergedDiffPdfPreviewText(
       for (var i = 0; i < cells.length; i++) {
         final c = cells[i];
         lines.add(
-          '${(i + 1).toString().padLeft(3, '0')}. [${c.decision.status.name.toUpperCase()}] '
+          '${(i + 1).toString().padLeft(3, '0')}. [${_mergedStatusLabel(c.decision.status.name, isVi)}] '
           '${c.mapping.fieldA} (${c.rowA} <-> ${c.rowB}): '
-          '"${c.a.rawLexeme ?? ""}" -> "${c.b.rawLexeme ?? ""}"',
+          '"${_mergedCellText(c.a, isVi)}" -> "${_mergedCellText(c.b, isVi)}"',
         );
       }
     }
@@ -125,10 +176,15 @@ Future<PreparedExport> renderMergedDiffPdfReport(
     fontBoldBytes,
     reportTextToVerify: previewText,
   );
+  final isVi = request.isVietnamese;
   final doc = pw.Document(
-    title: 'Dytava Merged A/B Diff - ${result.id}',
+    title: isVi
+        ? 'Dytava Bảng Đối Chiếu Gộp A/B - ${result.id}'
+        : 'Dytava Merged A/B Diff - ${result.id}',
     author: 'Dytava Mobile',
-    subject: 'Merged Spreadsheet Diff A/B (${request.selection.name})',
+    subject: isVi
+        ? 'Bảng đối chiếu gộp A/B (${_mergedScopeLabel(request.selection, isVi)})'
+        : 'Merged Spreadsheet Diff A/B (${_mergedScopeLabel(request.selection, isVi)})',
     compress: false,
     theme: theme,
   );
@@ -157,7 +213,9 @@ Future<PreparedExport> renderMergedDiffPdfReport(
           mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
           children: [
             pw.Text(
-              'DYTAVA — MERGED A/B SPREADSHEET DIFF',
+              isVi
+                  ? 'DYTAVA — BẢNG ĐỐI CHIẾU GỘP A/B'
+                  : 'DYTAVA — MERGED A/B SPREADSHEET DIFF',
               style: pw.TextStyle(
                 fontSize: 11,
                 fontWeight: pw.FontWeight.bold,
@@ -165,7 +223,7 @@ Future<PreparedExport> renderMergedDiffPdfReport(
               ),
             ),
             pw.Text(
-              'ID: ${result.id} · Scope: ${request.selection.name}',
+              _mergedScopeLabel(request.selection, isVi),
               style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey700),
             ),
           ],
@@ -183,11 +241,15 @@ Future<PreparedExport> renderMergedDiffPdfReport(
           mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
           children: [
             pw.Text(
-              'Merged Diff A/B · Legend: "A -> B" (Modified), "+B" (Added), "-A" (Removed), "A ~= B" (Equivalent)',
+              isVi
+                  ? 'Chú thích: "A -> B" (Đã sửa), "+B" (Thêm mới), "-A" (Đã xóa), "A ~= B" (Tương đương)'
+                  : 'Legend: "A -> B" (Modified), "+B" (Added), "-A" (Removed), "A ~= B" (Equivalent)',
               style: const pw.TextStyle(fontSize: 7.5, color: PdfColors.grey600),
             ),
             pw.Text(
-              'Page ${context.pageNumber} of ${context.pagesCount}',
+              isVi
+                  ? 'Trang ${context.pageNumber} / ${context.pagesCount}'
+                  : 'Page ${context.pageNumber} of ${context.pagesCount}',
               style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey700),
             ),
           ],
@@ -240,7 +302,9 @@ Future<PreparedExport> renderMergedDiffPdfReport(
                   pw.Padding(
                     padding: const pw.EdgeInsets.only(bottom: 3),
                     child: pw.Text(
-                      'Column Band ${(colStart ~/ maxColsPerBand) + 1} (Cols ${colStart + 1}-$colEnd of ${fieldCols.length})',
+                      isVi
+                          ? 'Nhóm cột ${(colStart ~/ maxColsPerBand) + 1} (Cột ${colStart + 1}-$colEnd / ${fieldCols.length})'
+                          : 'Column group ${(colStart ~/ maxColsPerBand) + 1} (Cols ${colStart + 1}-$colEnd of ${fieldCols.length})',
                       style: pw.TextStyle(
                         fontSize: 8.5,
                         fontWeight: pw.FontWeight.bold,
@@ -252,25 +316,26 @@ Future<PreparedExport> renderMergedDiffPdfReport(
               }
 
               final headers = [
-                'Row A/B',
-                'Status',
+                isVi ? 'Dòng A/B' : 'Row A/B',
+                isVi ? 'Trạng thái' : 'Status',
                 for (final (fa, fb) in bandCols)
                   fa == fb || fb.isEmpty ? fa : '$fa -> $fb',
               ];
               final rowsData = <List<String>>[];
               for (var rIdx = 0; rIdx < sheet.alignedRows.length; rIdx++) {
                 final row = sheet.alignedRows[rIdx];
-                final rowStatus = row.unresolved
-                    ? 'UNRESOLVED'
+                final rawRowStatus = row.unresolved
+                    ? 'unresolved'
                     : row.a == null
-                    ? 'ADDED'
+                    ? 'added'
                     : row.b == null
-                    ? 'REMOVED'
-                    : row.status.name.toUpperCase();
+                    ? 'removed'
+                    : row.status.name;
                 if (request.selection == ExportSelection.differencesOnly &&
-                    rowStatus == 'EXACT') {
+                    rawRowStatus == 'exact') {
                   continue;
                 }
+                final rowStatus = _mergedStatusLabel(rawRowStatus, isVi);
                 final cellMap = {
                   for (final cd in row.cells)
                     '${cd.mapping.fieldA}|${cd.mapping.fieldB}': cd,
@@ -284,8 +349,8 @@ Future<PreparedExport> renderMergedDiffPdfReport(
                 for (final (fa, fb) in bandCols) {
                   final cd = cellMap['$fa|$fb'];
                   if (cd != null) {
-                    final aVal = cd.a.rawLexeme ?? '';
-                    final bVal = cd.b.rawLexeme ?? '';
+                    final aVal = _mergedCellText(cd.a, isVi);
+                    final bVal = _mergedCellText(cd.b, isVi);
                     if (cd.decision.status.name == 'different' ||
                         cd.decision.status.name == 'unresolved') {
                       rowCells.add('$aVal -> $bVal');
@@ -296,11 +361,11 @@ Future<PreparedExport> renderMergedDiffPdfReport(
                       rowCells.add(bVal);
                     }
                   } else if (row.a == null) {
-                    rowCells.add('+${row.b?.cells[fb]?.rawLexeme ?? ""}');
+                    rowCells.add('+${_mergedCellText(row.b?.cells[fb], isVi)}');
                   } else if (row.b == null) {
-                    rowCells.add('-${row.a?.cells[fa]?.rawLexeme ?? ""}');
+                    rowCells.add('-${_mergedCellText(row.a?.cells[fa], isVi)}');
                   } else {
-                    rowCells.add(row.a?.cells[fa]?.rawLexeme ?? '');
+                    rowCells.add(_mergedCellText(row.a?.cells[fa], isVi));
                   }
                 }
                 rowsData.add(rowCells);
@@ -345,30 +410,90 @@ Future<PreparedExport> renderMergedDiffPdfReport(
                 )
                 .toList();
             widgets.add(
-              pw.TableHelper.fromTextArray(
-                headers: const [
-                  'Row A -> B',
-                  'Field A -> B',
-                  'Status',
-                  'Merged Diff (A -> B)',
-                ],
-                headerStyle: pw.TextStyle(
-                  fontSize: 8,
-                  fontWeight: pw.FontWeight.bold,
-                  color: PdfColors.white,
-                ),
-                headerDecoration: const pw.BoxDecoration(
-                  color: PdfColors.green800,
-                ),
-                cellStyle: const pw.TextStyle(fontSize: 8),
-                data: [
-                  for (final c in sheetCells)
-                    [
-                      '${c.rowA} -> ${c.rowB}',
-                      '${c.mapping.fieldA} -> ${c.mapping.fieldB}',
-                      c.decision.status.name.toUpperCase(),
-                      '${c.a.rawLexeme ?? ""} -> ${c.b.rawLexeme ?? ""}',
+              pw.Table(
+                border: pw.TableBorder.all(color: PdfColors.grey300, width: 0.5),
+                columnWidths: const {
+                  0: pw.FlexColumnWidth(1.0),
+                  1: pw.FlexColumnWidth(1.5),
+                  2: pw.FlexColumnWidth(1.0),
+                  3: pw.FlexColumnWidth(3.2),
+                },
+                children: [
+                  pw.TableRow(
+                    repeat: true,
+                    decoration: const pw.BoxDecoration(color: PdfColors.green800),
+                    children: [
+                      for (final h in (isVi
+                          ? const [
+                              'Dòng A -> B',
+                              'Cột A -> B',
+                              'Trạng thái',
+                              'Giá trị (A -> B)',
+                            ]
+                          : const [
+                              'Row A -> B',
+                              'Column A -> B',
+                              'Status',
+                              'Merged Diff (A -> B)',
+                            ]))
+                        pw.Padding(
+                          padding: const pw.EdgeInsets.symmetric(
+                            horizontal: 5,
+                            vertical: 4,
+                          ),
+                          child: pw.Text(
+                            h,
+                            style: pw.TextStyle(
+                              fontSize: 8,
+                              fontWeight: pw.FontWeight.bold,
+                              color: PdfColors.white,
+                            ),
+                          ),
+                        ),
                     ],
+                  ),
+                  for (final c in sheetCells)
+                    pw.TableRow(
+                      children: [
+                        pw.Padding(
+                          padding: const pw.EdgeInsets.symmetric(
+                            horizontal: 5,
+                            vertical: 4,
+                          ),
+                          child: pw.Text(
+                            '${c.rowA} -> ${c.rowB}',
+                            style: const pw.TextStyle(fontSize: 8),
+                          ),
+                        ),
+                        pw.Padding(
+                          padding: const pw.EdgeInsets.symmetric(
+                            horizontal: 5,
+                            vertical: 4,
+                          ),
+                          child: pw.Text(
+                            '${c.mapping.fieldA} -> ${c.mapping.fieldB}',
+                            style: const pw.TextStyle(fontSize: 8),
+                          ),
+                        ),
+                        pw.Padding(
+                          padding: const pw.EdgeInsets.symmetric(
+                            horizontal: 5,
+                            vertical: 4,
+                          ),
+                          child: pw.Text(
+                            _mergedStatusLabel(c.decision.status.name, isVi),
+                            style: const pw.TextStyle(fontSize: 8),
+                          ),
+                        ),
+                        pw.Padding(
+                          padding: const pw.EdgeInsets.symmetric(
+                            horizontal: 5,
+                            vertical: 4,
+                          ),
+                          child: _buildMergedDiffCellWidget(doc, c, isVi),
+                        ),
+                      ],
+                    ),
                 ],
               ),
             );
@@ -385,5 +510,56 @@ Future<PreparedExport> renderMergedDiffPdfReport(
     cells.length,
     fileName: 'dytava-merged-diff.pdf',
     fileBytes: pdfBytes,
+  );
+}
+
+pw.Widget _buildMergedDiffCellWidget(
+  pw.Document doc,
+  CellDifference cell,
+  bool isVi,
+) {
+  pw.ImageProvider? tryDecode(SourceCell side) {
+    final raw = side.imageBytes;
+    if (side.kind != CellKind.image || raw == null || raw.isEmpty) {
+      return null;
+    }
+    try {
+      final bytes = raw is Uint8List ? raw : Uint8List.fromList(raw);
+      PdfImage.file(PdfDocument(), bytes: bytes);
+      return pw.MemoryImage(bytes);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  final imgA = tryDecode(cell.a);
+  final imgB = tryDecode(cell.b);
+  if (imgA == null && imgB == null) {
+    return pw.Text(
+      '${_mergedCellText(cell.a, isVi)} -> ${_mergedCellText(cell.b, isVi)}',
+      style: const pw.TextStyle(fontSize: 8),
+    );
+  }
+  pw.Widget sideWidget(SourceCell side, pw.ImageProvider? decoded) {
+    if (decoded != null) {
+      return pw.Image(decoded, height: 28, fit: pw.BoxFit.contain);
+    }
+    return pw.Text(
+      _mergedCellText(side, isVi),
+      style: const pw.TextStyle(fontSize: 8),
+    );
+  }
+
+  return pw.Row(
+    crossAxisAlignment: pw.CrossAxisAlignment.center,
+    mainAxisSize: pw.MainAxisSize.min,
+    children: [
+      sideWidget(cell.a, imgA),
+      pw.Padding(
+        padding: const pw.EdgeInsets.symmetric(horizontal: 6),
+        child: pw.Text('->', style: const pw.TextStyle(fontSize: 8)),
+      ),
+      sideWidget(cell.b, imgB),
+    ],
   );
 }

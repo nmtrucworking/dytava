@@ -533,11 +533,9 @@ class _WorkflowSessionHistoryViewState
           ),
         ),
         if (totalPages > 1)
-          SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Row(
+          Padding(
+            padding: const EdgeInsets.only(top: 6, bottom: 2),
+            child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   IconButton(
@@ -605,7 +603,6 @@ class _WorkflowSessionHistoryViewState
                 ],
               ),
             ),
-          ),
       ],
     );
   }
