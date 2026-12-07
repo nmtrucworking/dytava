@@ -108,32 +108,38 @@ class DifferenceFingerprint extends StatelessWidget {
     );
   }
 
-  Color _verdictColor(FingerprintVerdict verdict) {
+  Color _verdictColor(FingerprintVerdict verdict, DytavaPalette palette) {
     switch (verdict) {
       case FingerprintVerdict.difference:
-        return DytavaColors.differenceCoral;
+        return palette.different;
       case FingerprintVerdict.review:
-        return DytavaColors.amber;
+        return palette.unresolved;
       case FingerprintVerdict.matched:
-        return const Color(0xFF94A3B8); // Slate trung tính
+        return palette.isDark
+            ? const Color(0xFF64748B)
+            : const Color(0xFF94A3B8);
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.dytavaColors;
     final diffPercentage = totalRecords > 0
         ? (diffCount / totalRecords * 100).toStringAsFixed(1)
         : '0.0';
+    final matchedColor = palette.isDark
+        ? const Color(0xFF64748B)
+        : const Color(0xFF94A3B8);
 
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: DytavaColors.white,
+        color: palette.surface,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: DytavaColors.border, width: 1.2),
+        border: Border.all(color: palette.border, width: 1.2),
         boxShadow: [
           BoxShadow(
-            color: DytavaColors.graphite.withValues(alpha: 0.03),
+            color: palette.shadowColor,
             blurRadius: 16,
             offset: const Offset(0, 4),
           ),
@@ -151,7 +157,7 @@ class DifferenceFingerprint extends StatelessWidget {
             children: [
               Text(
                 context.l10n.differenceFingerprint,
-                style: DytavaTypography.precisionTag.copyWith(
+                style: DytavaTypography.precisionTagOf(context).copyWith(
                   letterSpacing: 1.1,
                   fontSize: 10.5,
                 ),
@@ -163,9 +169,7 @@ class DifferenceFingerprint extends StatelessWidget {
                       text: '$diffPercentage% ',
                       style: DytavaTypography.metricNumber.copyWith(
                         fontSize: 13,
-                        color: diffCount > 0
-                            ? DytavaColors.differenceCoral
-                            : DytavaColors.exact,
+                        color: diffCount > 0 ? palette.different : palette.exact,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
@@ -173,7 +177,7 @@ class DifferenceFingerprint extends StatelessWidget {
                       text: context.l10n.differenceDensity,
                       style: DytavaTypography.bodySmall.copyWith(
                         fontSize: 11,
-                        color: DytavaColors.precisionNeutral,
+                        color: palette.textSecondary,
                       ),
                     ),
                   ],
@@ -189,17 +193,19 @@ class DifferenceFingerprint extends StatelessWidget {
             child: Container(
               height: 24,
               decoration: BoxDecoration(
-                color: DytavaColors.warmCanvas,
-                border: Border.all(color: DytavaColors.border, width: 0.8),
+                color: palette.surfaceMuted,
+                border: Border.all(color: palette.border, width: 0.8),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: segments.isEmpty
                   ? Center(
                       child: Text(
-                        context.l10n.isVietnamese ? 'Chưa có dữ liệu đối chiếu' : 'No comparison data',
+                        context.l10n.isVietnamese
+                            ? 'Chưa có dữ liệu đối chiếu'
+                            : 'No comparison data',
                         style: DytavaTypography.bodySmall.copyWith(
                           fontSize: 10,
-                          color: DytavaColors.precisionNeutral,
+                          color: palette.textSecondary,
                         ),
                       ),
                     )
@@ -207,7 +213,7 @@ class DifferenceFingerprint extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         for (int i = 0; i < segments.length; i++)
-                          _buildSegmentBar(i, segments[i]),
+                          _buildSegmentBar(i, segments[i], palette),
                       ],
                     ),
             ),
@@ -223,18 +229,21 @@ class DifferenceFingerprint extends StatelessWidget {
               _buildLegendItem(
                 label: context.l10n.matchingVerdict,
                 count: matchCount,
-                color: const Color(0xFF94A3B8),
+                color: matchedColor,
+                palette: palette,
               ),
               _buildLegendItem(
                 label: context.l10n.differentVerdict,
                 count: diffCount,
-                color: DytavaColors.differenceCoral,
+                color: palette.different,
+                palette: palette,
               ),
               if (reviewCount > 0)
                 _buildLegendItem(
                   label: context.l10n.needsReviewVerdict,
                   count: reviewCount,
-                  color: DytavaColors.amber,
+                  color: palette.unresolved,
+                  palette: palette,
                 ),
             ],
           ),
@@ -243,8 +252,12 @@ class DifferenceFingerprint extends StatelessWidget {
     );
   }
 
-  Widget _buildSegmentBar(int index, FingerprintSegment segment) {
-    final color = _verdictColor(segment.verdict);
+  Widget _buildSegmentBar(
+    int index,
+    FingerprintSegment segment,
+    DytavaPalette palette,
+  ) {
+    final color = _verdictColor(segment.verdict, palette);
     final isSelected = selectedSegmentIndex == index;
 
     return Expanded(
@@ -255,10 +268,10 @@ class DifferenceFingerprint extends StatelessWidget {
           decoration: BoxDecoration(
             color: color,
             border: isSelected
-                ? Border.all(color: DytavaColors.graphite, width: 2)
+                ? Border.all(color: palette.textPrimary, width: 2)
                 : Border(
                     right: BorderSide(
-                      color: DytavaColors.white.withValues(alpha: 0.6),
+                      color: palette.surface.withValues(alpha: 0.65),
                       width: 1,
                     ),
                   ),
@@ -272,6 +285,7 @@ class DifferenceFingerprint extends StatelessWidget {
     required String label,
     required int count,
     required Color color,
+    required DytavaPalette palette,
   }) {
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -289,7 +303,7 @@ class DifferenceFingerprint extends StatelessWidget {
           label,
           style: DytavaTypography.bodySmall.copyWith(
             fontSize: 11,
-            color: DytavaColors.graphite,
+            color: palette.textPrimary,
             fontWeight: FontWeight.w500,
           ),
         ),
@@ -298,7 +312,7 @@ class DifferenceFingerprint extends StatelessWidget {
           '($count)',
           style: DytavaTypography.dataSmall.copyWith(
             fontSize: 11,
-            color: DytavaColors.precisionNeutral,
+            color: palette.textSecondary,
           ),
         ),
       ],

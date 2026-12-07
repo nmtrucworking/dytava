@@ -85,30 +85,56 @@ class DytavaStatusBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.dytavaColors;
+    final (resolvedFg, resolvedBg) = !palette.isDark
+        ? (color, backgroundColor)
+        : switch (iconAsset) {
+            DytavaIcons.exact || DytavaIcons.added => (
+              palette.exact,
+              palette.exactBg,
+            ),
+            DytavaIcons.equivalent => (
+              palette.equivalent,
+              palette.equivalentBg,
+            ),
+            DytavaIcons.different || DytavaIcons.removed => (
+              palette.different,
+              palette.differentBg,
+            ),
+            DytavaIcons.unresolved => (
+              palette.unresolved,
+              palette.unresolvedBg,
+            ),
+            _ => (color, backgroundColor),
+          };
+
     return Semantics(
       container: true,
       label: semanticLabel ?? 'Trạng thái so sánh: $label',
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         decoration: BoxDecoration(
-          color: backgroundColor,
+          color: resolvedBg,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: color.withValues(alpha: 0.35), width: 1),
+          border: Border.all(
+            color: resolvedFg.withValues(alpha: 0.35),
+            width: 1,
+          ),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             if (iconAsset != null) ...[
-              BrandIcon(iconAsset!, size: 16),
+              BrandIcon(iconAsset!, size: 16, color: resolvedFg),
               const SizedBox(width: 4),
             ] else if (iconData != null) ...[
-              Icon(iconData, size: 14, color: color),
+              Icon(iconData, size: 14, color: resolvedFg),
               const SizedBox(width: 4),
             ],
             Flexible(
               child: Text(
                 label,
-                style: DytavaTypography.labelSmall.copyWith(color: color),
+                style: DytavaTypography.labelSmall.copyWith(color: resolvedFg),
               ),
             ),
           ],
@@ -138,6 +164,7 @@ class DytavaSessionResumeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.dytavaColors;
     return Semantics(
       container: true,
       label:
@@ -146,16 +173,16 @@ class DytavaSessionResumeCard extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 12),
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: DytavaColors.white,
+          color: palette.surface,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: DytavaColors.primary.withValues(alpha: 0.35),
+            color: palette.primaryAccent.withValues(alpha: 0.35),
             width: 1.2,
           ),
-          boxShadow: const [
+          boxShadow: [
             BoxShadow(
-              color: Color(0x08000000),
-              offset: Offset(0, 2),
+              color: palette.shadowColor,
+              offset: const Offset(0, 2),
               blurRadius: 8,
             ),
           ],
@@ -169,7 +196,7 @@ class DytavaSessionResumeCard extends StatelessWidget {
                   width: 38,
                   height: 38,
                   decoration: BoxDecoration(
-                    color: DytavaColors.softBlue,
+                    color: palette.infoBg,
                     borderRadius: BorderRadius.circular(10),
                   ),
                   alignment: Alignment.center,
@@ -192,7 +219,7 @@ class DytavaSessionResumeCard extends StatelessWidget {
                       Text(
                         stageLabel,
                         style: DytavaTypography.bodySmall.copyWith(
-                          color: DytavaColors.primary,
+                          color: palette.primaryAccent,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -206,8 +233,8 @@ class DytavaSessionResumeCard extends StatelessWidget {
                   ),
                   decoration: BoxDecoration(
                     color: hasCompletedResult
-                        ? DytavaColors.softGreen
-                        : DytavaColors.softBlue,
+                        ? palette.addedBg
+                        : palette.infoBg,
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text(
@@ -218,15 +245,18 @@ class DytavaSessionResumeCard extends StatelessWidget {
                       fontSize: 11,
                       fontWeight: FontWeight.bold,
                       color: hasCompletedResult
-                          ? DytavaColors.exact
-                          : DytavaColors.primary,
+                          ? palette.exact
+                          : palette.primaryAccent,
                     ),
                   ),
                 ),
               ],
             ),
             const SizedBox(height: 10),
-            Text(sourceSummary, style: DytavaTypography.bodyMedium),
+            Text(
+              sourceSummary,
+              style: DytavaTypography.bodyMediumOf(context),
+            ),
             const SizedBox(height: 12),
             Row(
               children: [
@@ -303,14 +333,15 @@ class DytavaStickyActionBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.dytavaColors;
     return Container(
-      decoration: const BoxDecoration(
-        color: DytavaColors.white,
-        border: Border(top: BorderSide(color: DytavaColors.border, width: 1)),
+      decoration: BoxDecoration(
+        color: palette.surface,
+        border: Border(top: BorderSide(color: palette.border, width: 1)),
         boxShadow: [
           BoxShadow(
-            color: Color(0x0A000000),
-            offset: Offset(0, -2),
+            color: palette.shadowColor,
+            offset: const Offset(0, -2),
             blurRadius: 8,
           ),
         ],
@@ -330,7 +361,7 @@ class DytavaStickyActionBar extends StatelessWidget {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: DytavaTypography.bodySmall.copyWith(
-                    color: DytavaColors.textSecondary,
+                    color: palette.textSecondary,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -344,8 +375,8 @@ class DytavaStickyActionBar extends StatelessWidget {
                       child: OutlinedButton(
                         style: OutlinedButton.styleFrom(
                           minimumSize: const Size(48, 48),
-                          foregroundColor: DytavaColors.graphite,
-                          side: const BorderSide(color: DytavaColors.subtleBorder),
+                          foregroundColor: palette.textPrimary,
+                          side: BorderSide(color: palette.subtleBorder),
                           shape: const StadiumBorder(),
                         ),
                         onPressed: onSecondaryPressed,
@@ -551,9 +582,9 @@ class DytavaResultCard extends StatelessWidget {
                       vertical: 10,
                     ),
                     decoration: BoxDecoration(
-                      color: DytavaColors.background,
+                      color: context.dytavaColors.background,
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: DytavaColors.border),
+                      border: Border.all(color: context.dytavaColors.border),
                     ),
                     child: Wrap(
                       spacing: 16,
@@ -723,14 +754,11 @@ class DytavaPriorityDiffCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.dytavaColors;
     final isVi = context.l10n.isVietnamese;
     final isDiff = cell.decision.status == DecisionStatus.different;
-    final statusColor = isDiff
-        ? DytavaColors.different
-        : DytavaColors.unresolved;
-    final statusBg = isDiff
-        ? DytavaColors.differentBg
-        : DytavaColors.unresolvedBg;
+    final statusColor = isDiff ? palette.different : palette.unresolved;
+    final statusBg = isDiff ? palette.differentBg : palette.unresolvedBg;
     final statusLabel = isDiff
         ? (isVi ? 'Khác biệt' : 'Different')
         : (isVi ? 'Chưa kết luận' : 'Unresolved');
@@ -749,7 +777,7 @@ class DytavaPriorityDiffCard extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 10),
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: DytavaColors.white,
+          color: palette.surface,
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
             color: statusColor.withValues(alpha: 0.45),
@@ -810,7 +838,7 @@ class DytavaPriorityDiffCard extends StatelessWidget {
                   child: Container(
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: DytavaColors.softBlue,
+                      color: palette.infoBg,
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Column(
@@ -821,7 +849,7 @@ class DytavaPriorityDiffCard extends StatelessWidget {
                               ? 'Nguồn A (${cell.locationA ?? cell.rowA})'
                               : 'Source A (${cell.locationA ?? cell.rowA})',
                           style: DytavaTypography.labelSmall.copyWith(
-                            color: DytavaColors.primary,
+                            color: palette.primaryAccent,
                           ),
                         ),
                         const SizedBox(height: 4),
@@ -829,7 +857,7 @@ class DytavaPriorityDiffCard extends StatelessWidget {
                           rawA,
                           style: DytavaTypography.dataMedium.copyWith(
                             fontWeight: FontWeight.w700,
-                            color: DytavaColors.textPrimary,
+                            color: palette.textPrimary,
                           ),
                         ),
                       ],
@@ -860,7 +888,7 @@ class DytavaPriorityDiffCard extends StatelessWidget {
                           rawB,
                           style: DytavaTypography.dataMedium.copyWith(
                             fontWeight: FontWeight.w700,
-                            color: DytavaColors.textPrimary,
+                            color: palette.textPrimary,
                           ),
                         ),
                       ],
@@ -874,7 +902,7 @@ class DytavaPriorityDiffCard extends StatelessWidget {
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
               decoration: BoxDecoration(
-                color: DytavaColors.background,
+                color: palette.background,
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Row(
@@ -886,7 +914,7 @@ class DytavaPriorityDiffCard extends StatelessWidget {
                     child: Text(
                       cause,
                       style: DytavaTypography.bodySmall.copyWith(
-                        color: DytavaColors.textPrimary,
+                        color: palette.textPrimary,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -933,7 +961,7 @@ Future<void> showDytavaCellDetailBottomSheet({
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: DytavaColors.white,
+    backgroundColor: context.dytavaColors.surface,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
     ),
@@ -1032,9 +1060,9 @@ Future<void> showDytavaCellDetailBottomSheet({
                     width: double.infinity,
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: DytavaColors.background,
+                      color: sheetContext.dytavaColors.background,
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: DytavaColors.border),
+                      border: Border.all(color: sheetContext.dytavaColors.border),
                     ),
                     child: TextDifferenceEvidence(
                       a: cell.a.rawLexeme!,
@@ -1047,7 +1075,7 @@ Future<void> showDytavaCellDetailBottomSheet({
                   width: double.infinity,
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: DytavaColors.softBlue,
+                    color: sheetContext.dytavaColors.infoBg,
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Column(
@@ -1063,7 +1091,7 @@ Future<void> showDytavaCellDetailBottomSheet({
                       Text(
                         DytavaPriorityDiffCard.summarizeCause(cell, isVi),
                         style: DytavaTypography.bodyMedium.copyWith(
-                          color: DytavaColors.textPrimary,
+                          color: sheetContext.dytavaColors.textPrimary,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -1134,11 +1162,12 @@ class _DetailSideComparisonBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.dytavaColors;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: DytavaColors.background,
+        color: palette.background,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: accentColor.withValues(alpha: 0.35)),
       ),
@@ -1156,7 +1185,7 @@ class _DetailSideComparisonBox extends StatelessWidget {
               ),
               Text(
                 'Physical kind: $physicalKind',
-                style: DytavaTypography.bodySmall,
+                style: DytavaTypography.bodySmallOf(context),
               ),
             ],
           ),
@@ -1165,14 +1194,14 @@ class _DetailSideComparisonBox extends StatelessWidget {
             'Raw: $rawText',
             style: DytavaTypography.dataMedium.copyWith(
               fontWeight: FontWeight.bold,
-              color: DytavaColors.textPrimary,
+              color: palette.textPrimary,
             ),
           ),
           const SizedBox(height: 2),
           SelectableText(
             'Canonical: $canonicalText',
             style: DytavaTypography.dataSmall.copyWith(
-              color: DytavaColors.textSecondary,
+              color: palette.textSecondary,
             ),
           ),
         ],
@@ -1194,7 +1223,7 @@ Future<bool?> showDytavaConfigConfirmationSheet({
   return showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: DytavaColors.white,
+    backgroundColor: context.dytavaColors.surface,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
     ),
@@ -1339,16 +1368,17 @@ class _ConfigSummaryItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.dytavaColors;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: DytavaColors.background,
+        color: palette.background,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: confirmed
-              ? DytavaColors.exact.withValues(alpha: 0.4)
-              : DytavaColors.unresolved.withValues(alpha: 0.45),
+              ? palette.exact.withValues(alpha: 0.4)
+              : palette.unresolved.withValues(alpha: 0.45),
         ),
       ),
       child: Column(
@@ -1364,9 +1394,7 @@ class _ConfigSummaryItem extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: confirmed
-                      ? DytavaColors.softGreen
-                      : DytavaColors.softAmber,
+                  color: confirmed ? palette.addedBg : palette.modifiedBg,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
@@ -1374,9 +1402,7 @@ class _ConfigSummaryItem extends StatelessWidget {
                       ? (context.l10n.isVietnamese ? 'Đã duyệt' : 'Confirmed')
                       : (context.l10n.isVietnamese ? 'Cần xác nhận' : 'Needs confirmation'),
                   style: DytavaTypography.labelSmall.copyWith(
-                    color: confirmed
-                        ? DytavaColors.exact
-                        : DytavaColors.unresolved,
+                    color: confirmed ? palette.exact : palette.unresolved,
                   ),
                 ),
               ),
@@ -1386,7 +1412,7 @@ class _ConfigSummaryItem extends StatelessWidget {
           Text(
             value,
             style: DytavaTypography.dataSmall.copyWith(
-              color: DytavaColors.textPrimary,
+              color: palette.textPrimary,
             ),
           ),
         ],
@@ -1416,6 +1442,7 @@ class DytavaPolicyCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.dytavaColors;
     final isVi = context.l10n.isVietnamese;
     final activeText = isVi ? 'Đang dùng' : 'Active';
     return Semantics(
@@ -1428,24 +1455,20 @@ class DytavaPolicyCard extends StatelessWidget {
         curve: Curves.easeOutCubic,
         margin: const EdgeInsets.only(bottom: 12),
         decoration: BoxDecoration(
-          gradient: active
-              ? const LinearGradient(
-                  colors: [Color(0xFFFFFFFF), Color(0xFFEDF7F0)],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                )
-              : null,
-          color: active ? null : Colors.white,
+          gradient: active ? palette.activePolicyGradient : null,
+          color: active ? null : palette.surface,
           borderRadius: BorderRadius.circular(18),
           border: Border.all(
-            color: active ? DytavaColors.primary : const Color(0xFFE2E8F0),
+            color: active ? palette.primaryAccent : palette.border,
             width: active ? 1.5 : 1.0,
           ),
           boxShadow: [
             BoxShadow(
               color: active
-                  ? DytavaColors.primary.withValues(alpha: 0.08)
-                  : Colors.black.withValues(alpha: 0.025),
+                  ? DytavaColors.primary.withValues(
+                      alpha: palette.isDark ? 0.18 : 0.08,
+                    )
+                  : palette.shadowColor,
               blurRadius: 10,
               offset: const Offset(0, 3),
             ),
@@ -1469,8 +1492,8 @@ class DytavaPolicyCard extends StatelessWidget {
                         height: 40,
                         decoration: BoxDecoration(
                           color: active
-                              ? const Color(0xFFDDF0E5)
-                              : const Color(0xFFF1F5F2),
+                              ? palette.primaryContainer
+                              : palette.surfaceMuted,
                           borderRadius: BorderRadius.circular(12),
                         ),
                         alignment: Alignment.center,
@@ -1478,8 +1501,8 @@ class DytavaPolicyCard extends StatelessWidget {
                           Icons.tune_rounded,
                           size: 20,
                           color: active
-                              ? DytavaColors.primary
-                              : const Color(0xFF475569),
+                              ? palette.primaryAccent
+                              : palette.textSecondary,
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -1489,21 +1512,21 @@ class DytavaPolicyCard extends StatelessWidget {
                           children: [
                             Text(
                               title ?? policyId,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontFamily: DytavaTypography.primaryFont,
                                 fontSize: 15.5,
                                 fontWeight: FontWeight.w700,
-                                color: Color(0xFF1E293B),
+                                color: palette.textPrimary,
                               ),
                             ),
                             const SizedBox(height: 2),
                             Text(
                               policyId,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontFamily: 'IBM Plex Mono',
                                 fontSize: 11,
                                 fontWeight: FontWeight.w600,
-                                color: DytavaColors.primary,
+                                color: palette.primaryAccent,
                               ),
                             ),
                           ],
@@ -1518,7 +1541,7 @@ class DytavaPolicyCard extends StatelessWidget {
                         decoration: BoxDecoration(
                           color: active
                               ? DytavaColors.primary
-                              : const Color(0xFFEDF7F0),
+                              : palette.primaryContainer,
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Row(
@@ -1542,7 +1565,7 @@ class DytavaPolicyCard extends StatelessWidget {
                                 fontWeight: FontWeight.w700,
                                 color: active
                                     ? Colors.white
-                                    : DytavaColors.primary,
+                                    : palette.primaryAccent,
                               ),
                             ),
                           ],
@@ -1553,10 +1576,10 @@ class DytavaPolicyCard extends StatelessWidget {
                   const SizedBox(height: 10),
                   Text(
                     subtitle,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: DytavaTypography.primaryFont,
                       fontSize: 12.5,
-                      color: Color(0xFF64748B),
+                      color: palette.textSecondary,
                       height: 1.4,
                     ),
                   ),
@@ -1574,22 +1597,26 @@ class DytavaPolicyCard extends StatelessWidget {
                             ),
                             decoration: BoxDecoration(
                               color: active
-                                  ? Colors.white.withValues(alpha: 0.9)
-                                  : const Color(0xFFF4F8F5),
+                                  ? (palette.isDark
+                                        ? palette.surface.withValues(alpha: 0.7)
+                                        : Colors.white.withValues(alpha: 0.9))
+                                  : palette.surfaceMuted,
                               borderRadius: BorderRadius.circular(8),
                               border: Border.all(
                                 color: active
-                                    ? const Color(0xFFC8E3D2)
-                                    : const Color(0xFFE2EAE4),
+                                    ? (palette.isDark
+                                          ? palette.addedBorder
+                                          : const Color(0xFFC8E3D2))
+                                    : palette.subtleBorder,
                               ),
                             ),
                             child: Text(
                               tag,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontFamily: DytavaTypography.primaryFont,
                                 fontSize: 11,
                                 fontWeight: FontWeight.w600,
-                                color: Color(0xFF334155),
+                                color: palette.textPrimary,
                               ),
                             ),
                           ),
@@ -1626,12 +1653,16 @@ class DytavaFileCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.dytavaColors;
     final (badgeText, badgeBg) = switch (format) {
-      SourceFormat.json => ('JSON', DytavaColors.softPurple),
-      SourceFormat.xlsx => ('XLSX', DytavaColors.softGreen),
-      SourceFormat.csv => ('CSV', DytavaColors.softBlue),
-      SourceFormat.tsv => ('TSV', DytavaColors.softCyan),
-      SourceFormat.png || SourceFormat.jpeg => ('OCR', DytavaColors.softPurple),
+      SourceFormat.json => ('JSON', palette.softPurple),
+      SourceFormat.xlsx => ('XLSX', palette.primaryContainer),
+      SourceFormat.csv => ('CSV', palette.infoBg),
+      SourceFormat.tsv => (
+        'TSV',
+        palette.isDark ? DytavaColors.darkSoftCyan : DytavaColors.softCyan,
+      ),
+      SourceFormat.png || SourceFormat.jpeg => ('OCR', palette.softPurple),
     };
     return Semantics(
       button: onTap != null,
@@ -1640,12 +1671,12 @@ class DytavaFileCard extends StatelessWidget {
       child: Container(
         margin: const EdgeInsets.symmetric(vertical: 4),
         decoration: BoxDecoration(
-          color: DytavaColors.warmSurface,
+          color: palette.warmSurface,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
             color: verified
-                ? DytavaColors.exact.withValues(alpha: 0.5)
-                : DytavaColors.subtleBorder,
+                ? palette.exact.withValues(alpha: 0.5)
+                : palette.subtleBorder,
           ),
         ),
         child: InkWell(
@@ -1715,6 +1746,7 @@ class DytavaHistoryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.dytavaColors;
     return Semantics(
       button: onTap != null,
       label: 'Lịch sử phiên $title, $subtitle, trạng thái $badgeText',
@@ -1733,7 +1765,7 @@ class DytavaHistoryCard extends StatelessWidget {
                     width: 40,
                     height: 40,
                     decoration: BoxDecoration(
-                      color: DytavaColors.softBlue,
+                      color: palette.infoBg,
                       borderRadius: BorderRadius.circular(10),
                     ),
                     alignment: Alignment.center,
@@ -1746,7 +1778,10 @@ class DytavaHistoryCard extends StatelessWidget {
                       children: [
                         Text(title, style: DytavaTypography.titleMedium),
                         const SizedBox(height: 2),
-                        Text(subtitle, style: DytavaTypography.bodySmall),
+                        Text(
+                          subtitle,
+                          style: DytavaTypography.bodySmallOf(context),
+                        ),
                       ],
                     ),
                   ),
@@ -1756,15 +1791,15 @@ class DytavaHistoryCard extends StatelessWidget {
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: DytavaColors.softGreen,
+                      color: palette.primaryContainer,
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Text(
                       badgeText,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.bold,
-                        color: DytavaColors.exact,
+                        color: palette.exact,
                       ),
                     ),
                   ),
@@ -1804,6 +1839,7 @@ class DytavaFeatureGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.dytavaColors;
     final textScale = MediaQuery.textScalerOf(context).scale(1.0);
     final itemWidth = math.max(76.0, 74.0 * math.min(textScale, 1.45));
 
@@ -1830,9 +1866,9 @@ class DytavaFeatureGrid extends StatelessWidget {
                     horizontal: 6,
                   ),
                   decoration: BoxDecoration(
-                    color: DytavaColors.white,
+                    color: palette.surface,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: DytavaColors.border),
+                    border: Border.all(color: palette.border),
                   ),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
@@ -1853,10 +1889,10 @@ class DytavaFeatureGrid extends StatelessWidget {
                         textAlign: TextAlign.center,
                         maxLines: 3,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
-                          color: DytavaColors.textPrimary,
+                          color: palette.textPrimary,
                           height: 1.25,
                         ),
                       ),
@@ -1887,12 +1923,13 @@ class DytavaFilterTabs extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.dytavaColors;
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: DytavaColors.background,
+        color: palette.background,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: DytavaColors.border),
+        border: Border.all(color: palette.border),
       ),
       child: Row(
         children: [
@@ -1931,7 +1968,7 @@ class DytavaFilterTabs extends StatelessWidget {
                             : FontWeight.w600,
                         color: selectedIndex == i
                             ? DytavaColors.white
-                            : DytavaColors.textSecondary,
+                            : palette.textSecondary,
                       ),
                     ),
                   ),
@@ -1967,14 +2004,15 @@ class DytavaBottomNavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.dytavaColors;
     return Container(
-      decoration: const BoxDecoration(
-        color: DytavaColors.white,
-        border: Border(top: BorderSide(color: DytavaColors.border, width: 1)),
+      decoration: BoxDecoration(
+        color: palette.surface,
+        border: Border(top: BorderSide(color: palette.border, width: 1)),
         boxShadow: [
           BoxShadow(
-            color: Color(0x0A000000),
-            offset: Offset(0, -2),
+            color: palette.shadowColor,
+            offset: const Offset(0, -2),
             blurRadius: 8,
           ),
         ],
@@ -2003,7 +2041,7 @@ class DytavaBottomNavBar extends StatelessWidget {
                         ),
                         decoration: BoxDecoration(
                           color: currentIndex == i
-                              ? DytavaColors.softBlue
+                              ? palette.primaryContainer
                               : Colors.transparent,
                           borderRadius: BorderRadius.circular(12),
                         ),
@@ -2024,8 +2062,8 @@ class DytavaBottomNavBar extends StatelessWidget {
                                     ? FontWeight.w700
                                     : FontWeight.w500,
                                 color: currentIndex == i
-                                    ? DytavaColors.primary
-                                    : DytavaColors.textSecondary,
+                                    ? palette.primaryAccent
+                                    : palette.textSecondary,
                               ),
                             ),
                           ],
@@ -2100,78 +2138,82 @@ class _DytavaSheetPreviewTableState extends State<DytavaSheetPreviewTable> {
   void _showRowDetailBottomSheet(BuildContext context, TableRecord row) {
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: DytavaColors.white,
+      backgroundColor: context.dytavaColors.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (sheetCtx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Row(
-                  children: [
-                    const BrandIcon(DytavaIcons.rows, size: 22),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        '${widget.sheetTitle} · Hàng #${row.ordinal + 1}',
-                        style: DytavaTypography.titleLarge,
+      builder: (sheetCtx) {
+        final palette = sheetCtx.dytavaColors;
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    children: [
+                      const BrandIcon(DytavaIcons.rows, size: 22),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          '${widget.sheetTitle} · Hàng #${row.ordinal + 1}',
+                          style: DytavaTypography.titleLarge,
+                        ),
                       ),
-                    ),
-                    IconButton(
-                      constraints: const BoxConstraints(
-                        minWidth: 48,
-                        minHeight: 48,
+                      IconButton(
+                        constraints: const BoxConstraints(
+                          minWidth: 48,
+                          minHeight: 48,
+                        ),
+                        onPressed: () => Navigator.of(sheetCtx).pop(),
+                        icon: const BrandIcon(DytavaIcons.close, size: 20),
                       ),
-                      onPressed: () => Navigator.of(sheetCtx).pop(),
-                      icon: const BrandIcon(DytavaIcons.close, size: 20),
-                    ),
-                  ],
-                ),
-                const Divider(height: 20),
-                for (final f in widget.fields)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: DytavaColors.background,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            '${f.label} (${f.id})',
-                            style: DytavaTypography.labelLarge.copyWith(
-                              color: DytavaColors.primary,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          SelectableText(
-                            row.cells[f.id]?.rawLexeme ??
-                                '[${row.cells[f.id]?.kind.name ?? 'null'}]',
-                            style: DytavaTypography.dataMedium,
-                          ),
-                        ],
-                      ),
-                    ),
+                    ],
                   ),
-              ],
+                  const Divider(height: 20),
+                  for (final f in widget.fields)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: palette.surfaceMuted,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '${f.label} (${f.id})',
+                              style: DytavaTypography.labelLarge.copyWith(
+                                color: palette.primaryAccent,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            SelectableText(
+                              row.cells[f.id]?.rawLexeme ??
+                                  '[${row.cells[f.id]?.kind.name ?? 'null'}]',
+                              style: DytavaTypography.dataMedium,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.dytavaColors;
     final previewRows = widget.records.take(5).toList();
     _ensureControllers(previewRows.length + 1);
 
@@ -2188,9 +2230,9 @@ class _DytavaSheetPreviewTableState extends State<DytavaSheetPreviewTable> {
 
         return Container(
           decoration: BoxDecoration(
-            color: DytavaColors.white,
+            color: palette.surface,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: DytavaColors.border),
+            border: Border.all(color: palette.border),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -2201,9 +2243,11 @@ class _DytavaSheetPreviewTableState extends State<DytavaSheetPreviewTable> {
                   horizontal: 12,
                   vertical: 8,
                 ),
-                decoration: const BoxDecoration(
-                  color: DytavaColors.softBlue,
-                  borderRadius: BorderRadius.vertical(top: Radius.circular(11)),
+                decoration: BoxDecoration(
+                  color: palette.infoBg,
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(11),
+                  ),
                 ),
                 child: Wrap(
                   spacing: 8,
@@ -2220,7 +2264,7 @@ class _DytavaSheetPreviewTableState extends State<DytavaSheetPreviewTable> {
                           child: Text(
                             widget.sheetTitle,
                             style: DytavaTypography.labelLarge.copyWith(
-                              color: DytavaColors.primary,
+                              color: palette.primaryAccent,
                             ),
                           ),
                         ),
@@ -2229,7 +2273,7 @@ class _DytavaSheetPreviewTableState extends State<DytavaSheetPreviewTable> {
                     Text(
                       '${widget.records.length} hàng × ${widget.fields.length} cột${isScrollable ? ' · ↔ Cuộn ngang' : ''}',
                       style: DytavaTypography.bodySmall.copyWith(
-                        color: DytavaColors.primary,
+                        color: palette.primaryAccent,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -2247,20 +2291,20 @@ class _DytavaSheetPreviewTableState extends State<DytavaSheetPreviewTable> {
                         horizontal: 8,
                         vertical: 10,
                       ),
-                      decoration: const BoxDecoration(
-                        color: DytavaColors.background,
+                      decoration: BoxDecoration(
+                        color: palette.background,
                         border: Border(
-                          right: BorderSide(color: DytavaColors.border),
-                          bottom: BorderSide(color: DytavaColors.border),
+                          right: BorderSide(color: palette.border),
+                          bottom: BorderSide(color: palette.border),
                         ),
                       ),
                       alignment: Alignment.centerLeft,
-                      child: const Text(
+                      child: Text(
                         '#',
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.bold,
-                          color: DytavaColors.textSecondary,
+                          color: palette.textSecondary,
                         ),
                       ),
                     ),
@@ -2277,25 +2321,21 @@ class _DytavaSheetPreviewTableState extends State<DytavaSheetPreviewTable> {
                                   horizontal: 10,
                                   vertical: 10,
                                 ),
-                                decoration: const BoxDecoration(
-                                  color: DytavaColors.background,
+                                decoration: BoxDecoration(
+                                  color: palette.background,
                                   border: Border(
-                                    right: BorderSide(
-                                      color: DytavaColors.border,
-                                    ),
-                                    bottom: BorderSide(
-                                      color: DytavaColors.border,
-                                    ),
+                                    right: BorderSide(color: palette.border),
+                                    bottom: BorderSide(color: palette.border),
                                   ),
                                 ),
                                 child: Text(
                                   '${f.label} (${f.id})',
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.bold,
-                                    color: DytavaColors.textPrimary,
+                                    color: palette.textPrimary,
                                   ),
                                 ),
                               ),
@@ -2323,20 +2363,18 @@ class _DytavaSheetPreviewTableState extends State<DytavaSheetPreviewTable> {
                                 horizontal: 8,
                                 vertical: 10,
                               ),
-                              decoration: const BoxDecoration(
-                                color: Color(0xFFF8FAFC),
+                              decoration: BoxDecoration(
+                                color: palette.surfaceMuted,
                                 border: Border(
-                                  right: BorderSide(color: DytavaColors.border),
-                                  bottom: BorderSide(
-                                    color: DytavaColors.border,
-                                  ),
+                                  right: BorderSide(color: palette.border),
+                                  bottom: BorderSide(color: palette.border),
                                 ),
                               ),
                               alignment: Alignment.centerLeft,
                               child: Text(
                                 '${row.ordinal + 1}',
                                 style: DytavaTypography.dataMedium.copyWith(
-                                  color: DytavaColors.textSecondary,
+                                  color: palette.textSecondary,
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
@@ -2354,13 +2392,13 @@ class _DytavaSheetPreviewTableState extends State<DytavaSheetPreviewTable> {
                                           horizontal: 10,
                                           vertical: 10,
                                         ),
-                                        decoration: const BoxDecoration(
+                                        decoration: BoxDecoration(
                                           border: Border(
                                             right: BorderSide(
-                                              color: DytavaColors.border,
+                                              color: palette.border,
                                             ),
                                             bottom: BorderSide(
-                                              color: DytavaColors.border,
+                                              color: palette.border,
                                             ),
                                           ),
                                         ),
@@ -2371,7 +2409,7 @@ class _DytavaSheetPreviewTableState extends State<DytavaSheetPreviewTable> {
                                           overflow: TextOverflow.ellipsis,
                                           style: DytavaTypography.dataMedium
                                               .copyWith(
-                                                color: DytavaColors.textPrimary,
+                                                color: palette.textPrimary,
                                               ),
                                         ),
                                       ),
@@ -3001,27 +3039,28 @@ class _DytavaSheetDiffViewState extends State<DytavaSheetDiffView> {
       .replaceAllMapped(RegExp('[A-Z]'), (m) => '_${m[0]}')
       .toUpperCase();
 
-  (Color, Color) _statusColors(DecisionStatus s) => switch (s) {
-    DecisionStatus.exact => (DytavaColors.exact, DytavaColors.exactBg),
-    DecisionStatus.equivalent => (
-      DytavaColors.equivalent,
-      DytavaColors.equivalentBg,
-    ),
-    DecisionStatus.different => (_modifiedFg, _modifiedBg),
-    DecisionStatus.unresolved => (
-      DytavaColors.unresolved,
-      _modifiedBg,
-    ),
-  };
+  (Color, Color) _statusColors(DecisionStatus s, DytavaPalette palette) =>
+      switch (s) {
+        DecisionStatus.exact => (palette.exact, palette.exactBg),
+        DecisionStatus.equivalent => (palette.equivalent, palette.equivalentBg),
+        DecisionStatus.different => (
+          palette.isDark ? palette.different : _modifiedFg,
+          palette.isDark ? palette.differentBg : _modifiedBg,
+        ),
+        DecisionStatus.unresolved => (
+          palette.unresolved,
+          palette.isDark ? palette.unresolvedBg : _modifiedBg,
+        ),
+      };
 
   void _openFullscreenModal(BuildContext context) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         fullscreenDialog: true,
         builder: (modalContext) => Scaffold(
-          backgroundColor: DytavaColors.white,
+          backgroundColor: modalContext.dytavaColors.background,
           appBar: AppBar(
-            backgroundColor: DytavaColors.white,
+            backgroundColor: modalContext.dytavaColors.background,
             elevation: 0,
             title: Text(
               'Table Diff · ${widget.sourceALabel ?? 'Sheet A'} ↔ ${widget.sourceBLabel ?? 'Sheet B'}',
@@ -3078,15 +3117,16 @@ class _DytavaSheetDiffViewState extends State<DytavaSheetDiffView> {
     final formatB = widget.sourceBFormat ?? SourceFormat.csv;
     final selectedCell = _selectedCellDifference();
 
+    final palette = context.dytavaColors;
     return Container(
       decoration: BoxDecoration(
-        color: DytavaColors.white,
+        color: palette.surface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: DytavaColors.border),
-        boxShadow: const [
+        border: Border.all(color: palette.border),
+        boxShadow: [
           BoxShadow(
-            color: Color(0x0A000000),
-            offset: Offset(0, 4),
+            color: palette.shadowColor,
+            offset: const Offset(0, 4),
             blurRadius: 14,
           ),
         ],
@@ -3104,9 +3144,11 @@ class _DytavaSheetDiffViewState extends State<DytavaSheetDiffView> {
             Container(
               padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 16),
               decoration: BoxDecoration(
-                color: DytavaColors.background,
+                color: palette.background,
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: _gridBorder),
+                border: Border.all(
+                  color: palette.isDark ? palette.border : _gridBorder,
+                ),
               ),
               child: Column(
                 children: [
@@ -3192,6 +3234,7 @@ class _DytavaSheetDiffViewState extends State<DytavaSheetDiffView> {
   /// - Trái: 5 nút lọc hàng `All`, `Added`, `Deleted`, `Unchanged`, `Modified` kèm hộp số đếm có màu nền đặc trưng
   /// - Phải: Các nút tiện ích `A|B`, `Export`, `Fullscreen`
   Widget _buildExcelCompareToolbar(BuildContext context) {
+    final palette = context.dytavaColors;
     final filterItems = <(
       ExcelDiffRowFilter,
       String,
@@ -3203,45 +3246,45 @@ class _DytavaSheetDiffViewState extends State<DytavaSheetDiffView> {
         ExcelDiffRowFilter.all,
         'All',
         _table.totalCount,
-        const Color(0xFFF8F8F8),
-        const Color(0xFF1F2937),
+        palette.isDark ? palette.surfaceMuted : const Color(0xFFF8F8F8),
+        palette.textPrimary,
       ),
       (
         ExcelDiffRowFilter.added,
         'Added',
         _table.addedCount,
-        _addedBg,
-        const Color(0xFF14532D),
+        palette.isDark ? palette.addedBg : _addedBg,
+        palette.isDark ? palette.added : const Color(0xFF14532D),
       ),
       (
         ExcelDiffRowFilter.deleted,
         'Deleted',
         _table.deletedCount,
-        _deletedBg,
-        const Color(0xFF7F1D1D),
+        palette.isDark ? palette.removedBg : _deletedBg,
+        palette.isDark ? palette.removed : const Color(0xFF7F1D1D),
       ),
       (
         ExcelDiffRowFilter.unchanged,
         'Unchanged',
         _table.unchangedCount,
-        const Color(0xFFF8F8F8),
-        const Color(0xFF1F2937),
+        palette.isDark ? palette.surfaceMuted : const Color(0xFFF8F8F8),
+        palette.textPrimary,
       ),
       (
         ExcelDiffRowFilter.modified,
         'Modified',
         _table.modifiedCount,
-        _modifiedBg,
-        const Color(0xFF78350F),
+        palette.isDark ? palette.modifiedBg : _modifiedBg,
+        palette.isDark ? palette.modified : const Color(0xFF78350F),
       ),
     ];
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
       decoration: BoxDecoration(
-        color: DytavaColors.white,
+        color: palette.surface,
         border: Border(
-          bottom: BorderSide(color: DytavaColors.border.withValues(alpha: 0.9)),
+          bottom: BorderSide(color: palette.border.withValues(alpha: 0.9)),
         ),
       ),
       child: SingleChildScrollView(
@@ -3296,7 +3339,9 @@ class _DytavaSheetDiffViewState extends State<DytavaSheetDiffView> {
     required Color badgeBg,
     required Color badgeFg,
   }) {
+    final palette = context.dytavaColors;
     final isSelected = _rowFilter == filter;
+    final gridBorder = palette.isDark ? palette.border : _gridBorder;
     return Semantics(
       button: true,
       selected: isSelected,
@@ -3307,9 +3352,11 @@ class _DytavaSheetDiffViewState extends State<DytavaSheetDiffView> {
           constraints: const BoxConstraints(minHeight: 34),
           padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
           decoration: BoxDecoration(
-            color: isSelected ? _excelGreen : _headerBg,
+            color: isSelected
+                ? _excelGreen
+                : (palette.isDark ? palette.surfaceMuted : _headerBg),
             border: Border.all(
-              color: isSelected ? _excelGreen : _gridBorder,
+              color: isSelected ? _excelGreen : gridBorder,
               width: 1,
             ),
           ),
@@ -3323,7 +3370,7 @@ class _DytavaSheetDiffViewState extends State<DytavaSheetDiffView> {
                   fontWeight: FontWeight.w600,
                   color: isSelected
                       ? DytavaColors.white
-                      : const Color(0xFF4B5563),
+                      : palette.textSecondary,
                 ),
               ),
               const SizedBox(width: 6),
@@ -3406,12 +3453,19 @@ class _DytavaSheetDiffViewState extends State<DytavaSheetDiffView> {
         ? widget.result.plan.a.records.length
         : widget.result.plan.b.records.length;
 
+    final palette = context.dytavaColors;
+    final gridBorder = palette.isDark ? palette.border : _gridBorder;
+    final headerBg = palette.isDark ? palette.surfaceMuted : _headerBg;
+    final headerFg = palette.isDark
+        ? palette.textPrimary
+        : const Color(0xFF374151);
+
     return RepaintBoundary(
       child: Container(
         decoration: BoxDecoration(
-          color: DytavaColors.white,
+          color: palette.surface,
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: _gridBorder, width: 1),
+          border: Border.all(color: gridBorder, width: 1),
         ),
         clipBehavior: Clip.antiAlias,
         child: Column(
@@ -3420,10 +3474,10 @@ class _DytavaSheetDiffViewState extends State<DytavaSheetDiffView> {
             // Panel File Header Bar (bg-gray-100 border-b border-[#c0c0c0] p-2.5)
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-              decoration: const BoxDecoration(
-                color: _headerBg,
+              decoration: BoxDecoration(
+                color: headerBg,
                 border: Border(
-                  bottom: BorderSide(color: _gridBorder, width: 1),
+                  bottom: BorderSide(color: gridBorder, width: 1),
                 ),
               ),
               child: Row(
@@ -3435,21 +3489,21 @@ class _DytavaSheetDiffViewState extends State<DytavaSheetDiffView> {
                       '${isLeftPanel ? 'Sheet A' : 'Sheet B'} · $fileTitle',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
-                        color: Color(0xFF374151),
+                        color: headerFg,
                       ),
                     ),
                   ),
                   const SizedBox(width: 4),
                   Text(
                     '${recordCount}R×${_table.columns.length}C',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: DytavaTypography.dataFont,
                       fontSize: 10,
                       fontWeight: FontWeight.w600,
-                      color: DytavaColors.textSecondary,
+                      color: palette.textSecondary,
                     ),
                   ),
                 ],
@@ -3466,19 +3520,19 @@ class _DytavaSheetDiffViewState extends State<DytavaSheetDiffView> {
                     width: _indexColWidth,
                     height: _headerHeight,
                     alignment: Alignment.center,
-                    decoration: const BoxDecoration(
-                      color: _headerBg,
+                    decoration: BoxDecoration(
+                      color: headerBg,
                       border: Border(
-                        right: BorderSide(color: _gridBorder, width: 1),
-                        bottom: BorderSide(color: _gridBorder, width: 1),
+                        right: BorderSide(color: gridBorder, width: 1),
+                        bottom: BorderSide(color: gridBorder, width: 1),
                       ),
                     ),
-                    child: const Text(
+                    child: Text(
                       '#',
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
-                        color: Color(0xFF374151),
+                        color: headerFg,
                       ),
                     ),
                   ),
@@ -3571,6 +3625,8 @@ class _DytavaSheetDiffViewState extends State<DytavaSheetDiffView> {
 
   /// Ô tiêu đề cột (`A`, `B`, `C`...) kèm thanh kéo thay đổi độ rộng cột đồng bộ
   Widget _buildColumnLetterHeaderCell(_ExcelDiffColumn col) {
+    final palette = context.dytavaColors;
+    final gridBorder = palette.isDark ? palette.border : _gridBorder;
     final isColSelected = _selectedColIndex == col.index;
     final width = _colWidth(col.index);
 
@@ -3580,11 +3636,13 @@ class _DytavaSheetDiffViewState extends State<DytavaSheetDiffView> {
         width: width,
         height: _headerHeight,
         decoration: BoxDecoration(
-          color: isColSelected ? _activeHeaderBg : _headerBg,
+          color: isColSelected
+              ? (palette.isDark ? palette.primaryContainer : _activeHeaderBg)
+              : (palette.isDark ? palette.surfaceMuted : _headerBg),
           border: Border(
-            right: const BorderSide(color: _gridBorder, width: 1),
+            right: BorderSide(color: gridBorder, width: 1),
             bottom: BorderSide(
-              color: isColSelected ? _activeEmerald : _gridBorder,
+              color: isColSelected ? _activeEmerald : gridBorder,
               width: isColSelected ? 2.0 : 1.0,
             ),
           ),
@@ -3602,8 +3660,12 @@ class _DytavaSheetDiffViewState extends State<DytavaSheetDiffView> {
                     fontSize: 12,
                     fontWeight: isColSelected ? FontWeight.w800 : FontWeight.w700,
                     color: isColSelected
-                        ? _activeEmeraldDark
-                        : const Color(0xFF374151),
+                        ? (palette.isDark
+                              ? palette.primaryAccent
+                              : _activeEmeraldDark)
+                        : (palette.isDark
+                              ? palette.textPrimary
+                              : const Color(0xFF374151)),
                   ),
                 ),
               ),
@@ -3674,17 +3736,21 @@ class _DytavaSheetDiffViewState extends State<DytavaSheetDiffView> {
       );
     }
 
-    Color bgColor = _headerBg;
-    Color textColor = const Color(0xFF6B7280);
+    final palette = context.dytavaColors;
+    final gridBorder = palette.isDark ? palette.border : _gridBorder;
+    Color bgColor = palette.isDark ? palette.surfaceMuted : _headerBg;
+    Color textColor = palette.isDark
+        ? palette.textSecondary
+        : const Color(0xFF6B7280);
     if (isRowSelected) {
-      bgColor = _activeHeaderBg;
-      textColor = _activeEmeraldDark;
+      bgColor = palette.isDark ? palette.primaryContainer : _activeHeaderBg;
+      textColor = palette.isDark ? palette.primaryAccent : _activeEmeraldDark;
     } else if (row.kind == ExcelDiffRowKind.added && !isLeftPanel) {
-      bgColor = _addedBg;
-      textColor = _addedFg;
+      bgColor = palette.isDark ? palette.addedBg : _addedBg;
+      textColor = palette.isDark ? palette.added : _addedFg;
     } else if (row.kind == ExcelDiffRowKind.deleted && isLeftPanel) {
-      bgColor = _deletedBg;
-      textColor = _deletedFg;
+      bgColor = palette.isDark ? palette.removedBg : _deletedBg;
+      textColor = palette.isDark ? palette.removed : _deletedFg;
     }
 
     final rowNum = isLeftPanel ? row.rowNumberA : row.rowNumberB;
@@ -3696,10 +3762,10 @@ class _DytavaSheetDiffViewState extends State<DytavaSheetDiffView> {
         color: bgColor,
         border: Border(
           right: BorderSide(
-            color: isRowSelected ? _activeEmerald : _gridBorder,
+            color: isRowSelected ? _activeEmerald : gridBorder,
             width: isRowSelected ? 2.0 : 1.0,
           ),
-          bottom: const BorderSide(color: _gridBorder, width: 1),
+          bottom: BorderSide(color: gridBorder, width: 1),
         ),
       ),
       child: Text(
@@ -3793,6 +3859,8 @@ class _DytavaSheetDiffViewState extends State<DytavaSheetDiffView> {
     required _ExcelDiffColumn col,
     required bool isLeftPanel,
   }) {
+    final palette = context.dytavaColors;
+    final gridBorder = palette.isDark ? palette.border : _gridBorder;
     final width = _colWidth(col.index);
 
     // Hàng 1 trong lưới: hiển thị tên cột (Field Header Row) giống ExcelCompare.org
@@ -3809,11 +3877,11 @@ class _DytavaSheetDiffViewState extends State<DytavaSheetDiffView> {
         height: _rowHeight,
         padding: const EdgeInsets.symmetric(horizontal: 8),
         alignment: Alignment.centerLeft,
-        decoration: const BoxDecoration(
-          color: DytavaColors.white,
+        decoration: BoxDecoration(
+          color: palette.surface,
           border: Border(
-            right: BorderSide(color: _gridBorder, width: 1),
-            bottom: BorderSide(color: _gridBorder, width: 1),
+            right: BorderSide(color: gridBorder, width: 1),
+            bottom: BorderSide(color: gridBorder, width: 1),
           ),
         ),
         child: Text(
@@ -3824,9 +3892,7 @@ class _DytavaSheetDiffViewState extends State<DytavaSheetDiffView> {
             fontSize: 11,
             fontWeight: FontWeight.w700,
             fontStyle: isMissingField ? FontStyle.italic : FontStyle.normal,
-            color: isMissingField
-                ? const Color(0xFF9CA3AF)
-                : const Color(0xFF111827),
+            color: isMissingField ? palette.textMuted : palette.textPrimary,
           ),
         ),
       );
@@ -3850,24 +3916,27 @@ class _DytavaSheetDiffViewState extends State<DytavaSheetDiffView> {
                         : (cellDiff.b.rawLexeme ?? '[${cellDiff.b.kind.name}]'))
                   : ''));
 
-    // Xác định màu nền và màu chữ chuẩn ExcelCompare.org:
-    // - Hàng Added (bên phải): nền #DEEBD4
-    // - Hàng Deleted (bên trái): nền #FFDDE1
-    // - Ô Modified (DIFFERENT / UNRESOLVED / EQUIVALENT có khác biểu diễn): nền #FCEDC5, chữ đỏ đậm #D83431
-    // - Ô Unchanged: nền trắng #FFFFFF, chữ #111827
-    Color cellBg = DytavaColors.white;
-    Color textColor = const Color(0xFF111827);
+    Color cellBg = palette.surface;
+    Color textColor = palette.textPrimary;
     FontWeight fontWeight = FontWeight.w400;
     FontStyle fontStyle = isMissingColOnThisSide
         ? FontStyle.italic
         : FontStyle.normal;
 
     if (row.kind == ExcelDiffRowKind.added && !isLeftPanel) {
-      cellBg = _addedBg;
-      if (isMissingColOnThisSide) textColor = const Color(0xFF9CA3AF);
+      cellBg = palette.isDark ? palette.addedBg : _addedBg;
+      if (isMissingColOnThisSide) {
+        textColor = palette.textMuted;
+      } else if (palette.isDark) {
+        textColor = palette.added;
+      }
     } else if (row.kind == ExcelDiffRowKind.deleted && isLeftPanel) {
-      cellBg = _deletedBg;
-      if (isMissingColOnThisSide) textColor = const Color(0xFF9CA3AF);
+      cellBg = palette.isDark ? palette.removedBg : _deletedBg;
+      if (isMissingColOnThisSide) {
+        textColor = palette.textMuted;
+      } else if (palette.isDark) {
+        textColor = palette.removed;
+      }
     } else if (cellDiff != null) {
       final status = cellDiff.decision.status;
       final hasRawDiff =
@@ -3875,8 +3944,8 @@ class _DytavaSheetDiffViewState extends State<DytavaSheetDiffView> {
       if (status == DecisionStatus.different ||
           status == DecisionStatus.unresolved ||
           (status == DecisionStatus.equivalent && hasRawDiff)) {
-        cellBg = _modifiedBg;
-        textColor = _modifiedFg;
+        cellBg = palette.isDark ? palette.modifiedBg : _modifiedBg;
+        textColor = palette.isDark ? palette.modified : _modifiedFg;
         fontWeight = FontWeight.w600;
       }
     } else if (isMissingColOnThisSide) {
@@ -3886,11 +3955,11 @@ class _DytavaSheetDiffViewState extends State<DytavaSheetDiffView> {
           ? oppositeRecord?.cells[oppositeField]?.rawLexeme
           : null;
       if (oppositeVal != null && oppositeVal.isNotEmpty) {
-        cellBg = _modifiedBg;
-        textColor = _modifiedFg;
+        cellBg = palette.isDark ? palette.modifiedBg : _modifiedBg;
+        textColor = palette.isDark ? palette.modified : _modifiedFg;
         fontWeight = FontWeight.w600;
       } else {
-        textColor = const Color(0xFF9CA3AF);
+        textColor = palette.textMuted;
       }
     }
 
@@ -3972,7 +4041,8 @@ class _DytavaSheetDiffViewState extends State<DytavaSheetDiffView> {
     BuildContext context,
     CellDifference cell,
   ) {
-    final (fg, bg) = _statusColors(cell.decision.status);
+    final palette = context.dytavaColors;
+    final (fg, bg) = _statusColors(cell.decision.status, palette);
     final rawA = cell.a.rawLexeme ?? '[${cell.a.kind.name}]';
     final rawB = cell.b.rawLexeme ?? '[${cell.b.kind.name}]';
     final colLetter = _selectedColIndex != null &&
@@ -4018,7 +4088,7 @@ class _DytavaSheetDiffViewState extends State<DytavaSheetDiffView> {
                   'A: $rawA  →  B: $rawB',
                   style: DytavaTypography.dataSmall.copyWith(
                     fontWeight: FontWeight.w700,
-                    color: DytavaColors.textPrimary,
+                    color: palette.textPrimary,
                   ),
                 ),
               ),
@@ -4042,21 +4112,21 @@ class _DytavaSheetDiffViewState extends State<DytavaSheetDiffView> {
                     vertical: 4,
                   ),
                   decoration: BoxDecoration(
-                    color: DytavaColors.white,
+                    color: palette.surface,
                     borderRadius: BorderRadius.circular(6),
-                    border: Border.all(color: DytavaColors.border),
+                    border: Border.all(color: palette.border),
                   ),
-                  child: const Row(
+                  child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      BrandIcon(DytavaIcons.preview, size: 14),
-                      SizedBox(width: 4),
+                      const BrandIcon(DytavaIcons.preview, size: 14),
+                      const SizedBox(width: 4),
                       Text(
                         'Sheet',
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
-                          color: DytavaColors.textPrimary,
+                          color: palette.textPrimary,
                         ),
                       ),
                     ],
@@ -4120,7 +4190,10 @@ class _DytavaSheetDiffViewState extends State<DytavaSheetDiffView> {
               child: Builder(
                 builder: (context) {
                   final statusText = _statusName(cell.decision.status);
-                  final (fg, bg) = _statusColors(cell.decision.status);
+                  final (fg, bg) = _statusColors(
+                    cell.decision.status,
+                    context.dytavaColors,
+                  );
                   return InkWell(
                     onTap: () => widget.onSelectCell(cell.id),
                     borderRadius: BorderRadius.circular(6),

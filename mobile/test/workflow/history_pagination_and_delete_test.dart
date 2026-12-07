@@ -407,8 +407,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Summary count AND individual change detail cards with raw values must be visible
-    expect(find.text('2 differences'), findsOneWidget);
+    // Unit-separated overview count AND individual change detail cards with raw values must be visible
+    expect(find.text('Different cells'), findsOneWidget);
+    expect(find.text('Modified 2'), findsOneWidget);
     expect(find.text('Q1_Finance · B2'), findsOneWidget);
     expect(find.text('1250'), findsOneWidget);
     expect(find.text('1580'), findsOneWidget);

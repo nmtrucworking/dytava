@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../../../application/workflow_controller.dart';
 import '../../../design_system/design_system.dart';
 import '../../../domain/workflow.dart';
+import '../../../infrastructure/database/result_query_repository.dart';
 import '../../../l10n/app_localizations.dart';
 
 final _refPattern = RegExp(r'^(.*)!R(\d+)/');
@@ -70,12 +71,15 @@ Widget buildResultBadge(String label, Color color, Color bg) => Container(
 Widget buildImagePlacementBadge(SourceCell cell) => Builder(
   builder: (context) {
     final l10n = context.l10n;
+    final palette = context.dytavaColors;
     final isManual = cell.imagePlacement == 'drawingAnchor';
     final label = isManual ? l10n.placeOverCellsBadge : l10n.placeInCellBadge;
-    final badgeColor =
-        isManual ? const Color(0xFFB45309) : const Color(0xFF0369A1);
-    final badgeBg =
-        isManual ? const Color(0xFFFEF3C7) : const Color(0xFFE0F2FE);
+    final badgeColor = isManual
+        ? (palette.isDark ? palette.modified : const Color(0xFFB45309))
+        : palette.info;
+    final badgeBg = isManual
+        ? (palette.isDark ? palette.modifiedBg : const Color(0xFFFEF3C7))
+        : palette.infoBg;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
       decoration: BoxDecoration(
@@ -123,60 +127,68 @@ Widget buildRenderedCellImage(
   final sizeLabel = bytes.length >= 1024
       ? '${(bytes.length / 1024).toStringAsFixed(1)} KB'
       : '${bytes.length} B';
-  return Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      buildImagePlacementBadge(cell),
-      const SizedBox(height: 6),
-      Container(
-        height: height,
-        width: double.infinity,
-        padding: const EdgeInsets.all(6),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: DytavaColors.border),
-        ),
-        child: Image.memory(
-          Uint8List.fromList(bytes),
-          fit: BoxFit.contain,
-          filterQuality: FilterQuality.none,
-          errorBuilder: (_, _, _) => Center(
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(
-                  Icons.broken_image_outlined,
-                  size: 16,
-                  color: DytavaColors.textSecondary,
+  return Builder(
+    builder: (context) {
+      final palette = context.dytavaColors;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          buildImagePlacementBadge(cell),
+          const SizedBox(height: 6),
+          Container(
+            height: height,
+            width: double.infinity,
+            padding: const EdgeInsets.all(6),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: palette.border),
+            ),
+            child: Image.memory(
+              Uint8List.fromList(bytes),
+              fit: BoxFit.contain,
+              filterQuality: FilterQuality.none,
+              errorBuilder: (_, _, _) => Center(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.broken_image_outlined,
+                      size: 16,
+                      color: palette.textSecondary,
+                    ),
+                    const SizedBox(width: 4),
+                    Flexible(
+                      child: Text(
+                        '$formatLabel · $sizeLabel',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: DytavaTypography.bodySmall.copyWith(
+                          fontSize: 10,
+                          color: DytavaColors.textSecondary,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 4),
-                Flexible(
-                  child: Text(
-                    '$formatLabel · $sizeLabel',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: DytavaTypography.bodySmall.copyWith(fontSize: 10),
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
-        ),
-      ),
-      const SizedBox(height: 4),
-      Text(
-        showTechnicalDigest && shortSha.isNotEmpty
-            ? '$formatLabel · $sizeLabel · SHA $shortSha'
-            : '$formatLabel · $sizeLabel',
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: DytavaTypography.dataSmall.copyWith(
-          fontSize: 10,
-          color: DytavaColors.textSecondary,
-        ),
-      ),
-    ],
+          const SizedBox(height: 4),
+          Text(
+            showTechnicalDigest && shortSha.isNotEmpty
+                ? '$formatLabel · $sizeLabel · SHA $shortSha'
+                : '$formatLabel · $sizeLabel',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: DytavaTypography.dataSmall.copyWith(
+              fontSize: 10,
+              color: palette.textSecondary,
+            ),
+          ),
+        ],
+      );
+    },
   );
 }
 
@@ -186,41 +198,49 @@ Widget buildResultValueBox(
   Color bg,
   Color color, {
   SourceCell? sourceCell,
-}) => Container(
-  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-  decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(10)),
-  child: Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(
-        label,
-        style: const TextStyle(
-          fontFamily: DytavaTypography.primaryFont,
-          fontSize: 10.5,
-          color: Color(0xFF64748B),
-          fontWeight: FontWeight.w500,
-        ),
+}) => Builder(
+  builder: (context) {
+    final palette = context.dytavaColors;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(10),
       ),
-      const SizedBox(height: 3),
-      if (sourceCell != null &&
-          sourceCell.kind == CellKind.image &&
-          sourceCell.imageBytes != null &&
-          sourceCell.imageBytes!.isNotEmpty)
-        buildRenderedCellImage(sourceCell, height: 68)
-      else
-        Text(
-          value,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            fontFamily: DytavaTypography.primaryFont,
-            fontWeight: FontWeight.w700,
-            fontSize: 14.5,
-            color: color,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: TextStyle(
+              fontFamily: DytavaTypography.primaryFont,
+              fontSize: 10.5,
+              color: palette.textSecondary,
+              fontWeight: FontWeight.w500,
+            ),
           ),
-        ),
-    ],
-  ),
+          const SizedBox(height: 3),
+          if (sourceCell != null &&
+              sourceCell.kind == CellKind.image &&
+              sourceCell.imageBytes != null &&
+              sourceCell.imageBytes!.isNotEmpty)
+            buildRenderedCellImage(sourceCell, height: 68)
+          else
+            Text(
+              value,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontFamily: DytavaTypography.primaryFont,
+                fontWeight: FontWeight.w700,
+                fontSize: 14.5,
+                color: color,
+              ),
+            ),
+        ],
+      ),
+    );
+  },
 );
 
 Widget buildSingleResultValueBox({
@@ -253,13 +273,8 @@ Widget buildSingleResultValueBox({
   ),
 );
 
-bool isSourceCellEmpty(SourceCell cell) {
-  if (cell.kind == CellKind.missing) return true;
-  if (cell.kind == CellKind.image) {
-    return cell.imageBytes == null || cell.imageBytes!.isEmpty;
-  }
-  return cell.rawLexeme == null || cell.rawLexeme!.trim().isEmpty;
-}
+bool isSourceCellEmpty(SourceCell cell) =>
+    ResultQueryRepository.isStoredSourceCellEmpty(cell);
 
 bool isNumericOrAtomicValue(String a, String b) {
   final sA = a.trim();
@@ -426,27 +441,41 @@ String _extractWordSuffix(String text, {int maxChars = 14}) {
   return slice;
 }
 
-List<InlineSpan> _computeTextDiffSpans(String a, String b) {
-  const deletedStyle = TextStyle(
-    color: Color(0xFFDC2626),
+List<InlineSpan> _computeTextDiffSpans(
+  String a,
+  String b, {
+  bool isDark = false,
+}) {
+  final deletedColor = isDark
+      ? const Color(0xFFF87171)
+      : const Color(0xFFDC2626);
+  final insertedColor = isDark
+      ? const Color(0xFF4ADE80)
+      : const Color(0xFF15803D);
+  final baseColor = isDark
+      ? const Color(0xFFFBBF24)
+      : const Color(0xFF8D5411);
+
+  final deletedStyle = TextStyle(
+    color: deletedColor,
     decoration: TextDecoration.lineThrough,
-    decorationColor: Color(0xFFDC2626),
+    decorationColor: deletedColor,
     decorationThickness: 2.0,
     fontStyle: FontStyle.italic,
     fontWeight: FontWeight.w700,
   );
-  const insertedStyle = TextStyle(
-    color: Color(0xFF15803D),
+  final insertedStyle = TextStyle(
+    color: insertedColor,
     fontStyle: FontStyle.italic,
     fontWeight: FontWeight.w700,
   );
-  const italicStyle = TextStyle(
-    color: Color(0xFF8D5411),
+  final italicStyle = TextStyle(
+    color: baseColor,
     fontStyle: FontStyle.italic,
     fontWeight: FontWeight.w700,
   );
-  const separatorStyle = TextStyle(
-    color: Color(0xFF8D5411),
+  final separatorStyle = TextStyle(
+    color: baseColor,
     fontWeight: FontWeight.w800,
     fontStyle: FontStyle.normal,
   );
@@ -522,7 +551,7 @@ List<InlineSpan> _computeTextDiffSpans(String a, String b) {
   final resultSpans = <InlineSpan>[];
   for (var hIdx = 0; hIdx < hunks.length; hIdx++) {
     if (hIdx > 0) {
-      resultSpans.add(const TextSpan(text: ' | ', style: separatorStyle));
+      resultSpans.add(TextSpan(text: ' | ', style: separatorStyle));
     }
     final h = hunks[hIdx];
     if (h.prefix.isNotEmpty) {
@@ -545,22 +574,25 @@ List<InlineSpan> _computeTextDiffSpans(String a, String b) {
   return resultSpans;
 }
 
-Widget buildInlineTextDiff(String a, String b) {
-  final spans = _computeTextDiffSpans(a, b);
-  return RichText(
-    text: TextSpan(
-      style: const TextStyle(
-        fontFamily: DytavaTypography.primaryFont,
-        fontSize: 15,
-        color: Color(0xFF8D5411),
-        fontStyle: FontStyle.italic,
-        fontWeight: FontWeight.w700,
-        height: 1.35,
+Widget buildInlineTextDiff(String a, String b) => Builder(
+  builder: (context) {
+    final isDark = context.isDarkMode;
+    final spans = _computeTextDiffSpans(a, b, isDark: isDark);
+    return RichText(
+      text: TextSpan(
+        style: TextStyle(
+          fontFamily: DytavaTypography.primaryFont,
+          fontSize: 15,
+          color: isDark ? const Color(0xFFFBBF24) : const Color(0xFF8D5411),
+          fontStyle: FontStyle.italic,
+          fontWeight: FontWeight.w700,
+          height: 1.35,
+        ),
+        children: spans,
       ),
-      children: spans,
-    ),
-  );
-}
+    );
+  },
+);
 
 String formatDifferenceChangeTitle(CellDifference cell) {
   final rule = cell.decision.ruleId.toLowerCase();

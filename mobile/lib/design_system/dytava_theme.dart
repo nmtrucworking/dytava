@@ -3,56 +3,128 @@ import 'package:flutter/material.dart';
 import 'dytava_colors.dart';
 import 'dytava_typography.dart';
 
-/// Cấu hình ThemeData chuẩn Flutter Material 3 cho DYTAVA (Figma 2026 Baseline)
+/// Cấu hình ThemeData chuẩn Flutter Material 3 cho DYTAVA (Light & Dark Mode)
 class DytavaTheme {
   DytavaTheme._();
 
-  static ThemeData get lightTheme {
+  static ThemeData get lightTheme =>
+      _buildTheme(palette: DytavaPalette.light, brightness: Brightness.light);
+
+  static ThemeData get darkTheme =>
+      _buildTheme(palette: DytavaPalette.dark, brightness: Brightness.dark);
+
+  static ThemeData _buildTheme({
+    required DytavaPalette palette,
+    required Brightness brightness,
+  }) {
+    final isDark = brightness == Brightness.dark;
+    final colorScheme = isDark
+        ? ColorScheme.dark(
+            primary: palette.primaryAccent,
+            secondary: palette.primary,
+            tertiary: palette.primaryContainer,
+            surface: palette.surface,
+            surfaceContainerHighest: palette.surfaceElevated,
+            error: palette.removed,
+            onPrimary: DytavaColors.darkBackground,
+            onSecondary: Colors.white,
+            onSurface: palette.textPrimary,
+            onSurfaceVariant: palette.textSecondary,
+            outline: palette.border,
+            outlineVariant: palette.subtleBorder,
+            onError: DytavaColors.darkBackground,
+          )
+        : ColorScheme.light(
+            primary: palette.primary,
+            secondary: DytavaColors.primaryDark,
+            tertiary: palette.primaryContainer,
+            surface: palette.surface,
+            surfaceContainerHighest: palette.surfaceMuted,
+            error: palette.removed,
+            onPrimary: DytavaColors.onPrimary,
+            onSecondary: DytavaColors.onPrimaryDark,
+            onSurface: palette.textPrimary,
+            onSurfaceVariant: palette.textSecondary,
+            outline: palette.border,
+            outlineVariant: palette.subtleBorder,
+            onError: Colors.white,
+          );
+
     return ThemeData(
       useMaterial3: true,
-      brightness: Brightness.light,
-      primaryColor: DytavaColors.primary,
-      scaffoldBackgroundColor: DytavaColors.background,
+      brightness: brightness,
+      primaryColor: palette.primary,
+      scaffoldBackgroundColor: palette.background,
+      canvasColor: palette.surface,
       fontFamily: DytavaTypography.primaryFont,
       fontFamilyFallback: const [DytavaTypography.fallbackFont],
-      textTheme: DytavaTypography.textTheme,
-      colorScheme: const ColorScheme.light(
-        primary: DytavaColors.primary,
-        secondary: DytavaColors.primaryDark,
-        tertiary: DytavaColors.primaryLight,
-        surface: DytavaColors.surface,
-        error: DytavaColors.removed,
-        onPrimary: DytavaColors.onPrimary,
-        onSecondary: DytavaColors.onPrimaryDark,
-        onSurface: DytavaColors.textPrimary,
-        onError: Colors.white,
-      ),
-      dividerColor: DytavaColors.border,
-      dividerTheme: const DividerThemeData(
-        color: DytavaColors.border,
+      textTheme: DytavaTypography.textThemeFor(palette),
+      colorScheme: colorScheme,
+      extensions: <ThemeExtension<dynamic>>[palette],
+      iconTheme: IconThemeData(color: palette.textPrimary),
+      dividerColor: palette.border,
+      dividerTheme: DividerThemeData(
+        color: palette.border,
         thickness: 1,
       ),
-      bottomSheetTheme: const BottomSheetThemeData(
-        backgroundColor: DytavaColors.surface,
+      dialogTheme: DialogThemeData(
+        backgroundColor: palette.surface,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: isDark
+              ? BorderSide(color: palette.subtleBorder)
+              : BorderSide.none,
+        ),
+        titleTextStyle: DytavaTypography.titleLarge.copyWith(
+          color: palette.textPrimary,
+        ),
+        contentTextStyle: DytavaTypography.bodyMedium.copyWith(
+          color: palette.textSecondary,
+          fontSize: 14,
+        ),
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: palette.surface,
+        modalBackgroundColor: palette.surface,
+        surfaceTintColor: Colors.transparent,
+        dragHandleColor: palette.textMuted.withValues(alpha: 0.45),
+        shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         ),
         showDragHandle: true,
       ),
+      popupMenuTheme: PopupMenuThemeData(
+        color: palette.surfaceElevated,
+        surfaceTintColor: Colors.transparent,
+        textStyle: DytavaTypography.bodyMedium.copyWith(
+          color: palette.textPrimary,
+        ),
+      ),
+      dropdownMenuTheme: DropdownMenuThemeData(
+        textStyle: DytavaTypography.bodyMedium.copyWith(
+          color: palette.textPrimary,
+        ),
+        menuStyle: MenuStyle(
+          backgroundColor: WidgetStatePropertyAll(palette.surfaceElevated),
+          surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
+        ),
+      ),
       cardTheme: CardThemeData(
-        color: DytavaColors.surface,
+        color: palette.surface,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: DytavaColors.subtleBorder, width: 1),
+          side: BorderSide(color: palette.subtleBorder, width: 1),
         ),
         margin: EdgeInsets.zero,
       ),
-      appBarTheme: const AppBarTheme(
-        backgroundColor: DytavaColors.background,
+      appBarTheme: AppBarTheme(
+        backgroundColor: palette.background,
         surfaceTintColor: Colors.transparent,
-        foregroundColor: DytavaColors.textPrimary,
+        foregroundColor: palette.textPrimary,
+        iconTheme: IconThemeData(color: palette.textPrimary),
         centerTitle: false,
         elevation: 0,
       ),
@@ -60,6 +132,8 @@ class DytavaTheme {
         style: FilledButton.styleFrom(
           backgroundColor: DytavaColors.primary,
           foregroundColor: Colors.white,
+          disabledBackgroundColor: palette.disabledBg,
+          disabledForegroundColor: palette.disabledFg,
           minimumSize: const Size(48, 52),
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
           shape: RoundedRectangleBorder(
@@ -77,6 +151,8 @@ class DytavaTheme {
         style: ElevatedButton.styleFrom(
           backgroundColor: DytavaColors.primary,
           foregroundColor: Colors.white,
+          disabledBackgroundColor: palette.disabledBg,
+          disabledForegroundColor: palette.disabledFg,
           elevation: 0,
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
           shape: RoundedRectangleBorder(
@@ -92,9 +168,9 @@ class DytavaTheme {
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: DytavaColors.textPrimary,
-          backgroundColor: DytavaColors.surface,
-          side: const BorderSide(color: DytavaColors.subtleBorder, width: 1),
+          foregroundColor: palette.textPrimary,
+          backgroundColor: palette.surface,
+          side: BorderSide(color: palette.subtleBorder, width: 1),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
@@ -108,7 +184,7 @@ class DytavaTheme {
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: DytavaColors.primary,
+          foregroundColor: palette.primaryAccent,
           textStyle: const TextStyle(
             fontFamily: DytavaTypography.primaryFont,
             fontWeight: FontWeight.w600,
@@ -116,99 +192,145 @@ class DytavaTheme {
           ),
         ),
       ),
-      chipTheme: const ChipThemeData(
-        backgroundColor: DytavaColors.white,
-        selectedColor: DytavaColors.primaryLight,
+      chipTheme: ChipThemeData(
+        backgroundColor: palette.surface,
+        selectedColor: palette.primaryContainer,
+        disabledColor: palette.surfaceMuted,
         labelStyle: TextStyle(
-          color: DytavaColors.textPrimary,
+          color: palette.textPrimary,
           fontFamily: DytavaTypography.primaryFont,
           fontWeight: FontWeight.w600,
           fontSize: 12,
         ),
         secondaryLabelStyle: TextStyle(
-          color: DytavaColors.primary,
+          color: palette.primaryAccent,
           fontFamily: DytavaTypography.primaryFont,
           fontWeight: FontWeight.bold,
           fontSize: 12,
         ),
-        side: BorderSide(color: DytavaColors.subtleBorder, width: 1),
-        shape: StadiumBorder(),
+        side: BorderSide(color: palette.subtleBorder, width: 1),
+        shape: const StadiumBorder(),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: DytavaColors.white,
+        fillColor: isDark ? palette.surfaceMuted : DytavaColors.white,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 16,
           vertical: 14,
         ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(
-            color: DytavaColors.subtleBorder,
+          borderSide: BorderSide(
+            color: palette.subtleBorder,
             width: 1,
           ),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(
-            color: DytavaColors.subtleBorder,
+          borderSide: BorderSide(
+            color: palette.subtleBorder,
             width: 1,
           ),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: DytavaColors.primary, width: 2),
+          borderSide: BorderSide(color: palette.primaryAccent, width: 2),
         ),
-        hintStyle: const TextStyle(
-          color: DytavaColors.textSecondary,
+        labelStyle: TextStyle(
+          color: palette.textSecondary,
+          fontSize: 13.5,
+        ),
+        hintStyle: TextStyle(
+          color: palette.textSecondary,
           fontSize: 14,
         ),
+      ),
+      expansionTileTheme: ExpansionTileThemeData(
+        iconColor: palette.textSecondary,
+        collapsedIconColor: palette.textSecondary,
+        textColor: palette.textPrimary,
+        collapsedTextColor: palette.textPrimary,
+        shape: const Border(),
+        collapsedShape: const Border(),
+      ),
+      dataTableTheme: DataTableThemeData(
+        headingTextStyle: DytavaTypography.labelSmall.copyWith(
+          color: palette.textSecondary,
+        ),
+        dataTextStyle: DytavaTypography.dataSmall.copyWith(
+          color: palette.textPrimary,
+        ),
+        dividerThickness: 0.8,
+      ),
+      listTileTheme: ListTileThemeData(
+        iconColor: palette.textSecondary,
+        textColor: palette.textPrimary,
+      ),
+      checkboxTheme: CheckboxThemeData(
+        fillColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return DytavaColors.primary;
+          }
+          return Colors.transparent;
+        }),
+        checkColor: const WidgetStatePropertyAll(Colors.white),
+        side: BorderSide(color: palette.border, width: 1.5),
+      ),
+      radioTheme: RadioThemeData(
+        fillColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return palette.primaryAccent;
+          }
+          return palette.textSecondary;
+        }),
       ),
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
             return Colors.white;
           }
-          return DytavaColors.textSecondary;
+          return palette.textSecondary;
         }),
         trackColor: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
             return DytavaColors.primary;
           }
-          return DytavaColors.sameBg;
+          return palette.sameBg;
         }),
-        trackOutlineColor: WidgetStateProperty.all(DytavaColors.subtleBorder),
+        trackOutlineColor: WidgetStateProperty.all(palette.subtleBorder),
+      ),
+      progressIndicatorTheme: ProgressIndicatorThemeData(
+        color: palette.primaryAccent,
+        linearTrackColor: palette.primaryContainer,
       ),
       navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: DytavaColors.surface,
-        indicatorColor: DytavaColors.primaryLight,
+        backgroundColor: palette.surface,
+        indicatorColor: palette.primaryContainer,
         elevation: 0,
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
-            return const TextStyle(
+            return TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w700,
-              color: DytavaColors.primary,
+              color: palette.primaryAccent,
             );
           }
-          return const TextStyle(
+          return TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w500,
-            color: DytavaColors.textSecondary,
+            color: palette.textSecondary,
           );
         }),
         iconTheme: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
-            return const IconThemeData(color: DytavaColors.primary, size: 22);
+            return IconThemeData(color: palette.primaryAccent, size: 22);
           }
-          return const IconThemeData(
-            color: DytavaColors.textSecondary,
+          return IconThemeData(
+            color: palette.textSecondary,
             size: 22,
           );
         }),
       ),
     );
   }
-
-  static ThemeData get darkTheme => lightTheme;
 }

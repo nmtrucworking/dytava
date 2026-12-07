@@ -4,6 +4,8 @@ import 'dytava_colors.dart';
 
 /// Hệ thống Typography chính thức của Dytava
 /// Precision Core: display, giao diện tiếng Việt và dữ liệu kỹ thuật.
+/// Các TextStyle cơ sở không khóa cứng màu đen/xám để tự động thích ứng với
+/// `DefaultTextStyle` / `ThemeData` giữa Light Mode và Dark Mode.
 class DytavaTypography {
   DytavaTypography._();
 
@@ -22,7 +24,6 @@ class DytavaTypography {
     fontSize: 28,
     fontWeight: FontWeight.w600,
     letterSpacing: -0.6,
-    color: DytavaColors.textPrimary,
     height: 1.25,
   );
 
@@ -33,7 +34,6 @@ class DytavaTypography {
     fontSize: 24,
     fontWeight: FontWeight.w600,
     letterSpacing: -0.4,
-    color: DytavaColors.textPrimary,
     height: 1.33,
   );
 
@@ -54,7 +54,6 @@ class DytavaTypography {
     fontFamilyFallback: [primaryFont, fallbackFont],
     fontSize: 18,
     fontWeight: FontWeight.w700,
-    color: DytavaColors.textPrimary,
     height: 1.3,
   );
 
@@ -63,7 +62,6 @@ class DytavaTypography {
     fontFamilyFallback: [primaryFont, fallbackFont],
     fontSize: 15,
     fontWeight: FontWeight.w600,
-    color: DytavaColors.textPrimary,
     height: 1.3,
   );
 
@@ -72,7 +70,6 @@ class DytavaTypography {
     fontFamilyFallback: [primaryFont, fallbackFont],
     fontSize: 14,
     fontWeight: FontWeight.w600,
-    color: DytavaColors.textPrimary,
     height: 1.3,
   );
 
@@ -81,7 +78,6 @@ class DytavaTypography {
     fontFamilyFallback: [fallbackFont],
     fontSize: 15,
     fontWeight: FontWeight.w400,
-    color: DytavaColors.textPrimary,
     height: 1.5,
   );
 
@@ -90,7 +86,6 @@ class DytavaTypography {
     fontFamilyFallback: [fallbackFont],
     fontSize: 13,
     fontWeight: FontWeight.w400,
-    color: DytavaColors.textSecondary,
     height: 1.4,
   );
 
@@ -99,7 +94,6 @@ class DytavaTypography {
     fontFamilyFallback: [fallbackFont],
     fontSize: 12,
     fontWeight: FontWeight.w400,
-    color: DytavaColors.textSecondary,
     height: 1.45,
   );
 
@@ -147,21 +141,33 @@ class DytavaTypography {
     height: 1.4,
   );
 
-  static const TextTheme textTheme = TextTheme(
-    displayLarge: displayLarge,
-    displayMedium: displayMedium,
-    displaySmall: displayMedium,
-    headlineLarge: displayMedium,
-    headlineMedium: displayMedium,
-    headlineSmall: titleLarge,
-    titleLarge: titleLarge,
-    titleMedium: titleMedium,
-    titleSmall: titleMedium,
-    bodyLarge: bodyLarge,
-    bodyMedium: bodyMedium,
-    bodySmall: bodySmall,
-    labelLarge: labelLarge,
-    labelMedium: labelLarge,
-    labelSmall: labelSmall,
+  static TextStyle precisionTagOf(BuildContext context) =>
+      precisionTag.copyWith(color: context.dytavaColors.primaryAccent);
+
+  static TextStyle bodyMediumOf(BuildContext context) =>
+      bodyMedium.copyWith(color: context.dytavaColors.textSecondary);
+
+  static TextStyle bodySmallOf(BuildContext context) =>
+      bodySmall.copyWith(color: context.dytavaColors.textSecondary);
+
+  static TextTheme textThemeFor(DytavaPalette palette) => TextTheme(
+    displayLarge: displayLarge.copyWith(color: palette.textPrimary),
+    displayMedium: displayMedium.copyWith(color: palette.textPrimary),
+    displaySmall: displayMedium.copyWith(color: palette.textPrimary),
+    headlineLarge: displayMedium.copyWith(color: palette.textPrimary),
+    headlineMedium: displayMedium.copyWith(color: palette.textPrimary),
+    headlineSmall: titleLarge.copyWith(color: palette.textPrimary),
+    titleLarge: titleLarge.copyWith(color: palette.textPrimary),
+    titleMedium: titleMedium.copyWith(color: palette.textPrimary),
+    titleSmall: titleSmall.copyWith(color: palette.textPrimary),
+    bodyLarge: bodyLarge.copyWith(color: palette.textPrimary),
+    bodyMedium: bodyMedium.copyWith(color: palette.textPrimary),
+    bodySmall: bodySmall.copyWith(color: palette.textSecondary),
+    labelLarge: labelLarge.copyWith(color: palette.textPrimary),
+    labelMedium: labelLarge.copyWith(color: palette.textPrimary),
+    labelSmall: labelSmall.copyWith(color: palette.textSecondary),
   );
+
+  static final TextTheme textTheme = textThemeFor(DytavaPalette.light);
+  static final TextTheme darkTextTheme = textThemeFor(DytavaPalette.dark);
 }

@@ -1,0 +1,69 @@
+{
+  "created_utc": "20261206T100014797420Z",
+  "apk": "/Users/nguyenminhtruc-mac/Developer/Projects/active/excelcompare/mobile/build/app/outputs/flutter-apk/app-arm64-v8a-release.apk",
+  "bytes": 35414423,
+  "decimal_mb": 35.414,
+  "uncompressed_bytes": 37585422,
+  "uncompressed_decimal_mb": 37.585,
+  "native_bytes": 31677072,
+  "legacy_compact_apk": false,
+  "sha256": "4a12fec8f3090290d9a5eba81c1bfdd4307ea4bd50f28f6f485b9f66bbf4a295",
+  "budget_mb": 38,
+  "within_budget": true,
+  "previous_apk_bytes": 35414423,
+  "previous_apk_sha256": "6d6075c144fe870dd8f8255ff4bab6b35f5216f03e910aa496b43902ea896958",
+  "abis": [
+    "arm64-v8a"
+  ],
+  "native_libraries": [
+    {
+      "path": "lib/arm64-v8a/libapp.so",
+      "bytes": 8717192,
+      "compressed_bytes": 8717192,
+      "zip_method": 0,
+      "sha256": "f1b737c9bdbc5183ea0692abbc2844f747a32e600c3449959a6ec4b8132b5bfe"
+    },
+    {
+      "path": "lib/arm64-v8a/libdartjni.so",
+      "bytes": 131976,
+      "compressed_bytes": 131976,
+      "zip_method": 0,
+      "sha256": "12140f0cb22fda075ec48144900bfa308abd9755db6709e5799bd2119acb97e8"
+    },
+    {
+      "path": "lib/arm64-v8a/libflutter.so",
+      "bytes": 11763360,
+      "compressed_bytes": 11763360,
+      "zip_method": 0,
+      "sha256": "86b660128f3a3b6220c32d4d637f8198b2083f60c36c55ff025d3dba1a64d0f8"
+    },
+    {
+      "path": "lib/arm64-v8a/libmlkit_google_ocr_pipeline.so",
+      "bytes": 11064544,
+      "compressed_bytes": 11064544,
+      "zip_method": 0,
+      "sha256": "fa41d509a661e8aa8b3e3ac1a28541f8823f308414fcad733fe26d61feea2646"
+    }
+  ],
+  "unchanged_third_party_native_contents": {
+    "lib/arm64-v8a/libdartjni.so": true,
+    "lib/arm64-v8a/libflutter.so": true,
+    "lib/arm64-v8a/libmlkit_google_ocr_pipeline.so": true
+  },
+  "changed_assets": [],
+  "removed_assets": [],
+  "experimental_components_present": false,
+  "symbols_archive": {
+    "path": "/Users/nguyenminhtruc-mac/Developer/Projects/active/excelcompare/mobile/build/app/outputs/flutter-apk/app-arm64-v8a-release-symbols.zip",
+    "sha256": "d52b336379055ef686ef34a7f26ab0c85de22e4dbfa66895e5d81a73c8623931"
+  },
+  "symbol_files": [
+    {
+      "path": "/Users/nguyenminhtruc-mac/Developer/Projects/active/excelcompare/mobile/build/symbols/android-arm64/20261206T100014797420Z/app.android-arm64.symbols",
+      "bytes": 4473304,
+      "sha256": "c15822c507a3202fec6ef0b8d59bc10edecf71152cf683c4da1e39127bc46acd"
+    }
+  ],
+  "signing": "Existing repository release configuration uses debug signing",
+  "tradeoff": "Native libraries memory-mapped directly from APK (zero extracted .so copy on disk; lower installed storage)."
+}

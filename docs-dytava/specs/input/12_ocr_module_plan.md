@@ -23,7 +23,7 @@ Khi mâu thuẫn, INP-010/011 giữ ngữ nghĩa dữ liệu; tài liệu này g
 
 ## 2. Trạng thái hiện tại (06/12/2026)
 
-Nâng cấp theo [ADR nhận dạng bảng](../../decisions/ADR_OCR_TABLE_RECOGNITION_2026-12-06.md): router đường kẻ/hình học, assignment độc quyền, model span/header và graph validation, semantic risk, selective cell OCR, review đối chiếu ảnh gốc, cancel/stale-result guards và production import không dùng kho demo. [Backlog và bằng chứng](../../../research/ocr/README.md) ghi rõ các hạng mục đã chạy và còn thiếu. Paddle/SLANet/ONNX, tiling, dataset, calibration và full Input Contract 0.2 **chưa hoàn tất**; không coi bản cập nhật này là nghiệm thu OCR Engine 2.0.
+Nâng cấp theo [ADR nhận dạng bảng](../../decisions/ADR_OCR_TABLE_RECOGNITION_2026-12-06.md): router đường kẻ/hình học, assignment độc quyền, model span/header và graph validation, semantic risk, selective cell OCR, review đối chiếu ảnh gốc, cancel/stale-result guards và production import không dùng kho demo. [Backlog và bằng chứng](../../../research/ocr/README.md) ghi rõ các hạng mục đã chạy và còn thiếu. PP-OCRv6 Tiny/SLANet_plus/ONNX hiện có cấu hình Android benchmark riêng đã chạy forward-pass trên emulator; tiling, homography và review header nhiều cấp đã nối runtime. Dataset, calibration, tối ưu model/runtime, kiểm chứng máy thật và full Input Contract 0.2 **chưa hoàn tất**; không coi bản cập nhật này là nghiệm thu OCR Engine 2.0.
 
 
 > **Module OCR độc lập đã được triển khai trong mã nguồn mobile (`lib/ocr/`) theo quy trình 6 bước, hỗ trợ tiếng Việt có dấu (NFC).** Việc tích hợp vào báo cáo hoàn thiện chính thức của dự án vẫn tuân thủ cổng kiểm thử G0–G7 bên dưới (ưu tiên hoàn thiện và kiểm thử luồng Excel/CSV trước).

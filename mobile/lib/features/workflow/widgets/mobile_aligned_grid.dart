@@ -239,14 +239,14 @@ class _MobileAlignedGridState extends State<MobileAlignedGrid> {
     }
   }
 
-  Color color(String status) => switch (status) {
-    'EXACT' => DytavaColors.exactBg,
-    'EQUIVALENT' => DytavaColors.equivalentBg,
-    'DIFFERENT' => DytavaColors.differentBg,
-    'UNRESOLVED' => DytavaColors.unresolvedBg,
-    'ADDED' => DytavaColors.softGreen,
-    'REMOVED' => DytavaColors.differentBg,
-    _ => DytavaColors.background,
+  Color color(String status, DytavaPalette palette) => switch (status) {
+    'EXACT' => palette.exactBg,
+    'EQUIVALENT' => palette.equivalentBg,
+    'DIFFERENT' => palette.differentBg,
+    'UNRESOLVED' => palette.unresolvedBg,
+    'ADDED' => palette.addedBg,
+    'REMOVED' => palette.differentBg,
+    _ => palette.background,
   };
 
   Widget cell(
@@ -258,96 +258,102 @@ class _MobileAlignedGridState extends State<MobileAlignedGrid> {
     bool header = false,
     bool highlighted = false,
     SourceCell? sourceCell,
-  }) => InkWell(
-    onTap: tap,
-    child: Container(
-      width: width,
-      height: height,
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-      alignment: Alignment.centerLeft,
-      decoration: BoxDecoration(
-        color: bg,
-        border: Border.all(
-          color: highlighted ? DytavaColors.primary : DytavaColors.border,
-          width: highlighted ? 2.0 : 0.5,
+  }) {
+    final palette = context.dytavaColors;
+    return InkWell(
+      onTap: tap,
+      child: Container(
+        width: width,
+        height: height,
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+        alignment: Alignment.centerLeft,
+        decoration: BoxDecoration(
+          color: bg,
+          border: Border.all(
+            color: highlighted ? palette.primaryAccent : palette.border,
+            width: highlighted ? 2.0 : 0.5,
+          ),
         ),
-      ),
-      child: (sourceCell != null &&
-              sourceCell.kind == CellKind.image &&
-              sourceCell.imageBytes != null &&
-              sourceCell.imageBytes!.isNotEmpty)
-          ? Row(
-              children: [
-                Container(
-                  width: (height - 10).clamp(24.0, 44.0),
-                  height: (height - 10).clamp(24.0, 44.0),
-                  padding: const EdgeInsets.all(2),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(5),
-                    border: Border.all(color: DytavaColors.border, width: 0.5),
-                  ),
-                  child: Image.memory(
-                    Uint8List.fromList(sourceCell.imageBytes!),
-                    fit: BoxFit.contain,
-                    filterQuality: FilterQuality.none,
-                    errorBuilder: (_, _, _) => const Icon(
-                      Icons.image_outlined,
-                      size: 16,
-                      color: DytavaColors.textSecondary,
+        child:
+            (sourceCell != null &&
+                sourceCell.kind == CellKind.image &&
+                sourceCell.imageBytes != null &&
+                sourceCell.imageBytes!.isNotEmpty)
+            ? Row(
+                children: [
+                  Container(
+                    width: (height - 10).clamp(24.0, 44.0),
+                    height: (height - 10).clamp(24.0, 44.0),
+                    padding: const EdgeInsets.all(2),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(5),
+                      border: Border.all(color: palette.border, width: 0.5),
+                    ),
+                    child: Image.memory(
+                      Uint8List.fromList(sourceCell.imageBytes!),
+                      fit: BoxFit.contain,
+                      filterQuality: FilterQuality.none,
+                      errorBuilder: (_, _, _) => Icon(
+                        Icons.image_outlined,
+                        size: 16,
+                        color: palette.textSecondary,
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        sourceCell.imagePlacement == 'drawingAnchor'
-                            ? context.l10n.placeOverCells
-                            : context.l10n.placeInCellBadge,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: DytavaTypography.labelSmall.copyWith(
-                          fontSize: (10.0 * _cellZoom).clamp(9.0, 13.0),
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      if (sourceCell.imageDigest != null &&
-                          sourceCell.imageDigest!.length >= 8)
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
                         Text(
-                          sourceCell.imageDigest!.substring(0, 8),
+                          sourceCell.imagePlacement == 'drawingAnchor'
+                              ? context.l10n.placeOverCells
+                              : context.l10n.placeInCellBadge,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: DytavaTypography.dataSmall.copyWith(
-                            fontSize: (9.5 * _cellZoom).clamp(8.5, 12.0),
-                            color: DytavaColors.textSecondary,
+                          style: DytavaTypography.labelSmall.copyWith(
+                            fontSize: (10.0 * _cellZoom).clamp(9.0, 13.0),
+                            fontWeight: FontWeight.w700,
+                            color: palette.textPrimary,
                           ),
                         ),
-                    ],
+                        if (sourceCell.imageDigest != null &&
+                            sourceCell.imageDigest!.length >= 8)
+                          Text(
+                            sourceCell.imageDigest!.substring(0, 8),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: DytavaTypography.dataSmall.copyWith(
+                              fontSize: (9.5 * _cellZoom).clamp(8.5, 12.0),
+                              color: palette.textSecondary,
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
-            )
-          : Text(
-              value.isEmpty ? '—' : value,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style:
-                  (header
-                          ? DytavaTypography.labelLarge
-                          : DytavaTypography.dataSmall)
-                      .copyWith(
-                        fontSize: ((header ? 12.5 : 11.5) * _cellZoom).clamp(
-                          10.5,
-                          17.0,
+                ],
+              )
+            : Text(
+                value.isEmpty ? '—' : value,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style:
+                    (header
+                            ? DytavaTypography.labelLarge
+                            : DytavaTypography.dataSmall)
+                        .copyWith(
+                          color: palette.textPrimary,
+                          fontSize: ((header ? 12.5 : 11.5) * _cellZoom).clamp(
+                            10.5,
+                            17.0,
+                          ),
                         ),
-                      ),
-            ),
-    ),
-  );
+              ),
+      ),
+    );
+  }
 
   Widget _pane(
     SourceSide side,
@@ -355,6 +361,7 @@ class _MobileAlignedGridState extends State<MobileAlignedGrid> {
     List<Map<(String, String), CellDifference>> cellsByRow,
     double gridHeight,
   ) {
+    final palette = context.dytavaColors;
     final index = side.index;
     final scaledColW = _colWidth * _cellZoom;
     final scaledRowH = _rowHeight * _cellZoom;
@@ -366,12 +373,14 @@ class _MobileAlignedGridState extends State<MobileAlignedGrid> {
           Padding(
             padding: const EdgeInsets.only(bottom: 4),
             child: Text(
-              side == SourceSide.a ? context.l10n.sourceA : context.l10n.sourceB,
-              style: const TextStyle(
+              side == SourceSide.a
+                  ? context.l10n.sourceA
+                  : context.l10n.sourceB,
+              style: TextStyle(
                 fontFamily: DytavaTypography.primaryFont,
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
-                color: DytavaColors.textPrimary,
+                color: palette.textPrimary,
               ),
             ),
           ),
@@ -393,7 +402,7 @@ class _MobileAlignedGridState extends State<MobileAlignedGrid> {
                           width: scaledIndexW,
                           height: scaledRowH,
                           header: true,
-                          bg: DytavaColors.softBlue,
+                          bg: palette.infoBg,
                         ),
                         for (final m in mappings)
                           cell(
@@ -401,7 +410,7 @@ class _MobileAlignedGridState extends State<MobileAlignedGrid> {
                             width: scaledColW,
                             height: scaledRowH,
                             header: true,
-                            bg: DytavaColors.softBlue,
+                            bg: palette.infoBg,
                           ),
                       ],
                     ),
@@ -422,15 +431,16 @@ class _MobileAlignedGridState extends State<MobileAlignedGrid> {
                                 key: ValueKey(
                                   'aligned-${side.name}-${record?.id ?? "gap-$i"}',
                                 ),
-                                label:
-                                    'Dòng ${side.name.toUpperCase()} ${record == null ? "trống" : record.ordinal + 1} · ${kind(row)}',
+                                label: context.l10n.isVietnamese
+                                    ? 'Dòng ${side.name.toUpperCase()} ${record == null ? "trống" : record.ordinal + 1} · ${kind(row)}'
+                                    : 'Row ${side.name.toUpperCase()} ${record == null ? "empty" : record.ordinal + 1} · ${kind(row)}',
                                 child: cell(
                                   record == null
                                       ? '—'
                                       : '${record.ordinal + 1}',
                                   width: scaledIndexW,
                                   height: scaledRowH,
-                                  bg: color(kind(row)),
+                                  bg: color(kind(row), palette),
                                   tap: () => showModalBottomSheet<void>(
                                     context: context,
                                     builder: (_) => Padding(
@@ -463,6 +473,7 @@ class _MobileAlignedGridState extends State<MobileAlignedGrid> {
                                             : c?.decision.status.name
                                                       .toUpperCase() ??
                                                   kind(row),
+                                        palette,
                                       ),
                                       tap: c == null
                                           ? null
@@ -551,15 +562,18 @@ class _MobileAlignedGridState extends State<MobileAlignedGrid> {
                         vertical: 5,
                       ),
                       decoration: BoxDecoration(
-                        color: DytavaColors.modifiedBg,
+                        color: context.dytavaColors.modifiedBg,
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Text(
-                        context.l10n.diffIndexRatio(_activeDiffCursor + 1, _diffLocations.length),
-                        style: const TextStyle(
+                        context.l10n.diffIndexRatio(
+                          _activeDiffCursor + 1,
+                          _diffLocations.length,
+                        ),
+                        style: TextStyle(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w700,
-                          color: DytavaColors.modified,
+                          color: context.dytavaColors.modified,
                         ),
                       ),
                     ),

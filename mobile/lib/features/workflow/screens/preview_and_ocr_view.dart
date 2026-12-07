@@ -29,6 +29,7 @@ class PreviewScreenView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final palette = context.dytavaColors;
     final source = flow.slot(flow.activeSide);
     final snapshot = source.snapshot;
     final info = source.artifact == null
@@ -41,7 +42,7 @@ class PreviewScreenView extends StatelessWidget {
           Text(
             'INPUT / ${source.side == SourceSide.a ? '01' : '02'}',
             style: DytavaTypography.labelSmall.copyWith(
-              color: DytavaColors.primary,
+              color: palette.primaryAccent,
             ),
           ),
           const SizedBox(height: 14),
@@ -214,14 +215,14 @@ class PreviewScreenView extends StatelessWidget {
             ),
           const SizedBox(height: 20),
           WorkflowSectionCard(
-            color: DytavaColors.primaryLight,
+            color: palette.primaryContainer,
             border: Border.all(color: Colors.transparent),
             children: [
               Text(l10n.quickCompareTitle, style: DytavaTypography.titleSmall),
               const SizedBox(height: 8),
               Text(
                 l10n.autoDetectSheetsColumns,
-                style: DytavaTypography.bodyMedium,
+                style: DytavaTypography.bodyMediumOf(context),
               ),
             ],
           ),
@@ -348,6 +349,7 @@ class OcrReviewScreenView extends StatelessWidget {
 
   Widget _buildFixtureReview(BuildContext context, SourceSlot source) {
     final l10n = context.l10n;
+    final palette = context.dytavaColors;
     final cells = source.review?.cells ?? const <ReviewCell>[];
     final allReviewed =
         cells.isNotEmpty && cells.every((c) => reviewedCells.contains(c.id));
@@ -362,25 +364,25 @@ class OcrReviewScreenView extends StatelessWidget {
           const SizedBox(height: 12),
           Text(
             source.artifact?.label ?? l10n.imageSpreadsheet,
-            style: DytavaTypography.bodyMedium,
+            style: DytavaTypography.bodyMediumOf(context),
           ),
           const SizedBox(height: 16),
           WorkflowSectionCard(
-            color: DytavaColors.modifiedBg,
+            color: palette.modifiedBg,
             border: Border.all(color: Colors.transparent),
             children: [
               Text(l10n.checkOcrTitle, style: DytavaTypography.titleSmall),
               const SizedBox(height: 8),
               Text(
                 l10n.reviewOcrHint,
-                style: DytavaTypography.bodySmall,
+                style: DytavaTypography.bodySmallOf(context),
               ),
             ],
           ),
           Text(
             l10n.cellsNeedReviewCount(cells.length - reviewedCells.length),
             style: DytavaTypography.titleSmall.copyWith(
-              color: DytavaColors.modified,
+              color: palette.modified,
             ),
           ),
           const SizedBox(height: 16),
@@ -586,6 +588,7 @@ class _OcrNativeTaskFlowViewState extends State<_OcrNativeTaskFlowView> {
   // ===========================================================================
 
   Widget _buildLoadingView() {
+    final palette = context.dytavaColors;
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
@@ -598,14 +601,14 @@ class _OcrNativeTaskFlowViewState extends State<_OcrNativeTaskFlowView> {
               child: CircularProgressIndicator(strokeWidth: 2.6),
             ),
             const SizedBox(height: 16),
-            const Text(
-              'Đang quét bảng…',
+            Text(
+              context.l10n.ocrScanningTable,
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontFamily: DytavaTypography.primaryFont,
                 fontSize: 15,
                 fontWeight: FontWeight.w600,
-                color: DytavaColors.textPrimary,
+                color: palette.textPrimary,
               ),
             ),
             TextButton(
@@ -684,7 +687,7 @@ class _OcrNativeTaskFlowViewState extends State<_OcrNativeTaskFlowView> {
                         ),
                         IconButton(
                           key: const ValueKey('ocr-flip-horizontal-button'),
-                          tooltip: 'Lật ngang ảnh',
+                          tooltip: context.l10n.ocrFlipHorizontal,
                           visualDensity: VisualDensity.compact,
                           onPressed: () => _applyImageTransform(
                             flipHorizontal: !_flipHorizontal,
@@ -699,7 +702,7 @@ class _OcrNativeTaskFlowViewState extends State<_OcrNativeTaskFlowView> {
                         ),
                         IconButton(
                           key: const ValueKey('ocr-flip-vertical-button'),
-                          tooltip: 'Lật dọc ảnh',
+                          tooltip: context.l10n.ocrFlipVertical,
                           visualDensity: VisualDensity.compact,
                           onPressed: () => _applyImageTransform(
                             flipVertical: !_flipVertical,
@@ -717,7 +720,7 @@ class _OcrNativeTaskFlowViewState extends State<_OcrNativeTaskFlowView> {
                         ),
                         IconButton(
                           key: const ValueKey('ocr-zoom-out-button'),
-                          tooltip: 'Thu nhỏ ảnh',
+                          tooltip: context.l10n.ocrZoomOut,
                           visualDensity: VisualDensity.compact,
                           onPressed: _zoomScale > 1.0
                               ? () => _setZoom(_zoomScale - 0.5)
@@ -730,7 +733,7 @@ class _OcrNativeTaskFlowViewState extends State<_OcrNativeTaskFlowView> {
                         ),
                         IconButton(
                           key: const ValueKey('ocr-zoom-in-button'),
-                          tooltip: 'Phóng to ảnh',
+                          tooltip: context.l10n.ocrZoomIn,
                           visualDensity: VisualDensity.compact,
                           onPressed: _zoomScale < 4.0
                               ? () => _setZoom(_zoomScale + 0.5)
@@ -743,7 +746,7 @@ class _OcrNativeTaskFlowViewState extends State<_OcrNativeTaskFlowView> {
                         ),
                         IconButton(
                           key: const ValueKey('ocr-zoom-reset-button'),
-                          tooltip: 'Đặt lại khung & thu phóng',
+                          tooltip: context.l10n.ocrZoomReset,
                           visualDensity: VisualDensity.compact,
                           onPressed: () {
                             _setZoom(1.0);
@@ -874,6 +877,7 @@ class _OcrNativeTaskFlowViewState extends State<_OcrNativeTaskFlowView> {
     required String description,
   }) {
     final l10n = context.l10n;
+    final palette = context.dytavaColors;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -882,38 +886,38 @@ class _OcrNativeTaskFlowViewState extends State<_OcrNativeTaskFlowView> {
         Container(
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
-            color: DytavaColors.white,
+            color: palette.surface,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: DytavaColors.subtleBorder),
+            border: Border.all(color: palette.subtleBorder),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Align(
+              Align(
                 alignment: Alignment.centerLeft,
                 child: Icon(
                   Icons.table_rows_outlined,
                   size: 32,
-                  color: DytavaColors.textSecondary,
+                  color: palette.textSecondary,
                 ),
               ),
               const SizedBox(height: 12),
               Text(
                 title,
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: DytavaTypography.primaryFont,
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
-                  color: DytavaColors.textPrimary,
+                  color: palette.textPrimary,
                 ),
               ),
               const SizedBox(height: 8),
               Text(
                 description,
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: DytavaTypography.primaryFont,
                   fontSize: 14.5,
-                  color: DytavaColors.textSecondary,
+                  color: palette.textSecondary,
                   height: 1.45,
                 ),
               ),
@@ -940,6 +944,7 @@ class _OcrNativeTaskFlowViewState extends State<_OcrNativeTaskFlowView> {
     OcrSession session,
   ) {
     final l10n = context.l10n;
+    final palette = context.dytavaColors;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -948,38 +953,38 @@ class _OcrNativeTaskFlowViewState extends State<_OcrNativeTaskFlowView> {
         Container(
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
-            color: DytavaColors.white,
+            color: palette.surface,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: DytavaColors.subtleBorder),
+            border: Border.all(color: palette.subtleBorder),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Align(
+              Align(
                 alignment: Alignment.centerLeft,
                 child: Icon(
                   Icons.error_outline_rounded,
                   size: 32,
-                  color: DytavaColors.different,
+                  color: palette.different,
                 ),
               ),
               const SizedBox(height: 12),
               Text(
                 l10n.cannotRecognizeImage,
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: DytavaTypography.primaryFont,
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
-                  color: DytavaColors.textPrimary,
+                  color: palette.textPrimary,
                 ),
               ),
               const SizedBox(height: 8),
               Text(
                 session.error ?? l10n.cannotRecognizeImageDesc,
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: DytavaTypography.primaryFont,
                   fontSize: 14.5,
-                  color: DytavaColors.textSecondary,
+                  color: palette.textSecondary,
                   height: 1.45,
                 ),
               ),
@@ -1002,12 +1007,13 @@ class _OcrNativeTaskFlowViewState extends State<_OcrNativeTaskFlowView> {
   }
 
   Widget _buildCompactSourceRow(BuildContext context, OcrSession session) {
+    final palette = context.dytavaColors;
     final processed = session.processed;
     return Material(
-      color: DytavaColors.white,
+      color: palette.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
-        side: const BorderSide(color: DytavaColors.subtleBorder),
+        side: BorderSide(color: palette.subtleBorder),
       ),
       child: InkWell(
         key: const ValueKey('ocr-zoom-source-image'),
@@ -1021,9 +1027,9 @@ class _OcrNativeTaskFlowViewState extends State<_OcrNativeTaskFlowView> {
                 width: 44,
                 height: 36,
                 decoration: BoxDecoration(
-                  color: DytavaColors.background,
+                  color: palette.surfaceMuted,
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: DytavaColors.subtleBorder),
+                  border: Border.all(color: palette.subtleBorder),
                 ),
                 clipBehavior: Clip.antiAlias,
                 alignment: Alignment.center,
@@ -1033,21 +1039,21 @@ class _OcrNativeTaskFlowViewState extends State<_OcrNativeTaskFlowView> {
                         fit: BoxFit.cover,
                         gaplessPlayback: true,
                       )
-                    : const Icon(
+                    : Icon(
                         Icons.image_outlined,
                         size: 18,
-                        color: DytavaColors.textSecondary,
+                        color: palette.textSecondary,
                       ),
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
                   context.l10n.viewSourceImage,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: DytavaTypography.primaryFont,
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
-                    color: DytavaColors.textPrimary,
+                    color: palette.textPrimary,
                   ),
                 ),
               ),
@@ -1072,15 +1078,21 @@ class _OcrNativeTaskFlowViewState extends State<_OcrNativeTaskFlowView> {
 
   Widget _buildCleanEditableTable(BuildContext context, OcrSession session) {
     final l10n = context.l10n;
+    final palette = context.dytavaColors;
     final grid = session.grid;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _buildCompactSourceRow(context, session),
+        if (session.error != null)
+          Text(session.error!, style: DytavaTypography.bodySmallOf(context)),
         if (session.routing?.reason != null)
           Padding(
             padding: const EdgeInsets.only(top: 8),
-            child: Text(session.routing!.reason!, style: DytavaTypography.bodySmall),
+            child: Text(
+              session.routing!.reason!,
+              style: DytavaTypography.bodySmallOf(context),
+            ),
           ),
         if (session.flaggedCellCount > 0)
           TextButton.icon(
@@ -1106,11 +1118,11 @@ class _OcrNativeTaskFlowViewState extends State<_OcrNativeTaskFlowView> {
             Expanded(
               child: Text(
                 l10n.rowColFormat(grid.rowCount, grid.columnCount),
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: DytavaTypography.primaryFont,
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
-                  color: DytavaColors.textPrimary,
+                  color: palette.textPrimary,
                 ),
               ),
             ),
@@ -1132,9 +1144,9 @@ class _OcrNativeTaskFlowViewState extends State<_OcrNativeTaskFlowView> {
         const SizedBox(height: 8),
         Container(
           decoration: BoxDecoration(
-            color: DytavaColors.white,
+            color: palette.surface,
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: DytavaColors.subtleBorder),
+            border: Border.all(color: palette.subtleBorder),
           ),
           clipBehavior: Clip.antiAlias,
           child: SingleChildScrollView(
@@ -1165,14 +1177,14 @@ class _OcrNativeTaskFlowViewState extends State<_OcrNativeTaskFlowView> {
                 for (var r = 0; r < grid.rowCount; r++)
                   DataRow(
                     color: WidgetStatePropertyAll(
-                      grid.hasHeader && r == 0
-                          ? DytavaColors.primaryLight
+                      r < grid.headerRowCount
+                          ? palette.primaryContainer
                           : null,
                     ),
                     cells: [
                       DataCell(
                         Text(
-                          grid.hasHeader && r == 0 ? l10n.headerLabel : '${r + 1}',
+                          r < grid.headerRowCount ? l10n.headerLabel : '${r + 1}',
                           style: DytavaTypography.labelSmall,
                         ),
                       ),
@@ -1197,8 +1209,14 @@ class _OcrNativeTaskFlowViewState extends State<_OcrNativeTaskFlowView> {
     OcrSession session,
     OcrCellRef ref,
   ) {
+    final palette = context.dytavaColors;
     final text = session.currentText(ref);
     final cell = session.grid.cells[ref.row][ref.column];
+    if(cell.effectiveState==OcrCellState.mergedCovered) {
+      return DataCell(
+        Text('↖', semanticsLabel: context.l10n.ocrMergedCellPart),
+      );
+    }
     final hasWarning = cell.risks.isNotEmpty;
     return DataCell(
       ConstrainedBox(
@@ -1208,9 +1226,7 @@ class _OcrNativeTaskFlowViewState extends State<_OcrNativeTaskFlowView> {
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
           style: DytavaTypography.dataSmall.copyWith(
-            color: hasWarning
-                ? DytavaColors.modified
-                : DytavaColors.textPrimary,
+            color: hasWarning ? palette.modified : palette.textPrimary,
             fontWeight: hasWarning ? FontWeight.w700 : FontWeight.w500,
           ),
         ),
@@ -1281,13 +1297,14 @@ class _OcrNativeTaskFlowViewState extends State<_OcrNativeTaskFlowView> {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: DytavaColors.surface,
+      backgroundColor: context.dytavaColors.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (sheetContext) => ListenableBuilder(
         listenable: session,
         builder: (context, _) {
+          final palette = context.dytavaColors;
           final grid = session.grid;
           return ConstrainedBox(
             constraints: BoxConstraints(
@@ -1306,11 +1323,11 @@ class _OcrNativeTaskFlowViewState extends State<_OcrNativeTaskFlowView> {
                 children: [
                   Text(
                     context.l10n.tableStructureTitle,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: DytavaTypography.primaryFont,
                       fontSize: 18,
                       fontWeight: FontWeight.w700,
-                      color: DytavaColors.textPrimary,
+                      color: palette.textPrimary,
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -1319,10 +1336,10 @@ class _OcrNativeTaskFlowViewState extends State<_OcrNativeTaskFlowView> {
                       Expanded(
                         child: Text(
                           context.l10n.columnCountLabel,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontFamily: DytavaTypography.primaryFont,
                             fontSize: 15,
-                            color: DytavaColors.textPrimary,
+                            color: palette.textPrimary,
                           ),
                         ),
                       ),
@@ -1357,15 +1374,25 @@ class _OcrNativeTaskFlowViewState extends State<_OcrNativeTaskFlowView> {
                     activeThumbColor: DytavaColors.primary,
                     title: Text(
                       context.l10n.firstRowIsHeader,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: DytavaTypography.primaryFont,
                         fontSize: 15,
-                        color: DytavaColors.textPrimary,
+                        color: palette.textPrimary,
                       ),
                     ),
                     value: grid.hasHeader,
                     onChanged: session.setHasHeader,
                   ),
+                  Row(children: [
+                    Expanded(child: Text(context.l10n.ocrHeaderRowsCount)),
+                    IconButton(key:const ValueKey('ocr-header-rows-decrease'),
+                      onPressed:grid.headerRowCount>0?()=>session.setHeaderRowCount(grid.headerRowCount-1):null,
+                      icon:const Icon(Icons.remove_circle_outline)),
+                    Text('${grid.headerRowCount}'),
+                    IconButton(key:const ValueKey('ocr-header-rows-increase'),
+                      onPressed:grid.headerRowCount<grid.rowCount-1?()=>session.setHeaderRowCount(grid.headerRowCount+1):null,
+                      icon:const Icon(Icons.add_circle_outline)),
+                  ]),
                   const SizedBox(height: 8),
                   Wrap(
                     spacing: 8,
@@ -1415,42 +1442,50 @@ class _OcrNativeTaskFlowViewState extends State<_OcrNativeTaskFlowView> {
     final l10n = context.l10n;
     final cell = session.grid.cells[ref.row][ref.column];
     final controller = TextEditingController(text: session.currentText(ref));
-    final isHeader = session.grid.hasHeader && ref.row == 0;
+    final isHeader = ref.row < session.grid.headerRowCount;
 
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: DytavaColors.surface,
+      backgroundColor: context.dytavaColors.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (sheetContext) => Padding(
-        padding: EdgeInsets.fromLTRB(
-          20,
-          16,
-          20,
-          20 + MediaQuery.viewInsetsOf(sheetContext).bottom,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    isHeader
-                        ? l10n.headerColumnCoordinates(ref.column + 1)
-                        : l10n.cellCoordinates(ref.row + 1, ref.column + 1),
-                    style: const TextStyle(
-                      fontFamily: DytavaTypography.primaryFont,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                      color: DytavaColors.textPrimary,
+      builder: (sheetContext) {
+        final palette = sheetContext.dytavaColors;
+        return SafeArea(
+          top: false,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.88,
+            ),
+            child: SingleChildScrollView(
+              padding: EdgeInsets.fromLTRB(
+                20,
+                16,
+                20,
+                20 + MediaQuery.viewInsetsOf(sheetContext).bottom,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      isHeader
+                          ? l10n.headerColumnCoordinates(ref.column + 1)
+                          : l10n.cellCoordinates(ref.row + 1, ref.column + 1),
+                      style: TextStyle(
+                        fontFamily: DytavaTypography.primaryFont,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                        color: palette.textPrimary,
+                      ),
                     ),
                   ),
-                ),
                 if (cell.recognizedText != null &&
                     cell.recognizedText!.trim().contains(' '))
                   TextButton(
@@ -1462,8 +1497,14 @@ class _OcrNativeTaskFlowViewState extends State<_OcrNativeTaskFlowView> {
                   ),
               ],
             ),
+            if (cell.rowSpan>1 || cell.columnSpan>1)
+              TextButton.icon(key:ValueKey('ocr-split-merged-$ref'),
+                onPressed:(){session.splitMergedCell(ref);Navigator.pop(sheetContext);},
+                icon:const Icon(Icons.call_split),
+                label:Text(l10n.ocrSplitMergedCell(cell.rowSpan, cell.columnSpan))),
             if (cell.risks.isNotEmpty)
-              Flexible(
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 140),
                 child: SingleChildScrollView(
                   child: Text([
                     for (final risk in cell.risks) '${risk.label}: ${risk.help}',
@@ -1480,7 +1521,7 @@ class _OcrNativeTaskFlowViewState extends State<_OcrNativeTaskFlowView> {
               TextButton.icon(
                 key: ValueKey('ocr-retry-cell-$ref'),
                 icon: const Icon(Icons.document_scanner_outlined),
-                label: const Text('Nhận dạng lại ô — dùng làm đề xuất'),
+                label: Text(l10n.ocrRerecognizeCellSuggestion),
                 onPressed: () async {
                   try {
                     final suggestion = await session.suggestCellRecognition(ref);
@@ -1525,7 +1566,10 @@ class _OcrNativeTaskFlowViewState extends State<_OcrNativeTaskFlowView> {
             ),
           ],
         ),
-      ),
+          ),
+        ),
+      );
+      },
     );
   }
 

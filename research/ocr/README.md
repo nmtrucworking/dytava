@@ -1,7 +1,9 @@
 # DYTAVA Table Recognition — implementation and evidence
 
 Updated: 2026-12-06. One integrated backlog; this is **not** a completed 30/30
-acceptance report. Production text recognition remains bundled ML Kit Latin.
+acceptance report. Production text recognition remains bundled ML Kit Latin. The continuation adds
+a working optional PP-OCRv6 Tiny + SLANet_plus Android benchmark build; see
+[model integration](ANDROID_MODELS.md) and [native evidence](paddle-device-evidence.json).
 
 ## Executable implementation
 
@@ -10,8 +12,9 @@ acceptance report. Production text recognition remains bundled ML Kit Latin.
   geometric proposal and flag disagreement. An explicit column override wins.
 - `table_structure.dart`, `table_graph.dart`: validate complete slot coverage,
   logical and physical non-overlap, spans, adjacency and hierarchical headers.
-  These models can represent merged cells; automatic merged-cell recognition and
-  lossless multi-level-header import are **not** enabled by this change.
+  Missing internal border segments now produce validated rectangular merged cells.
+  Users select the header band; merged header paths become column names without
+  duplicating body values. Body merges block import until explicitly split.
 - `cell_assignment.dart`: row buckets, exclusive token ownership, explicit
   missing/ambiguous token lists, multiline text, located empty cells. A region
   without text is `missingDetection`, not proof of a genuinely blank cell.
@@ -28,9 +31,18 @@ acceptance report. Production text recognition remains bundled ML Kit Latin.
 - Production OCR import bypasses `DemoInputPort`. Frozen data values carry source
   polygon, geometry, engine and receipt. Content digest binding also rejects a
   previously committed table after edits are re-confirmed without a new commit.
+- Long/wide ML Kit images use bounded overlapping tiles, with exclusive native
+  execution and source-coordinate rebasing. Overlap disagreements retain raw
+  alternatives and raise cell review risks rather than silently choosing text.
+- Import validates source hashes, receipts, all header/data revisions and content
+  digests. Frozen tables retain header receipts and image capability losses. This
+  improves the current mobile handoff; the complete target 0.2 wire-schema migration
+  and required manual region annotation for unknown source polygons remain open.
 - Preprocessing validates PNG/JPEG dimensions before pixel-buffer allocation,
   enforces 12 MP, rejects degenerate/crossing crop corners, retains exact current
-  bilinear geometry. This is **not** a new homography/deskew/CLAHE implementation.
+  sampling geometry. Perspective crops now use a true homography with the same
+  mapping for pixel sampling and provenance; full-frame/legacy geometry stays
+  bilinear. Deskew/CLAHE/shadow removal remain unfinished.
 
 Confidence dimensions are separate optional diagnostic values. Unknown values
 remain null. No calibration dataset or calibrated probability is claimed. Image
@@ -39,12 +51,25 @@ detection, and are not an automatic retake gate.
 
 ## Verification record
 
-[Measured local verification](verification.json): static analysis clean, 192 mobile
-tests (including 35 OCR), 18 Core tests, 4 evaluator tests and the updated review
-widget passed. ARM64 split APK built at 39.2 decimal MB with arm64-v8a as its only
-native ABI. The unsplit build was 57.9 MB due to transitive ML Kit native libraries
-for other ABIs. The 40 MB ceiling passes; the 30 MB target does not. This records
-local software checks and APK packaging, not model accuracy or device acceptance.
+[Continuation verification](continuation-verification.json): static analysis clean,
+41 OCR module tests passed, plus one native smoke covering Tiny and SLANet on
+an ARM64 API 35 emulator. Other mobile/Core/web suites were not rerun in this
+continuation. The [earlier baseline record](verification.json) retains its prior
+192-mobile/18-Core/4-evaluator run and APK hash as historical evidence.
+
+The latest default ARM64 APK is now **18.6 decimal MB**, reduced from 39.3 MB
+by compressed native packaging and separate Dart symbols. It retains identical
+third-party native binaries and asset content and passes the 30 MB target.
+See [APK optimization](APK_SIZE_OPTIMIZATION.md) and its artifact/installation
+[evidence](apk-size-optimization.json). Earlier verification files keep their
+historical sizes/hashes from before compact packaging; their APK paths may now
+contain the newer build.
+
+The opt-in candidate's historical uncompressed release measured 92.2 MB; see
+[candidate size evidence](paddle-apk-evidence.json). Compact packaging now also
+applies to future candidate builds, whose size must be measured again; that
+candidate is not the 18.6 MB default APK. A successful native forward pass is not
+an accuracy or physical-device acceptance result.
 
 ## Reproducible checks
 
@@ -53,7 +78,7 @@ From `mobile/`:
 ```sh
 flutter analyze --no-pub
 flutter test --reporter expanded
-flutter build apk --release --target-platform android-arm64 --split-per-abi
+python3 tool/build_compact_apk.py --max-mb 20
 python3 tool/run_ocr_device_test.py --device DEVICE_ID
 ```
 
@@ -99,43 +124,42 @@ annotation verification remain mandatory before accepting external datasets.
 | ID | Status and remaining evidence |
 | --- | --- |
 | OCR-01 | Existing 24-test OCR baseline ran successfully; device latency/RAM and pre-change APK baseline not measured |
-| OCR-02 | Pending verified Paddle model artifacts, license, tokenizer, preprocessing/output contract and native inference |
-| OCR-03 | Pending SLANet/teacher artifacts, decoding and runtime validation |
-| OCR-04 | Partial: allocation/crop guards; adaptive enhancement/deskew/shadow removal pending |
+| OCR-02 | Tiny artifacts/license/SHA-256 locked; official Android SDK forward pass verified on API 35 emulator. Small and Latin candidates pending |
+| OCR-03 | SLANet_plus ONNX native forward pass and Dart topology decoder integrated; corpus accuracy and teacher models pending |
+| OCR-04 | True projective homography and source mapping implemented; deskew/shadow removal/CLAHE pending |
 | OCR-05 | Partial: contrast/clipping diagnostics; calibrated quality/retake assessment pending |
-| OCR-06 | Implemented conservative ruled/geometric router; learned structure routing pending |
-| OCR-07 | Added continuous-line geometry and fallback; camera/irregular-border evaluation pending |
+| OCR-06 | Ruled/geometric + optional SLANet provider, visible fallback on invalid learned output; measured routing benefits pending |
+| OCR-07 | Segment-based ruled topology recognizes rectangular merges; ambiguous broken borders reject to review; camera evaluation pending |
 | OCR-08 | Domain graph and span validation implemented; learned graph reconstruction pending |
-| OCR-09 | Domain representation implemented; automatic merges and multi-level-header import/UI pending |
-| OCR-10 | Adaptive tiling/overlap deduplication pending |
+| OCR-09 | Ruled header merges, multi-row header paths, review controls and explicit data-merge split implemented; broader complex-table corpus pending |
+| OCR-10 | Bounded sequential ML Kit tiling, coordinate rebasing and overlap alternatives implemented; long-page device benchmark pending |
 | OCR-11 | Implemented exclusive region assignment and unassigned-token reporting |
 | OCR-12 | Partial: optional confidence dimensions; calibration pending |
 | OCR-13 | Implemented bounded cell retry as a reviewed suggestion; measured benefit pending |
 | OCR-14 | Implemented advisory semantic rules; column-context/sum/key validators pending |
 | OCR-15 | Existing NFC and Vietnamese regression tests preserved; corpus-level recognition evaluation pending |
-| OCR-16 | Existing reviewed `InputSnapshot` bridge preserved; full Input Contract 0.2 migration pending |
-| OCR-17 | Removed OCR demo storage; per-value evidence and content binding added; complete contract migration pending |
-| OCR-18 | Added warnings, original-image overlay, next-risk navigation, retry and cancellation; multi-table/merge editor pending |
+| OCR-16 | Header/data receipt binding validated before current `InputSnapshot`; capability losses emitted; full Input Contract 0.2 wire migration pending |
+| OCR-17 | Header provenance, content/source/revision checks added; strict missing-region annotation and complete contract migration pending |
+| OCR-18 | Added header-row controls, covered-slot display, data-merge split and error feedback; multi-table selection and arbitrary merge editor pending |
 | OCR-19 | Dataset schema/audit tooling provided; 5,000 annotated samples not collected |
 | OCR-20 | Dataset imports/license validation pending |
 | OCR-21 | Training/distillation/quantization pending data and artifacts |
-| OCR-22 | ONNX runtime integration/optimization pending model validation |
-| OCR-23 | No new inference dependency/model shipped; measured APK budget remains an acceptance gate |
-| OCR-24 | Pending physical Android device (none connected during implementation) |
+| OCR-22 | Optional ONNX Runtime 1.21.1 + official OpenCV 4.10.0 native integration runs; custom runtime/quantization optimization pending |
+| OCR-23 | Default compact APK is 18.6 MB and passes 30 MB target; optional model/runtime pruning remains pending |
+| OCR-24 | API 35 ARM64 emulator native smoke passed: Tiny 4,212 ms, cold model load 274 ms; SLANet 905 ms. Physical device/peak RAM/stress pending |
 | OCR-25 | Evaluation tooling added; B00–B11/REF and ablation runs pending |
 | OCR-26 | Pareto helper implemented; measured configurations and pruning decision pending |
 | OCR-27 | Core/mobile regression commands recorded; results in verification evidence |
-| OCR-28 | INP-012 and implementation ADR synchronized; expanded SRS/NFR and contract migration pending |
+| OCR-28 | ADR, INP-012, SRS and NFR implementation/target status synchronized; contract migration pending |
 | OCR-29 | Added input guards/cancel/stale-result tests; offline device/privacy/stress verification pending |
-| OCR-30 | ARM64 split APK built: 39.2 MB, only arm64-v8a; below 40 MB ceiling, above 30 MB target; production signing/device acceptance pending |
+| OCR-30 | Updated ARM64 default and opt-in candidate releases built; current sizes/hashes in continuation evidence; production signing and device acceptance pending |
 
 ## Model integration gate
 
-The pasted strategy's model versions, sizes and deployment claims are hypotheses
-until verified from official artifacts. Official-source browsing failed in this
-session. No PP-OCRv6/SLANet model, substitute output, no-op native bridge, new
-runtime dependency or automatic model download is presented as working inference.
-Before activation record artifact URL/license/SHA-256, tensor shape/dtype,
-normalization/resize/token vocabulary, decoder, quantization comparison and
-measured device accuracy/RAM/latency/APK delta. Keep ML Kit as baseline until an
-actual candidate demonstrates an acceptable accuracy/resource tradeoff.
+Official GitHub/model sources are now accessible. The optional candidate vendors
+the official SDK at an immutable commit, locks all model artifact checksums, and
+uses real ONNX forward passes. See [Android integration details](ANDROID_MODELS.md).
+Its 14,082,973-byte text/structure model pack exceeds the 8 MB model goal before
+runtime/dependencies. It remains a benchmark candidate with ML Kit as default.
+No model accuracy gain, calibration, quantization benefit or physical-device
+acceptance is inferred from a successful forward-pass smoke test.

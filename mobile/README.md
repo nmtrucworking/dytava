@@ -44,12 +44,22 @@ flutter build apk --debug
 
 Tại Home chọn **Bắt đầu so sánh**, chọn hai tệp hoặc thử dữ liệu mẫu. Bộ mẫu có các ô trùng, tương đương, khác biệt và một hàng thêm; diagnostic hai giá trị vẫn nhận A=`8.5`, B=`8,5`.
 
-Các bản APK sau khi build nằm tại `mobile/build/app/outputs/flutter-apk/`:
-- `app-armeabi-v7a-release.apk`: ~27.3 MB (`28,639,883` bytes, SHA-256: `7298f8bcaf84a3a0448007b49999bb785bd04bd2e6c1b4470151e2f176eb8774`)
-- `app-arm64-v8a-release.apk`: ~33.4 MB (`35,003,249` bytes, SHA-256: `a14cfa2fc36c294b62293642ea7317da1e605e7759bdc640da8b62f019f50cd3`)
-- `app-x86_64-release.apk`: ~35.4 MB (`37,154,072` bytes, SHA-256: `923bddb7b88efc8f629e53c6789446054a21f60cc055159131b40986fcf1f403`)
-- `app-release.apk` (Universal APK): ~88.3 MB (`92,614,380` bytes, SHA-256: `527ccf56b1afb5e62b7c2931d0c7ba75d707b73ca711f5611099dd9acedd21bf`)
-- `app-debug.apk`: `build/app/outputs/flutter-apk/app-debug.apk` (`226,165,232` bytes, SHA-256: `02d3fae8e97d5510a8581bd109609c405f63964ecfe5e11549413f45f6c245fa`)
+APK ARM64 gọn (06/12/2026): **18,6 MB**, giảm khoảng **53%** so với bản
+39,3 MB trước đó. Build tái lập tại `mobile/`:
+
+```bash
+python3 tool/build_compact_apk.py --max-mb 20
+```
+
+File chính: `build/app/outputs/flutter-apk/app-arm64-v8a-release.apk`.
+File debug symbols đi kèm: `app-arm64-v8a-release-symbols.zip` trong cùng thư mục;
+phải giữ cùng APK để phân tích crash sau này. Script tạo APK ARM64 và báo cáo
+hash/ngân sách, giữ OCR offline ML Kit và tài nguyên hiện có. Các ABI khác và
+Universal APK không được đo lại trong lần tối ưu này.
+
+APK nhỏ hơn nhờ nén thư viện native và tách debug symbols. Android giải nén
+thư viện khi cài, nên đây là dung lượng file tải về; dung lượng sau cài đặt và RAM
+không giảm tương ứng. [Chi tiết và bằng chứng](../research/ocr/APK_SIZE_OPTIMIZATION.md).
 
 ## Branding
 

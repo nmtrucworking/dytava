@@ -21,6 +21,7 @@ class MappingScreenView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.dytavaColors;
     final a = flow.slot(SourceSide.a).snapshot!;
     final b = flow.slot(SourceSide.b).snapshot!;
     final config = flow.config;
@@ -31,12 +32,15 @@ class MappingScreenView extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const SizedBox(height: 4),
-          Text(context.l10n.matchYourColumns, style: DytavaTypography.titleLarge),
+          Text(
+            context.l10n.matchYourColumns,
+            style: DytavaTypography.titleLarge,
+          ),
           const SizedBox(height: 2),
           Text(
             '${a.sheetName ?? 'Original'} → ${b.sheetName ?? 'Updated'}',
             style: DytavaTypography.titleSmall.copyWith(
-              color: DytavaColors.primary,
+              color: palette.primaryAccent,
             ),
           ),
           const SizedBox(height: 8),
@@ -54,10 +58,10 @@ class MappingScreenView extends StatelessWidget {
                         style: DytavaTypography.titleSmall,
                       ),
                     ),
-                    const Icon(
+                    Icon(
                       Icons.arrow_forward,
                       size: 16,
-                      color: DytavaColors.textSecondary,
+                      color: palette.textSecondary,
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -67,9 +71,10 @@ class MappingScreenView extends StatelessWidget {
                                   'mapping-${field.id}-${chosen[field.id]}',
                                 ),
                                 isExpanded: true,
+                                dropdownColor: palette.surfaceElevated,
                                 value: chosen[field.id] ?? '',
                                 style: DytavaTypography.titleSmall.copyWith(
-                                  color: DytavaColors.primary,
+                                  color: palette.primaryAccent,
                                 ),
                                 items: [
                                   DropdownMenuItem(
@@ -157,7 +162,7 @@ class MappingScreenView extends StatelessWidget {
                   ],
                 ),
                 WorkflowCheckTile(
-                  label: 'Confirm current column mapping',
+                  label: context.l10n.confirmCurrentColumnMapping,
                   checked: config.mappingConfirmed,
                   onChanged: config.mappings.isNotEmpty || flow.structuralWorkbookOnly
                       ? (v) => flow.configure(config.copyWith(mappingConfirmed: v))
@@ -168,7 +173,7 @@ class MappingScreenView extends StatelessWidget {
             ),
             bottomBar: StickyBottomBar(
               child: WorkflowPrimaryButton(
-                label: 'Continue to comparison setup',
+                label: context.l10n.continueToComparisonSetup,
                 onPressed:
                     config.mappingConfirmed && flow.sheetMapping?.complete != false
                     ? onContinuePolicy
@@ -394,17 +399,17 @@ class PolicyScreenView extends StatelessWidget {
               key: ValueKey('type-${m.fieldA}-${config.rules[m.fieldA]?.type}'),
               initialValue:
                   config.rules[m.fieldA]?.type ?? SemanticType.freeText,
-              decoration: const InputDecoration(labelText: 'Data type'),
+              decoration: InputDecoration(labelText: context.l10n.dataTypeLabel),
               items: [
                 for (final type in SemanticType.values)
                   DropdownMenuItem(
                     value: type,
                     child: Text(switch (type) {
-                      SemanticType.identifier => 'Identifier',
-                      SemanticType.freeText => 'Text',
-                      SemanticType.decimal => 'Number',
-                      SemanticType.boolean => 'Boolean',
-                      SemanticType.percentage => 'Percentage',
+                      SemanticType.identifier => context.l10n.semanticIdentifier,
+                      SemanticType.freeText => context.l10n.semanticFreeText,
+                      SemanticType.decimal => context.l10n.semanticDecimal,
+                      SemanticType.boolean => context.l10n.semanticBoolean,
+                      SemanticType.percentage => context.l10n.semanticPercentage,
                     }),
                   ),
               ],
@@ -617,30 +622,36 @@ class PolicyScreenView extends StatelessWidget {
   }
 
   Widget _expand(String title, String summary, List<Widget> children) =>
-      Container(
-        margin: const EdgeInsets.only(bottom: 8),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Material(
-          type: MaterialType.transparency,
-          child: Theme(
-            data: DytavaTheme.lightTheme.copyWith(
-              dividerColor: Colors.transparent,
+      Builder(
+        builder: (context) {
+          final palette = context.dytavaColors;
+          return Container(
+            margin: const EdgeInsets.only(bottom: 8),
+            decoration: BoxDecoration(
+              color: palette.surface,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: palette.subtleBorder),
             ),
-            child: ExpansionTile(
-              title: Text(title, style: DytavaTypography.titleSmall),
-              subtitle: Text(
-                summary,
-                style: DytavaTypography.bodySmall.copyWith(
-                  color: DytavaColors.primary,
+            child: Material(
+              type: MaterialType.transparency,
+              child: Theme(
+                data: Theme.of(context).copyWith(
+                  dividerColor: Colors.transparent,
+                ),
+                child: ExpansionTile(
+                  title: Text(title, style: DytavaTypography.titleSmall),
+                  subtitle: Text(
+                    summary,
+                    style: DytavaTypography.bodySmall.copyWith(
+                      color: palette.primaryAccent,
+                    ),
+                  ),
+                  childrenPadding: const EdgeInsets.all(16),
+                  children: children,
                 ),
               ),
-              childrenPadding: const EdgeInsets.all(16),
-              children: children,
             ),
-          ),
-        ),
+          );
+        },
       );
 }

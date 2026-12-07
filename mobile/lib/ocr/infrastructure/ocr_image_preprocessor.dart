@@ -6,6 +6,7 @@ import 'package:image/image.dart' as img;
 
 import '../domain/ocr_models.dart';
 import '../domain/ocr_session.dart';
+import '../domain/projective_transform.dart';
 
 /// Step 2 of the OCR pipeline:
 /// - Decode with pixel ceiling guard (INP-ERR-004: max 12 MP)
@@ -45,6 +46,7 @@ abstract final class OcrImagePreprocessor {
           corners: g.corners,
           outputWidth: scaled.width,
           outputHeight: scaled.height,
+          warp: g.warp,
         ),
       );
     });
@@ -107,10 +109,19 @@ abstract final class OcrImagePreprocessor {
       throw const FormatException('INP-ERR-004: Tệp ảnh rỗng.');
     }
     // Read dimensions before allocating a decoded pixel buffer.
-    final decoder = img.findDecoderForData(rawBytes);
-    if (decoder == null ||
-        (decoder is! img.PngDecoder && decoder is! img.JpegDecoder)) {
-      throw const FormatException('INP-ERR-004: Chỉ hỗ trợ ảnh PNG/JPEG.');
+    // Check PNG/JPEG directly so Dart AOT tree-shakes unused image decoders
+    // (GIF, BMP, TIFF, WebP, EXR, PSD, etc.) out of libapp.so.
+    final img.Decoder decoder;
+    final pngDecoder = img.PngDecoder();
+    if (pngDecoder.isValidFile(rawBytes)) {
+      decoder = pngDecoder;
+    } else {
+      final jpegDecoder = img.JpegDecoder();
+      if (jpegDecoder.isValidFile(rawBytes)) {
+        decoder = jpegDecoder;
+      } else {
+        throw const FormatException('INP-ERR-004: Chỉ hỗ trợ ảnh PNG/JPEG.');
+      }
     }
     final info = decoder.startDecode(rawBytes);
     if (info == null ||
@@ -187,15 +198,22 @@ abstract final class OcrImagePreprocessor {
         height: outH,
         numChannels: rotated.numChannels,
       );
-      working = img.copyRectify(
-        rotated,
-        topLeft: img.Point(corners[0].x, corners[0].y),
-        topRight: img.Point(corners[1].x, corners[1].y),
-        bottomRight: img.Point(corners[2].x, corners[2].y),
-        bottomLeft: img.Point(corners[3].x, corners[3].y),
-        interpolation: img.Interpolation.linear,
-        toImage: target,
-      );
+      final homography = OcrProjectiveTransform(corners);
+      for (var y = 0; y < outH; y++) {
+        for (var x = 0; x < outW; x++) {
+          final p = homography.map(x / (outW - 1), y / (outH - 1));
+          target.setPixel(
+            x,
+            y,
+            rotated.getPixelInterpolate(
+              p.x,
+              p.y,
+              interpolation: img.Interpolation.linear,
+            ),
+          );
+        }
+      }
+      working = target;
     }
 
     if (settings.enhanceContrast) {
@@ -211,6 +229,7 @@ abstract final class OcrImagePreprocessor {
       corners: corners,
       outputWidth: working.width,
       outputHeight: working.height,
+      warp: isFullFrame ? OcrWarp.bilinear : OcrWarp.projective,
     );
 
     return OcrProcessedImage(

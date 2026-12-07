@@ -18,6 +18,8 @@ final class RecentRetentionNotifications {
   Future<void>? _initializing;
   Future<void> _queue = Future.value();
   VoidCallback? onOpenRecent;
+  VoidCallback? onOpenExport;
+  int _exportNotificationSeq = 0;
 
   bool get _supported =>
       _testing ||
@@ -35,10 +37,74 @@ final class RecentRetentionNotifications {
           requestSoundPermission: false,
         ),
       ),
-      onDidReceiveNotificationResponse: (_) => onOpenRecent?.call(),
+      onDidReceiveNotificationResponse: (response) {
+        final payload = response.payload ?? '';
+        if (payload.startsWith('export:')) {
+          onOpenExport?.call();
+        } else {
+          onOpenRecent?.call();
+        }
+      },
     );
     final launch = await _plugin.getNotificationAppLaunchDetails();
-    if (launch?.didNotificationLaunchApp == true) onOpenRecent?.call();
+    if (launch?.didNotificationLaunchApp == true) {
+      final payload = launch?.notificationResponse?.payload ?? '';
+      if (payload.startsWith('export:')) {
+        onOpenExport?.call();
+      } else {
+        onOpenRecent?.call();
+      }
+    }
+  }
+
+  /// Posts an immediate local notification when a report export finishes.
+  Future<void> notifyExportCompleted({
+    required String fileName,
+    required String formatLabel,
+    required bool isVietnamese,
+  }) async {
+    if (!_supported) return;
+    try {
+      await (_initializing ??= _initialize());
+      await _plugin
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >()
+          ?.requestNotificationsPermission();
+      await _plugin
+          .resolvePlatformSpecificImplementation<
+            IOSFlutterLocalNotificationsPlugin
+          >()
+          ?.requestPermissions(alert: true, sound: true, badge: false);
+      final id = 2000000 + (++_exportNotificationSeq % 100000);
+      final title = isVietnamese
+          ? 'Xuất báo cáo thành công'
+          : 'Report export complete';
+      final body = isVietnamese
+          ? '$formatLabel ($fileName) đã sẵn sàng. Nhấn để mở và lưu về máy.'
+          : '$formatLabel ($fileName) is ready. Tap to open and save.';
+      await _plugin.show(
+        id,
+        title,
+        body,
+        const NotificationDetails(
+          android: AndroidNotificationDetails(
+            'export_completed',
+            'Report exports',
+            channelDescription: 'Notifications when report exports complete',
+            importance: Importance.high,
+            priority: Priority.high,
+          ),
+          iOS: DarwinNotificationDetails(
+            presentAlert: true,
+            presentSound: true,
+          ),
+        ),
+        payload: 'export:$fileName',
+      );
+    } catch (error) {
+      debugPrint('Export completion notification unavailable: $error');
+    }
   }
 
   /// Serializing reconciliation prevents a stale refresh from restoring a

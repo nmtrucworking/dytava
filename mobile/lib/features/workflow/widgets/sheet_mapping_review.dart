@@ -43,20 +43,21 @@ class _SheetMappingReviewState extends State<SheetMappingReview> {
     _ => method,
   };
 
-  (Color fg, Color bg) _methodColors(String method) => switch (method) {
-    'name' || 'structure' => (
-      const Color(0xFF0E7A3E),
-      const Color(0xFFE6F4EC),
-    ),
-    'manual' => (
-      const Color(0xFF0369A1),
-      const Color(0xFFE0F2FE),
-    ),
-    _ => (
-      const Color(0xFF64748B),
-      const Color(0xFFF1F5F9),
-    ),
-  };
+  (Color fg, Color bg) _methodColors(String method, DytavaPalette palette) =>
+      switch (method) {
+        'name' || 'structure' => (
+          palette.isDark ? palette.added : const Color(0xFF0E7A3E),
+          palette.isDark ? palette.addedBg : const Color(0xFFE6F4EC),
+        ),
+        'manual' => (
+          palette.info,
+          palette.isDark ? palette.infoBg : const Color(0xFFE0F2FE),
+        ),
+        _ => (
+          palette.textSecondary,
+          palette.surfaceMuted,
+        ),
+      };
 
   String _tableDimensionsLabel(InputSnapshot table, AppLocalizations l10n) {
     final rows = table.records.length;
@@ -74,9 +75,17 @@ class _SheetMappingReviewState extends State<SheetMappingReview> {
     );
   }
 
-  Widget _sideBadge(String letter, {required bool isOriginal}) {
-    final bg = isOriginal ? const Color(0xFFDDF0E5) : const Color(0xFFE0F2FE);
-    final fg = isOriginal ? DytavaColors.primaryDark : const Color(0xFF0369A1);
+  Widget _sideBadge(
+    String letter, {
+    required bool isOriginal,
+    required DytavaPalette palette,
+  }) {
+    final bg = isOriginal
+        ? (palette.isDark ? palette.primaryContainer : const Color(0xFFDDF0E5))
+        : (palette.isDark ? palette.infoBg : const Color(0xFFE0F2FE));
+    final fg = isOriginal
+        ? (palette.isDark ? palette.onPrimaryContainer : DytavaColors.primaryDark)
+        : palette.info;
     return Container(
       width: 22,
       height: 22,
@@ -105,6 +114,7 @@ class _SheetMappingReviewState extends State<SheetMappingReview> {
     List<InputSnapshot> b,
   ) {
     final l10n = context.l10n;
+    final palette = context.dytavaColors;
     final isVi = l10n.isVietnamese;
     final pairedBothCount =
         plan.pairs.where((p) => p.a != null && p.b != null).length;
@@ -117,44 +127,44 @@ class _SheetMappingReviewState extends State<SheetMappingReview> {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           decoration: BoxDecoration(
-            color: const Color(0xFFF8FAF9),
+            color: palette.surfaceMuted,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
+            border: Border.all(color: palette.border),
           ),
           child: Row(
             children: [
-              _sideBadge('A', isOriginal: true),
+              _sideBadge('A', isOriginal: true, palette: palette),
               const SizedBox(width: 6),
               Flexible(
                 child: Text(
                   isVi ? 'Gốc: ${a.length} sheet' : 'Original: ${a.length}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: DytavaTypography.primaryFont,
                     fontSize: 12.5,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFF1E293B),
+                    color: palette.textPrimary,
                   ),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 8),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
                 child: Icon(
                   Icons.compare_arrows_rounded,
                   size: 16,
-                  color: Color(0xFF64748B),
+                  color: palette.textSecondary,
                 ),
               ),
-              _sideBadge('B', isOriginal: false),
+              _sideBadge('B', isOriginal: false, palette: palette),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
                   isVi ? 'Cập nhật: ${b.length} sheet' : 'Updated: ${b.length}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: DytavaTypography.primaryFont,
                     fontSize: 12.5,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFF1E293B),
+                    color: palette.textPrimary,
                   ),
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -172,19 +182,19 @@ class _SheetMappingReviewState extends State<SheetMappingReview> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.refresh_rounded,
                           size: 14,
-                          color: DytavaColors.primary,
+                          color: palette.primaryAccent,
                         ),
                         const SizedBox(width: 3),
                         Text(
                           isVi ? 'Đặt lại' : 'Reset',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontFamily: DytavaTypography.primaryFont,
                             fontSize: 11.5,
                             fontWeight: FontWeight.w700,
-                            color: DytavaColors.primary,
+                            color: palette.primaryAccent,
                           ),
                         ),
                       ],
@@ -200,10 +210,10 @@ class _SheetMappingReviewState extends State<SheetMappingReview> {
           const SizedBox(height: 12),
           Text(
             l10n.sheetMappingHint,
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: DytavaTypography.primaryFont,
               fontSize: 12.5,
-              color: Color(0xFF475569),
+              color: palette.textSecondary,
               height: 1.35,
             ),
           ),
@@ -212,9 +222,9 @@ class _SheetMappingReviewState extends State<SheetMappingReview> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
               decoration: BoxDecoration(
-                color: const Color(0xFFF0F9FF),
+                color: palette.infoBg,
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: const Color(0xFFBAE6FD)),
+                border: Border.all(color: palette.infoBorder),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -223,11 +233,11 @@ class _SheetMappingReviewState extends State<SheetMappingReview> {
                     isVi
                         ? 'Sheet đang chờ ghép ở tệp cập nhật (B):'
                         : 'Available sheets in Updated (B):',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: DytavaTypography.primaryFont,
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
-                      color: Color(0xFF0369A1),
+                      color: palette.info,
                     ),
                   ),
                   const SizedBox(height: 6),
@@ -242,17 +252,19 @@ class _SheetMappingReviewState extends State<SheetMappingReview> {
                             vertical: 4,
                           ),
                           decoration: BoxDecoration(
-                            color: Colors.white,
+                            color: palette.surface,
                             borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: const Color(0xFFBAE6FD)),
+                            border: Border.all(color: palette.infoBorder),
                           ),
                           child: Text(
                             '${b[j].sheetName ?? (isVi ? "Bảng B" : "Sheet B")} (${b[j].records.length}×${b[j].fields.length})',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontFamily: DytavaTypography.primaryFont,
                               fontSize: 11.5,
                               fontWeight: FontWeight.w600,
-                              color: Color(0xFF0C4A6E),
+                              color: palette.isDark
+                                  ? palette.textPrimary
+                                  : const Color(0xFF0C4A6E),
                             ),
                           ),
                         ),
@@ -271,25 +283,25 @@ class _SheetMappingReviewState extends State<SheetMappingReview> {
               margin: const EdgeInsets.only(bottom: 10),
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: palette.surface,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                border: Border.all(color: palette.border),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Row(
                     children: [
-                      _sideBadge('A', isOriginal: true),
+                      _sideBadge('A', isOriginal: true, palette: palette),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           a[i].sheetName ?? (isVi ? 'Bảng A' : 'Sheet A'),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontFamily: DytavaTypography.primaryFont,
                             fontSize: 13.5,
                             fontWeight: FontWeight.w700,
-                            color: Color(0xFF1E293B),
+                            color: palette.textPrimary,
                           ),
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -297,10 +309,10 @@ class _SheetMappingReviewState extends State<SheetMappingReview> {
                       const SizedBox(width: 6),
                       Text(
                         _tableDimensionsLabel(a[i], l10n),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontFamily: DytavaTypography.primaryFont,
                           fontSize: 11,
-                          color: Color(0xFF64748B),
+                          color: palette.textSecondary,
                         ),
                       ),
                     ],
@@ -308,48 +320,53 @@ class _SheetMappingReviewState extends State<SheetMappingReview> {
                   const SizedBox(height: 8),
                   Row(
                     children: [
-                      const Padding(
-                        padding: EdgeInsets.only(left: 4, right: 8),
+                      Padding(
+                        padding: const EdgeInsets.only(left: 4, right: 8),
                         child: Icon(
                           Icons.subdirectory_arrow_right_rounded,
                           size: 16,
-                          color: Color(0xFF94A3B8),
+                          color: palette.textMuted,
                         ),
                       ),
                       Expanded(
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 10),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFF8FAFC),
+                            color: palette.surfaceMuted,
                             borderRadius: BorderRadius.circular(10),
-                            border: Border.all(color: const Color(0xFFCBD5E1)),
+                            border: Border.all(color: palette.border),
                           ),
                           child: DropdownButtonHideUnderline(
                             child: DropdownButton<String>(
                               isExpanded: true,
+                              dropdownColor: palette.surfaceElevated,
                               hint: Row(
                                 children: [
-                                  _sideBadge('B', isOriginal: false),
+                                  _sideBadge(
+                                    'B',
+                                    isOriginal: false,
+                                    palette: palette,
+                                  ),
                                   const SizedBox(width: 8),
                                   Expanded(
                                     child: Text(
                                       isVi
                                           ? 'Chọn sheet tương ứng ở bản B...'
                                           : 'Choose matching sheet in B...',
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontFamily: DytavaTypography.primaryFont,
                                         fontSize: 12.5,
                                         fontWeight: FontWeight.w500,
-                                        color: Color(0xFF64748B),
+                                        color: palette.textSecondary,
                                       ),
                                       overflow: TextOverflow.ellipsis,
                                     ),
                                   ),
                                 ],
                               ),
-                              icon: const Icon(
+                              icon: Icon(
                                 Icons.keyboard_arrow_down_rounded,
-                                color: Color(0xFF475569),
+                                color: palette.textSecondary,
                               ),
                               items: [
                                 for (final j in plan.unresolvedB)
@@ -357,18 +374,22 @@ class _SheetMappingReviewState extends State<SheetMappingReview> {
                                     value: '$j',
                                     child: Row(
                                       children: [
-                                        _sideBadge('B', isOriginal: false),
+                                        _sideBadge(
+                                          'B',
+                                          isOriginal: false,
+                                          palette: palette,
+                                        ),
                                         const SizedBox(width: 8),
                                         Expanded(
                                           child: Text(
                                             b[j].sheetName ??
                                                 (isVi ? 'Bảng B' : 'Sheet B'),
-                                            style: const TextStyle(
+                                            style: TextStyle(
                                               fontFamily:
                                                   DytavaTypography.primaryFont,
                                               fontSize: 13,
                                               fontWeight: FontWeight.w600,
-                                              color: Color(0xFF1E293B),
+                                              color: palette.textPrimary,
                                             ),
                                             overflow: TextOverflow.ellipsis,
                                           ),
@@ -376,11 +397,11 @@ class _SheetMappingReviewState extends State<SheetMappingReview> {
                                         const SizedBox(width: 6),
                                         Text(
                                           '${b[j].records.length}×${b[j].fields.length}',
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             fontFamily:
                                                 DytavaTypography.primaryFont,
                                             fontSize: 11,
-                                            color: Color(0xFF64748B),
+                                            color: palette.textSecondary,
                                           ),
                                         ),
                                       ],
@@ -390,10 +411,10 @@ class _SheetMappingReviewState extends State<SheetMappingReview> {
                                   value: 'NONE',
                                   child: Row(
                                     children: [
-                                      const Icon(
+                                      Icon(
                                         Icons.remove_circle_outline_rounded,
                                         size: 18,
-                                        color: Color(0xFF64748B),
+                                        color: palette.textSecondary,
                                       ),
                                       const SizedBox(width: 8),
                                       Expanded(
@@ -401,12 +422,12 @@ class _SheetMappingReviewState extends State<SheetMappingReview> {
                                           isVi
                                               ? 'Không có ở bản B (Chỉ có ở A)'
                                               : 'Not in B (Only in Original A)',
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             fontFamily:
                                                 DytavaTypography.primaryFont,
                                             fontSize: 12.5,
                                             fontWeight: FontWeight.w500,
-                                            color: Color(0xFF475569),
+                                            color: palette.textSecondary,
                                           ),
                                           overflow: TextOverflow.ellipsis,
                                         ),
@@ -440,9 +461,9 @@ class _SheetMappingReviewState extends State<SheetMappingReview> {
             key: const ValueKey('keep-unpaired-sheets-button'),
             onPressed: flow.busy ? null : flow.resolveRemainingSheetsSeparate,
             style: OutlinedButton.styleFrom(
-              foregroundColor: DytavaColors.primaryDark,
+              foregroundColor: palette.primaryAccent,
               side: BorderSide(
-                color: DytavaColors.primary.withValues(alpha: 0.4),
+                color: palette.primaryAccent.withValues(alpha: 0.45),
               ),
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               shape: RoundedRectangleBorder(
@@ -474,11 +495,11 @@ class _SheetMappingReviewState extends State<SheetMappingReview> {
                   isVi
                       ? 'Đã xác định ($pairedBothCount cặp đối chiếu${separateCount > 0 ? " · $separateCount sheet riêng lẻ" : ""})'
                       : 'Confirmed ($pairedBothCount paired${separateCount > 0 ? " · $separateCount separate" : ""})',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: DytavaTypography.primaryFont,
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFF475569),
+                    color: palette.textSecondary,
                   ),
                 ),
               ),
@@ -488,7 +509,7 @@ class _SheetMappingReviewState extends State<SheetMappingReview> {
           for (final pair in plan.pairs)
             Builder(
               builder: (context) {
-                final (badgeFg, badgeBg) = _methodColors(pair.method);
+                final (badgeFg, badgeBg) = _methodColors(pair.method, palette);
                 final canUndo = _isManualOverride(flow, pair);
                 final hasBoth = pair.a != null && pair.b != null;
                 return Container(
@@ -498,12 +519,14 @@ class _SheetMappingReviewState extends State<SheetMappingReview> {
                     vertical: 8,
                   ),
                   decoration: BoxDecoration(
-                    color: hasBoth ? Colors.white : const Color(0xFFF8FAFC),
+                    color: hasBoth ? palette.surface : palette.surfaceMuted,
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(
                       color: hasBoth
-                          ? const Color(0xFFD0E6D8)
-                          : const Color(0xFFE2E8F0),
+                          ? (palette.isDark
+                                ? palette.addedBorder
+                                : const Color(0xFFD0E6D8))
+                          : palette.border,
                     ),
                   ),
                   child: Row(
@@ -514,8 +537,8 @@ class _SheetMappingReviewState extends State<SheetMappingReview> {
                             : Icons.insert_drive_file_outlined,
                         size: 16,
                         color: hasBoth
-                            ? DytavaColors.primary
-                            : const Color(0xFF94A3B8),
+                            ? palette.primaryAccent
+                            : palette.textMuted,
                       ),
                       const SizedBox(width: 8),
                       Expanded(
@@ -527,22 +550,24 @@ class _SheetMappingReviewState extends State<SheetMappingReview> {
                                       pair.nameA?.isNotEmpty == true
                                           ? pair.nameA!
                                           : (isVi ? 'Bảng A' : 'Sheet A'),
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontFamily:
                                             DytavaTypography.primaryFont,
                                         fontSize: 12.5,
                                         fontWeight: FontWeight.w700,
-                                        color: Color(0xFF1E293B),
+                                        color: palette.textPrimary,
                                       ),
                                       overflow: TextOverflow.ellipsis,
                                     ),
                                   ),
-                                  const Padding(
-                                    padding: EdgeInsets.symmetric(horizontal: 6),
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6,
+                                    ),
                                     child: Icon(
                                       Icons.arrow_forward_rounded,
                                       size: 13,
-                                      color: DytavaColors.primary,
+                                      color: palette.primaryAccent,
                                     ),
                                   ),
                                   Flexible(
@@ -550,12 +575,12 @@ class _SheetMappingReviewState extends State<SheetMappingReview> {
                                       pair.nameB?.isNotEmpty == true
                                           ? pair.nameB!
                                           : (isVi ? 'Bảng B' : 'Sheet B'),
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontFamily:
                                             DytavaTypography.primaryFont,
                                         fontSize: 12.5,
                                         fontWeight: FontWeight.w700,
-                                        color: Color(0xFF0369A1),
+                                        color: palette.info,
                                       ),
                                       overflow: TextOverflow.ellipsis,
                                     ),
@@ -566,11 +591,11 @@ class _SheetMappingReviewState extends State<SheetMappingReview> {
                                 pair.a != null
                                     ? '${pair.nameA ?? "Sheet A"} · ${isVi ? "Không có ở bản B" : "Not in B"}'
                                     : '${pair.nameB ?? "Sheet B"} · ${isVi ? "Không có ở bản A" : "Not in A"}',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontFamily: DytavaTypography.primaryFont,
                                   fontSize: 12,
                                   fontWeight: FontWeight.w500,
-                                  color: Color(0xFF64748B),
+                                  color: palette.textSecondary,
                                 ),
                                 overflow: TextOverflow.ellipsis,
                               ),
@@ -611,7 +636,7 @@ class _SheetMappingReviewState extends State<SheetMappingReview> {
                             child: Icon(
                               Icons.close_rounded,
                               size: 16,
-                              color: Colors.grey.shade600,
+                              color: palette.textSecondary,
                             ),
                           ),
                         ),
@@ -631,6 +656,7 @@ class _SheetMappingReviewState extends State<SheetMappingReview> {
     final flow = widget.flow;
     final plan = flow.sheetMapping;
     if (plan == null) return const SizedBox.shrink();
+    final palette = context.dytavaColors;
     final a = workbookTables(flow.slot(SourceSide.a).snapshot!),
         b = workbookTables(flow.slot(SourceSide.b).snapshot!);
 
@@ -641,12 +667,12 @@ class _SheetMappingReviewState extends State<SheetMappingReview> {
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       decoration: BoxDecoration(
-        color: DytavaColors.primaryLight,
+        color: palette.primaryContainer,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: plan.complete
-              ? DytavaColors.primary.withValues(alpha: 0.15)
-              : DytavaColors.unresolved.withValues(alpha: 0.3),
+              ? palette.primaryAccent.withValues(alpha: 0.25)
+              : palette.unresolved.withValues(alpha: 0.35),
         ),
       ),
       child: Column(
@@ -670,8 +696,8 @@ class _SheetMappingReviewState extends State<SheetMappingReview> {
                           : Icons.pending_actions_rounded,
                       size: 18,
                       color: plan.complete
-                          ? DytavaColors.primary
-                          : DytavaColors.unresolved,
+                          ? palette.primaryAccent
+                          : palette.unresolved,
                     ),
                     const SizedBox(width: 8),
                     Expanded(
@@ -688,7 +714,7 @@ class _SheetMappingReviewState extends State<SheetMappingReview> {
                                     plan.unresolvedB.length,
                                   ),
                             style: DytavaTypography.titleSmall.copyWith(
-                              color: DytavaColors.primaryDark,
+                              color: palette.onPrimaryContainer,
                               fontWeight: FontWeight.w600,
                               fontSize: 12,
                             ),
@@ -701,7 +727,7 @@ class _SheetMappingReviewState extends State<SheetMappingReview> {
                             ),
                             style: DytavaTypography.bodySmall.copyWith(
                               fontSize: 10,
-                              color: DytavaColors.textSecondary,
+                              color: palette.textSecondary,
                             ),
                           ),
                         ],
@@ -712,7 +738,7 @@ class _SheetMappingReviewState extends State<SheetMappingReview> {
                           ? Icons.keyboard_arrow_up_rounded
                           : Icons.keyboard_arrow_down_rounded,
                       size: 18,
-                      color: DytavaColors.primary,
+                      color: palette.primaryAccent,
                     ),
                   ],
                 ),
@@ -725,7 +751,7 @@ class _SheetMappingReviewState extends State<SheetMappingReview> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Divider(height: 12),
+                  Divider(height: 12, color: palette.border),
                   _buildBody(context, flow, plan, a, b),
                 ],
               ),

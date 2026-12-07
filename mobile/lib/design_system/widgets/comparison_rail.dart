@@ -56,30 +56,31 @@ class ComparisonRail extends StatelessWidget {
     this.isCompact = false,
   });
 
-  Color _statusColor(RailNodeStatus status) {
+  Color _statusColor(RailNodeStatus status, DytavaPalette palette) {
     switch (status) {
       case RailNodeStatus.ready:
-        return DytavaColors.exact;
+        return palette.exact;
       case RailNodeStatus.needsReview:
-        return DytavaColors.differenceCoral;
+        return palette.different;
       case RailNodeStatus.preparing:
-        return DytavaColors.primary;
+        return palette.primaryAccent;
       case RailNodeStatus.unselected:
-        return DytavaColors.precisionNeutral;
+        return palette.textMuted;
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.dytavaColors;
     return Container(
       padding: EdgeInsets.all(isCompact ? 16 : 20),
       decoration: BoxDecoration(
-        color: DytavaColors.white,
+        color: palette.surface,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: DytavaColors.border, width: 1.2),
+        border: Border.all(color: palette.border, width: 1.2),
         boxShadow: [
           BoxShadow(
-            color: DytavaColors.graphite.withValues(alpha: 0.04),
+            color: palette.shadowColor,
             blurRadius: 20,
             offset: const Offset(0, 6),
           ),
@@ -97,7 +98,7 @@ class ComparisonRail extends StatelessWidget {
             children: [
               Text(
                 sessionTitle,
-                style: DytavaTypography.precisionTag.copyWith(
+                style: DytavaTypography.precisionTagOf(context).copyWith(
                   letterSpacing: 1.1,
                   fontSize: 10.5,
                 ),
@@ -106,16 +107,19 @@ class ComparisonRail extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
                     decoration: BoxDecoration(
-                      color: DytavaColors.warmCanvas,
+                      color: palette.surfaceMuted,
                       borderRadius: BorderRadius.circular(6),
-                      border: Border.all(color: DytavaColors.border, width: 0.8),
+                      border: Border.all(color: palette.border, width: 0.8),
                     ),
                     child: Text(
                       statusLabel,
                       style: DytavaTypography.labelSmall.copyWith(
-                        color: DytavaColors.graphite,
+                        color: palette.textPrimary,
                         fontWeight: FontWeight.w600,
                         fontSize: 10,
                       ),
@@ -125,10 +129,13 @@ class ComparisonRail extends StatelessWidget {
                     const SizedBox(width: 4),
                     IconButton(
                       icon: const Icon(Icons.swap_vert_rounded, size: 18),
-                      color: DytavaColors.precisionNeutral,
+                      color: palette.textSecondary,
                       tooltip: 'Đảo vai trò A và B',
                       padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+                      constraints: const BoxConstraints(
+                        minWidth: 28,
+                        minHeight: 28,
+                      ),
                       onPressed: onSwap,
                     ),
                   ],
@@ -139,9 +146,9 @@ class ComparisonRail extends StatelessWidget {
           const SizedBox(height: 16),
 
           // Rail Stream: Source A -> Connector line -> Source B
-          _buildRailNode(context, sourceA),
-          _buildRailConnector(),
-          _buildRailNode(context, sourceB),
+          _buildRailNode(context, sourceA, palette),
+          _buildRailConnector(palette),
+          _buildRailNode(context, sourceB, palette),
 
           if (onPrimaryAction != null) ...[
             const SizedBox(height: 18),
@@ -168,11 +175,18 @@ class ComparisonRail extends StatelessWidget {
                     child: Text(
                       primaryActionLabel,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 8),
-                  const Icon(Icons.arrow_forward_rounded, size: 18, color: Colors.white),
+                  const Icon(
+                    Icons.arrow_forward_rounded,
+                    size: 18,
+                    color: Colors.white,
+                  ),
                 ],
               ),
             ),
@@ -182,7 +196,7 @@ class ComparisonRail extends StatelessWidget {
     );
   }
 
-  Widget _buildRailConnector() {
+  Widget _buildRailConnector(DytavaPalette palette) {
     return Padding(
       padding: const EdgeInsets.only(left: 17),
       child: Row(
@@ -190,20 +204,20 @@ class ComparisonRail extends StatelessWidget {
           Container(
             width: 2,
             height: 24,
-            color: DytavaColors.railLine,
+            color: palette.railLine,
           ),
           const SizedBox(width: 14),
           Icon(
             Icons.south_rounded,
             size: 14,
-            color: DytavaColors.precisionNeutral.withValues(alpha: 0.6),
+            color: palette.textMuted,
           ),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               'Luồng đối chiếu đồng nhất',
               style: DytavaTypography.bodySmall.copyWith(
-                color: DytavaColors.precisionNeutral,
+                color: palette.textSecondary,
                 fontSize: 10,
                 fontStyle: FontStyle.italic,
               ),
@@ -216,8 +230,12 @@ class ComparisonRail extends StatelessWidget {
     );
   }
 
-  Widget _buildRailNode(BuildContext context, RailStreamData stream) {
-    final statusColor = _statusColor(stream.status);
+  Widget _buildRailNode(
+    BuildContext context,
+    RailStreamData stream,
+    DytavaPalette palette,
+  ) {
+    final statusColor = _statusColor(stream.status, palette);
     final isReady = stream.status == RailNodeStatus.ready;
 
     return Material(
@@ -234,10 +252,12 @@ class ComparisonRail extends StatelessWidget {
                 width: 36,
                 height: 36,
                 decoration: BoxDecoration(
-                  color: isReady ? DytavaColors.signalLime : DytavaColors.warmCanvas,
+                  color: isReady
+                      ? palette.primaryContainer
+                      : palette.surfaceMuted,
                   shape: BoxShape.circle,
                   border: Border.all(
-                    color: isReady ? DytavaColors.graphite : DytavaColors.border,
+                    color: isReady ? palette.primaryAccent : palette.border,
                     width: 1.5,
                   ),
                 ),
@@ -245,7 +265,9 @@ class ComparisonRail extends StatelessWidget {
                 child: Text(
                   stream.sideTag,
                   style: DytavaTypography.titleMedium.copyWith(
-                    color: DytavaColors.graphite,
+                    color: isReady
+                        ? palette.onPrimaryContainer
+                        : palette.textPrimary,
                     fontWeight: FontWeight.w800,
                     fontSize: 15,
                   ),
@@ -264,7 +286,7 @@ class ComparisonRail extends StatelessWidget {
                           child: Text(
                             stream.title,
                             style: DytavaTypography.titleSmall.copyWith(
-                              color: DytavaColors.graphite,
+                              color: palette.textPrimary,
                               fontWeight: FontWeight.w700,
                               fontSize: 14,
                             ),
@@ -280,10 +302,10 @@ class ComparisonRail extends StatelessWidget {
                               vertical: 2,
                             ),
                             decoration: BoxDecoration(
-                              color: DytavaColors.warmCanvas,
+                              color: palette.surfaceMuted,
                               borderRadius: BorderRadius.circular(4),
                               border: Border.all(
-                                color: DytavaColors.border,
+                                color: palette.border,
                                 width: 0.8,
                               ),
                             ),
@@ -292,7 +314,7 @@ class ComparisonRail extends StatelessWidget {
                               style: DytavaTypography.dataSmall.copyWith(
                                 fontSize: 9,
                                 fontWeight: FontWeight.w700,
-                                color: DytavaColors.precisionNeutral,
+                                color: palette.textSecondary,
                               ),
                             ),
                           ),
@@ -316,10 +338,11 @@ class ComparisonRail extends StatelessWidget {
                             stream.subtitle,
                             style: DytavaTypography.bodySmall.copyWith(
                               color: stream.status == RailNodeStatus.needsReview
-                                  ? DytavaColors.differenceCoral
-                                  : DytavaColors.textSecondary,
+                                  ? palette.different
+                                  : palette.textSecondary,
                               fontSize: 11,
-                              fontWeight: stream.status == RailNodeStatus.needsReview
+                              fontWeight:
+                                  stream.status == RailNodeStatus.needsReview
                                   ? FontWeight.w600
                                   : FontWeight.w400,
                             ),
@@ -337,7 +360,7 @@ class ComparisonRail extends StatelessWidget {
                 Icon(
                   Icons.chevron_right_rounded,
                   size: 20,
-                  color: DytavaColors.precisionNeutral.withValues(alpha: 0.6),
+                  color: palette.textMuted,
                 ),
             ],
           ),

@@ -12,34 +12,45 @@ class TextDifferenceEvidence extends StatelessWidget {
   final String b;
   static const maxCodeUnits = 8192;
 
-  Widget _side(TextDifference difference, String label, String part) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 4),
-    child: SelectableText.rich(
-      TextSpan(
-        style: DytavaTypography.dataMedium,
-        children: [
-          TextSpan(
-            text: '$label: ${TextDifference.visibleText(difference.prefix)}',
+  Widget _side(
+    BuildContext context,
+    TextDifference difference,
+    String label,
+    String part,
+  ) {
+    final palette = context.dytavaColors;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: SelectableText.rich(
+        TextSpan(
+          style: DytavaTypography.dataMedium.copyWith(
+            color: palette.textPrimary,
           ),
-          TextSpan(
-            text: '⟦${part.isEmpty ? '∅' : TextDifference.visibleText(part)}⟧',
-            style: const TextStyle(
-              fontWeight: FontWeight.bold,
-              backgroundColor: DytavaColors.differentBg,
+          children: [
+            TextSpan(
+              text: '$label: ${TextDifference.visibleText(difference.prefix)}',
             ),
-          ),
-          TextSpan(text: TextDifference.visibleText(difference.suffix)),
-        ],
+            TextSpan(
+              text:
+                  '⟦${part.isEmpty ? '∅' : TextDifference.visibleText(part)}⟧',
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                backgroundColor: palette.differentBg,
+                color: palette.different,
+              ),
+            ),
+            TextSpan(text: TextDifference.visibleText(difference.suffix)),
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.dytavaColors;
     if (a.length > maxCodeUnits || b.length > maxCodeUnits) {
-      return Text(
-        context.l10n.textDiffExceedsLimit,
-      );
+      return Text(context.l10n.textDiffExceedsLimit);
     }
     final words = WordDifference.between(a, b);
     final difference = TextDifference.between(a, b);
@@ -54,15 +65,18 @@ class TextDifferenceEvidence extends StatelessWidget {
             padding: const EdgeInsets.symmetric(vertical: 4),
             child: SelectableText.rich(
               TextSpan(
-                style: DytavaTypography.dataMedium,
+                style: DytavaTypography.dataMedium.copyWith(
+                  color: palette.textPrimary,
+                ),
                 children: [
                   TextSpan(text: '${side.$2}: '),
                   for (final token in side.$1)
                     TextSpan(
                       text: token.text,
                       style: token.changed
-                          ? const TextStyle(
-                              backgroundColor: DytavaColors.differentBg,
+                          ? TextStyle(
+                              backgroundColor: palette.differentBg,
+                              color: palette.different,
                               fontWeight: FontWeight.bold,
                             )
                           : null,
@@ -77,14 +91,10 @@ class TextDifferenceEvidence extends StatelessWidget {
           style: DytavaTypography.titleMedium,
         ),
         Text(difference.localizedDescription(context.l10n.isVietnamese)),
-        Text(
-          context.l10n.diffPositionNote,
-        ),
-        _side(difference, 'A', difference.partA),
-        _side(difference, 'B', difference.partB),
-        Text(
-          context.l10n.diffLegend,
-        ),
+        Text(context.l10n.diffPositionNote),
+        _side(context, difference, 'A', difference.partA),
+        _side(context, difference, 'B', difference.partB),
+        Text(context.l10n.diffLegend),
       ],
     );
   }

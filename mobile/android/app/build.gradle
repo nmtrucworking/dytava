@@ -3,6 +3,10 @@ plugins {
     id 'dev.flutter.flutter-gradle-plugin'
 }
 
+def paddleOcrEnabled = providers.gradleProperty('dytavaPaddleOcr').orElse('false').get().toBoolean()
+// Minimize installed code: map native libraries from the APK without an extracted copy.
+def compactApkEnabled = providers.gradleProperty('dytavaCompactApk').orElse('false').get().toBoolean()
+
 android {
     namespace = 'com.example.dytava'
     compileSdk = flutter.compileSdkVersion
@@ -17,10 +21,24 @@ android {
     defaultConfig {
         // Configure a production application ID before release.
         applicationId = 'com.example.dytava'
-        minSdk = flutter.minSdkVersion
+        minSdk = paddleOcrEnabled ? Math.max(26, flutter.minSdkVersion) : flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+    }
+
+    if (paddleOcrEnabled) {
+        sourceSets.main.java.srcDirs += ['src/paddle/java', '../paddle-sdk/src/main/java']
+        sourceSets.main.assets.srcDirs += ['../paddle-models/assets']
+    }
+
+    packaging {
+        jniLibs {
+            // False avoids an APK copy plus extracted .so files on the device.
+            // True remains an explicit download-size option, not the default.
+            useLegacyPackaging = compactApkEnabled
+            excludes += ['**/libsqlite3.so']
+        }
     }
 
     buildTypes {
@@ -34,6 +52,12 @@ android {
     }
 }
 
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+    }
+}
+
 flutter {
     source = '../..'
 }
@@ -41,4 +65,11 @@ flutter {
 
 dependencies {
     coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'
+    if (paddleOcrEnabled) {
+        implementation 'com.microsoft.onnxruntime:onnxruntime-android:1.21.1'
+        // Official OpenCV AAR: the upstream demo's 4.5.3 binary fails on Android 35.
+        implementation 'org.opencv:opencv:4.10.0'
+        implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0'
+        implementation 'androidx.core:core-ktx:1.15.0'
+    }
 }

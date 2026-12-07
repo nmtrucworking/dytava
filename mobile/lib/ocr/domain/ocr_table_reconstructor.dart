@@ -94,7 +94,10 @@ abstract final class OcrTableReconstructor {
         final draft = row[c];
         final text = draft.text;
         final conf = draft.confidence;
-        final risks = <OcrRisk>{};
+        final risks = <OcrRisk>{
+          if (draft.tokens.any((token) => token.alternatives.isNotEmpty))
+            OcrRisk.characterAmbiguity,
+        };
         if (numericFormatRisks.contains((r, c))) {
           risks.add(OcrRisk.numericFormat);
         }
@@ -166,7 +169,7 @@ abstract final class OcrTableReconstructor {
     for (var c = 0; c < colCount; c++) {
       var total = 0;
       var numeric = 0;
-      for (var r = grid.hasHeader ? 1 : 0; r < rowCount; r++) {
+      for (var r = grid.headerRowCount; r < rowCount; r++) {
         final text = grid.cells[r][c].recognizedText;
         if (text != null && text.isNotEmpty) {
           total++;
@@ -188,11 +191,17 @@ abstract final class OcrTableReconstructor {
         final text = cell.recognizedText;
         final conf = cell.confidence;
         final risks = <OcrRisk>{
+          if (cell.risks.contains(OcrRisk.characterAmbiguity))
+            OcrRisk.characterAmbiguity,
           if (numericFormatRisks.contains((r, c))) OcrRisk.numericFormat,
           if (cell.risks.contains(OcrRisk.spansColumns)) OcrRisk.spansColumns,
           if (cell.risks.contains(OcrRisk.multipleSegments))
             OcrRisk.multipleSegments,
         };
+        if (cell.effectiveState == OcrCellState.mergedCovered) {
+          row.add(cell.copyWith(risks: const {}));
+          continue;
+        }
         if (text == null || text.isEmpty) {
           risks.add(OcrRisk.blank);
           if (rowHasGap) risks.add(OcrRisk.rowShape);
@@ -206,7 +215,7 @@ abstract final class OcrTableReconstructor {
             risks.add(OcrRisk.diacritics);
           }
           if (rowHasGap) risks.add(OcrRisk.rowShape);
-          final isHeaderRow = grid.hasHeader && r == 0;
+          final isHeaderRow = r < grid.headerRowCount;
           if (!isHeaderRow &&
               colNumericRatio[c] >= 0.65 &&
               !_looksNumeric(text)) {
@@ -218,7 +227,7 @@ abstract final class OcrTableReconstructor {
       updated.add(row);
     }
     return SemanticRiskValidator.validate(
-      OcrGrid(updated, hasHeader: grid.hasHeader),
+      OcrGrid(updated, headerRowCount: grid.headerRowCount),
     );
   }
 

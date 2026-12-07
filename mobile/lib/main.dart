@@ -14,6 +14,8 @@ void main() async {
   await SystemChrome.setPreferredOrientations([
     DeviceOrientation.portraitUp,
     DeviceOrientation.portraitDown,
+    DeviceOrientation.landscapeLeft,
+    DeviceOrientation.landscapeRight,
   ]);
   runApp(const ExcelCompareApp());
 }
@@ -23,10 +25,12 @@ class ExcelCompareApp extends StatefulWidget {
     super.key,
     this.controller,
     this.locale,
+    this.themeMode,
   });
 
   final WorkflowController? controller;
   final Locale? locale;
+  final ThemeMode? themeMode;
 
   @override
   State<ExcelCompareApp> createState() => _ExcelCompareAppState();
@@ -50,10 +54,13 @@ class _ExcelCompareAppState extends State<ExcelCompareApp> {
       listenable: flow,
       builder: (context, _) {
         final activeLocale = widget.locale ?? flow.locale;
+        final activeThemeMode = widget.themeMode ?? flow.themeMode;
         return MaterialApp(
           title: 'Dytava — Excel Compare',
           debugShowCheckedModeBanner: false,
           theme: DytavaTheme.lightTheme,
+          darkTheme: DytavaTheme.darkTheme,
+          themeMode: activeThemeMode,
           locale: activeLocale,
           supportedLocales: AppLocalizations.supportedLocales,
           localizationsDelegates: const [

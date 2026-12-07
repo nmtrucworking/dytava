@@ -16,8 +16,8 @@ final class ImageStructureEvidence {
   final double contrast, clippedFraction;
 }
 
-/// Conservative ruled-table detector. Only full, continuous grid lines qualify;
-/// partial borders and merged cells require a different structure provider.
+/// Conservative ruled-table detector. Outer borders must be continuous. Missing internal segments may form only
+/// rectangular merged regions; partially visible/ambiguous segments are rejected.
 abstract final class GeometricStructureAdapter {
   static Future<ImageStructureEvidence> inspect(Uint8List pngBytes) =>
       Isolate.run(() => inspectSync(pngBytes));
@@ -43,10 +43,10 @@ abstract final class GeometricStructureAdapter {
           xCounts[x]++;
         }
       }
-      if (darkCount >= w * 0.65) horizontal.add(y);
+      if (darkCount >= w * 0.25) horizontal.add(y);
     }
     for (var x = 0; x < w; x++) {
-      if (xCounts[x] >= h * 0.65) vertical.add(x);
+      if (xCounts[x] >= h * 0.25) vertical.add(x);
     }
     List<int> centers(List<int> indices) {
       final groups = <List<int>>[];
@@ -70,41 +70,104 @@ abstract final class GeometricStructureAdapter {
         return 0.2126 * p.r + 0.7152 * p.g + 0.0722 * p.b < 120;
       }
 
-      final continuous =
-          xs.every((x) {
-            var n = 0;
-            for (var y = ys.first; y <= ys.last; y++) {
-              if (dark(x, y)) n++;
-            }
-            return n / (ys.last - ys.first + 1) >= 0.95;
-          }) &&
-          ys.every((y) {
-            var n = 0;
-            for (var x = xs.first; x <= xs.last; x++) {
-              if (dark(x, y)) n++;
-            }
-            return n / (xs.last - xs.first + 1) >= 0.95;
-          });
-      if (continuous) {
-        structure = TableStructure(
-          rows: ys.length - 1,
-          columns: xs.length - 1,
-          engine: 'continuous-grid-lines-v1',
-          cells: [
-            for (var r = 0; r < ys.length - 1; r++)
-              for (var c = 0; c < xs.length - 1; c++)
-                TableRegionCell(
-                  row: r,
-                  column: c,
-                  box: OcrBox(
-                    xs[c].toDouble(),
-                    ys[r].toDouble(),
-                    xs[c + 1].toDouble(),
-                    ys[r + 1].toDouble(),
-                  ),
-                ),
+      final rows = ys.length - 1, columns = xs.length - 1;
+      double verticalCoverage(int x, int top, int bottom) {
+        var n = 0;
+        for (var y = top + 1; y < bottom; y++) {
+          if (dark(x, y)) n++;
+        }
+        return bottom - top <= 1 ? 0 : n / (bottom - top - 1);
+      }
+
+      double horizontalCoverage(int y, int left, int right) {
+        var n = 0;
+        for (var x = left + 1; x < right; x++) {
+          if (dark(x, y)) n++;
+        }
+        return right - left <= 1 ? 0 : n / (right - left - 1);
+      }
+
+      final vertical = [
+        for (var r = 0; r < rows; r++)
+          [for (final x in xs) verticalCoverage(x, ys[r], ys[r + 1])],
+      ];
+      final horizontal = [
+        for (final y in ys)
+          [
+            for (var c = 0; c < columns; c++)
+              horizontalCoverage(y, xs[c], xs[c + 1]),
           ],
-        );
+      ];
+      final outerComplete =
+          vertical.every((r) => r.first >= .95 && r.last >= .95) &&
+          horizontal.first.every((v) => v >= .95) &&
+          horizontal.last.every((v) => v >= .95);
+      final decisive = [
+        ...vertical.expand((r) => r),
+        ...horizontal.expand((r) => r),
+      ].every((v) => v >= .9 || v <= .1);
+      if (outerComplete && decisive) {
+        final parents = List.generate(rows * columns, (i) => i);
+        int root(int i) {
+          while (parents[i] != i) {
+            parents[i] = parents[parents[i]];
+            i = parents[i];
+          }
+          return i;
+        }
+
+        void union(int a, int b) {
+          parents[root(a)] = root(b);
+        }
+
+        for (var r = 0; r < rows; r++) {
+          for (var c = 0; c < columns; c++) {
+            if (c + 1 < columns && vertical[r][c + 1] <= .1) {
+              union(r * columns + c, r * columns + c + 1);
+            }
+            if (r + 1 < rows && horizontal[r + 1][c] <= .1) {
+              union(r * columns + c, (r + 1) * columns + c);
+            }
+          }
+        }
+        final groups = <int, List<int>>{};
+        for (var i = 0; i < parents.length; i++) {
+          groups.putIfAbsent(root(i), () => []).add(i);
+        }
+        final regions = <TableRegionCell>[];
+        var rectangular = true;
+        for (final group in groups.values) {
+          final rs = group.map((i) => i ~/ columns).toList()..sort();
+          final cs = group.map((i) => i % columns).toList()..sort();
+          final rowSpan = rs.last - rs.first + 1,
+              colSpan = cs.last - cs.first + 1;
+          if (rowSpan * colSpan != group.length) {
+            rectangular = false;
+            break;
+          }
+          regions.add(
+            TableRegionCell(
+              row: rs.first,
+              column: cs.first,
+              rowSpan: rowSpan,
+              columnSpan: colSpan,
+              box: OcrBox(
+                xs[cs.first].toDouble(),
+                ys[rs.first].toDouble(),
+                xs[cs.last + 1].toDouble(),
+                ys[rs.last + 1].toDouble(),
+              ),
+            ),
+          );
+        }
+        if (rectangular) {
+          structure = TableStructure(
+            rows: rows,
+            columns: columns,
+            cells: regions,
+            engine: 'ruled-segment-graph-v2',
+          );
+        }
       }
     }
     return ImageStructureEvidence(

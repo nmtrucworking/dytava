@@ -84,6 +84,7 @@ class RecentComparisonCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final palette = context.dytavaColors;
     final isVi = l10n.isVietnamese;
     final titleA = session.labelA.trim().isNotEmpty
         ? session.labelA.trim()
@@ -91,8 +92,8 @@ class RecentComparisonCard extends StatelessWidget {
     final titleB = session.labelB.trim();
     final diffTotal = session.differentCount + session.unresolvedCount;
     final diffColor = diffTotal > 0
-        ? const Color(0xFF92400E)
-        : const Color(0xFF15803D);
+        ? (palette.isDark ? palette.modified : const Color(0xFF92400E))
+        : (palette.isDark ? palette.added : const Color(0xFF15803D));
 
     final canExtend = session.canExtend(DateTime.now()) && onExtend != null;
     final card = Padding(
@@ -104,17 +105,11 @@ class RecentComparisonCard extends StatelessWidget {
           Expanded(
             child: Container(
               decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [
-                    Color(0xFFF6FAF7),
-                    Color(0xFFE4F2E9),
-                    Color(0xFFBDE0C9),
-                  ],
-                  stops: [0.0, 0.55, 1.0],
-                  begin: Alignment.centerLeft,
-                  end: Alignment.centerRight,
-                ),
+                gradient: palette.recentCardGradient,
                 borderRadius: BorderRadius.circular(14),
+                border: palette.isDark
+                    ? Border.all(color: palette.addedBorder)
+                    : null,
               ),
               child: Material(
                 type: MaterialType.transparency,
@@ -137,11 +132,11 @@ class RecentComparisonCard extends StatelessWidget {
                             children: [
                               Text(
                                 titleA,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontFamily: DytavaTypography.primaryFont,
                                   fontSize: 14,
                                   fontWeight: FontWeight.w700,
-                                  color: Color(0xFF1E293B),
+                                  color: palette.textPrimary,
                                 ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
@@ -150,21 +145,21 @@ class RecentComparisonCard extends StatelessWidget {
                                 const SizedBox(height: 2),
                                 Row(
                                   children: [
-                                    const Icon(
+                                    Icon(
                                       Icons.compare_arrows_rounded,
                                       size: 12.5,
-                                      color: DytavaColors.primary,
+                                      color: palette.primaryAccent,
                                     ),
                                     const SizedBox(width: 4),
                                     Expanded(
                                       child: Text(
                                         titleB,
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontFamily:
                                               DytavaTypography.primaryFont,
                                           fontSize: 12,
                                           fontWeight: FontWeight.w600,
-                                          color: Color(0xFF334155),
+                                          color: palette.textSecondary,
                                         ),
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
@@ -183,10 +178,10 @@ class RecentComparisonCard extends StatelessWidget {
                                       session.createdAt,
                                       isVietnamese: isVi,
                                     ),
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontFamily: DytavaTypography.primaryFont,
                                       fontSize: 11.5,
-                                      color: Color(0xFF64748B),
+                                      color: palette.textSecondary,
                                     ),
                                   ),
                                   Text(
@@ -218,10 +213,10 @@ class RecentComparisonCard extends StatelessWidget {
                         ),
                         if (onDelete != null) ...[
                           IconButton(
-                            icon: const Icon(
+                            icon: Icon(
                               Icons.delete_outline_rounded,
                               size: 18,
-                              color: Color(0xFF64748B),
+                              color: palette.textSecondary,
                             ),
                             splashRadius: 20,
                             padding: EdgeInsets.zero,
@@ -233,10 +228,10 @@ class RecentComparisonCard extends StatelessWidget {
                             onPressed: onDelete,
                           ),
                         ],
-                        const Icon(
+                        Icon(
                           Icons.chevron_right_rounded,
                           size: 18,
-                          color: Color(0xFF1E293B),
+                          color: palette.textPrimary,
                         ),
                       ],
                     ),
@@ -279,12 +274,16 @@ class InProgressComparisonCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final palette = context.dytavaColors;
     final isVi = l10n.isVietnamese;
     final title = (labelA != null && labelA!.trim().isNotEmpty)
         ? labelA!.trim()
         : (labelB != null && labelB!.trim().isNotEmpty
               ? labelB!.trim()
               : l10n.spreadsheetComparison);
+    final amberFg = palette.isDark
+        ? palette.modified
+        : const Color(0xFFB45309);
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
@@ -295,22 +294,26 @@ class InProgressComparisonCard extends StatelessWidget {
             height: 38,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: const Color(0xFFFEF3C7),
+              color: palette.isDark
+                  ? palette.modifiedBg
+                  : const Color(0xFFFEF3C7),
               borderRadius: BorderRadius.circular(10),
             ),
-            child: const Icon(
+            child: Icon(
               Icons.pending_actions_rounded,
               size: 18,
-              color: Color(0xFFB45309),
+              color: amberFg,
             ),
           ),
           const SizedBox(width: 10),
           Expanded(
             child: Container(
               decoration: BoxDecoration(
-                color: const Color(0xFFFFFBEB),
+                color: palette.isDark
+                    ? palette.modifiedBg
+                    : const Color(0xFFFFFBEB),
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: const Color(0xFFFDE68A)),
+                border: Border.all(color: palette.modifiedBorder),
               ),
               child: Material(
                 type: MaterialType.transparency,
@@ -331,11 +334,11 @@ class InProgressComparisonCard extends StatelessWidget {
                             children: [
                               Text(
                                 title,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontFamily: DytavaTypography.primaryFont,
                                   fontSize: 14,
                                   fontWeight: FontWeight.w700,
-                                  color: Color(0xFF1E293B),
+                                  color: palette.textPrimary,
                                 ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
@@ -346,21 +349,21 @@ class InProgressComparisonCard extends StatelessWidget {
                                 const SizedBox(height: 2),
                                 Row(
                                   children: [
-                                    const Icon(
+                                    Icon(
                                       Icons.compare_arrows_rounded,
                                       size: 12.5,
-                                      color: Color(0xFFB45309),
+                                      color: amberFg,
                                     ),
                                     const SizedBox(width: 4),
                                     Expanded(
                                       child: Text(
                                         labelB!.trim(),
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontFamily:
                                               DytavaTypography.primaryFont,
                                           fontSize: 12,
                                           fontWeight: FontWeight.w600,
-                                          color: Color(0xFF475569),
+                                          color: palette.textSecondary,
                                         ),
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
@@ -374,20 +377,20 @@ class InProgressComparisonCard extends StatelessWidget {
                                 isVi
                                     ? 'Đang thiết lập · Chạm để tiếp tục'
                                     : 'In progress · Tap to continue',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontFamily: DytavaTypography.primaryFont,
                                   fontSize: 11.5,
                                   fontWeight: FontWeight.w600,
-                                  color: Color(0xFFB45309),
+                                  color: amberFg,
                                 ),
                               ),
                             ],
                           ),
                         ),
-                        const Icon(
+                        Icon(
                           Icons.chevron_right_rounded,
                           size: 18,
-                          color: Color(0xFF92400E),
+                          color: amberFg,
                         ),
                       ],
                     ),
@@ -406,24 +409,29 @@ class _WorkbookMark extends StatelessWidget {
   const _WorkbookMark();
 
   @override
-  Widget build(BuildContext context) => Container(
-    width: 38,
-    height: 38,
-    alignment: Alignment.center,
-    decoration: BoxDecoration(
-      color: const Color(0xFFE1F2E8),
-      borderRadius: BorderRadius.circular(10),
-    ),
-    child: const Text(
-      'X',
-      style: TextStyle(
-        fontFamily: DytavaTypography.primaryFont,
-        fontWeight: FontWeight.w800,
-        fontSize: 14.5,
-        color: DytavaColors.primary,
+  Widget build(BuildContext context) {
+    final palette = context.dytavaColors;
+    return Container(
+      width: 38,
+      height: 38,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: palette.isDark
+            ? palette.primaryContainer
+            : const Color(0xFFE1F2E8),
+        borderRadius: BorderRadius.circular(10),
       ),
-    ),
-  );
+      child: Text(
+        'X',
+        style: TextStyle(
+          fontFamily: DytavaTypography.primaryFont,
+          fontWeight: FontWeight.w800,
+          fontSize: 14.5,
+          color: palette.primaryAccent,
+        ),
+      ),
+    );
+  }
 }
 
 Future<void> extendRecentWithFeedback(
@@ -463,30 +471,37 @@ Future<void> extendRecentWithFeedback(
 class RecentExtendBackground extends StatelessWidget {
   const RecentExtendBackground({super.key});
   @override
-  Widget build(BuildContext context) => Container(
-    margin: const EdgeInsets.only(bottom: 10),
-    padding: const EdgeInsets.symmetric(horizontal: 20),
-    alignment: Alignment.centerLeft,
-    decoration: BoxDecoration(
-      color: const Color(0xFFE1F2E8),
-      borderRadius: BorderRadius.circular(14),
-    ),
-    child: Row(
-      children: [
-        const Icon(Icons.update_rounded, color: DytavaColors.primary),
-        const SizedBox(width: 8),
-        Flexible(
-          child: Text(
-            context.l10n.isVietnamese ? 'Giữ thêm 4 ngày' : 'Keep 4 more days',
-            style: const TextStyle(
-              color: DytavaColors.primary,
-              fontWeight: FontWeight.w700,
+  Widget build(BuildContext context) {
+    final palette = context.dytavaColors;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      alignment: Alignment.centerLeft,
+      decoration: BoxDecoration(
+        color: palette.isDark
+            ? palette.primaryContainer
+            : const Color(0xFFE1F2E8),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.update_rounded, color: palette.primaryAccent),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text(
+              context.l10n.isVietnamese
+                  ? 'Giữ thêm 4 ngày'
+                  : 'Keep 4 more days',
+              style: TextStyle(
+                color: palette.primaryAccent,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
-        ),
-      ],
-    ),
-  );
+        ],
+      ),
+    );
+  }
 }
 
 class RecentRetentionStatus extends StatelessWidget {
@@ -499,6 +514,7 @@ class RecentRetentionStatus extends StatelessWidget {
   final VoidCallback? onExtend;
   @override
   Widget build(BuildContext context) {
+    final palette = context.dytavaColors;
     final isVi = context.l10n.isVietnamese;
     final warning = session.isExpiringSoon(DateTime.now());
     final remaining = session.expiresAt.difference(DateTime.now());
@@ -508,14 +524,21 @@ class RecentRetentionStatus extends StatelessWidget {
         : (isVi
               ? '${(minutes / 60).ceil()} giờ'
               : '${(minutes / 60).ceil()} hr');
-    final color = warning ? const Color(0xFF92400E) : const Color(0xFF476456);
+    final color = warning
+        ? (palette.isDark ? palette.modified : const Color(0xFF92400E))
+        : (palette.isDark
+              ? palette.onPrimaryContainer
+              : const Color(0xFF476456));
+    final bgColor = warning
+        ? (palette.isDark ? palette.modifiedBg : const Color(0xFFFFF3D6))
+        : (palette.isDark
+              ? Colors.black.withValues(alpha: 0.22)
+              : Colors.white.withValues(alpha: 0.55));
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
       decoration: BoxDecoration(
-        color: warning
-            ? const Color(0xFFFFF3D6)
-            : Colors.white.withValues(alpha: 0.55),
+        color: bgColor,
         borderRadius: BorderRadius.circular(8),
       ),
       child: Column(
@@ -540,7 +563,7 @@ class RecentRetentionStatus extends StatelessWidget {
             ),
             TextButton.icon(
               style: TextButton.styleFrom(
-                foregroundColor: DytavaColors.primary,
+                foregroundColor: palette.primaryAccent,
                 minimumSize: const Size(48, 48),
                 padding: const EdgeInsets.symmetric(horizontal: 4),
               ),

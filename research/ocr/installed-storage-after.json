@@ -1,0 +1,14 @@
+{
+  "package": "com.example.dytava",
+  "app_bytes": 37281792,
+  "data_bytes_including_cache": 421888,
+  "cache_bytes_subset_of_data": 200704,
+  "total_bytes": 37703680,
+  "base_apk_bytes": 35348807,
+  "extracted_native_library_bytes": 0,
+  "android_api": 37,
+  "hardware": "ranchu",
+  "device": "emulator-5554",
+  "method": "StorageStatsManager.queryStatsForUid(own UID), same-signed instrumentation",
+  "note": "Cache is already included in data; total is app+data, not app+data+cache."
+}

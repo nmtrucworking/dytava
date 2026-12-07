@@ -38,11 +38,14 @@ class WorkflowLearnAndPresetsView extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final isVi = l10n.isVietnamese;
+    final palette = context.dytavaColors;
 
     final presets = [
       (
         id: 'academic-records-v1',
-        title: isVi ? 'Bảng điểm & Hồ sơ đào tạo' : 'Academic & Training Records',
+        title: isVi
+            ? 'Bảng điểm & Hồ sơ đào tạo'
+            : 'Academic & Training Records',
         subtitle: isVi
             ? 'Chuẩn hóa dấu thập phân giữa hệ thống Việt Nam (dấu phẩy) và Quốc tế (dấu chấm), tự động cắt khoảng trắng dư.'
             : 'Normalizes decimal separators between dot (.) and comma (,) formats and trims surrounding whitespaces.',
@@ -52,7 +55,9 @@ class WorkflowLearnAndPresetsView extends StatelessWidget {
       ),
       (
         id: 'financial-reconcile-v1',
-        title: isVi ? 'Đối soát Tài chính & Kế toán' : 'Financial & Accounting Reconcile',
+        title: isVi
+            ? 'Đối soát Tài chính & Kế toán'
+            : 'Financial & Accounting Reconcile',
         subtitle: isVi
             ? 'Đối chiếu sổ cái, báo cáo doanh thu và hóa đơn với dung sai làm tròn số thập phân 0.01.'
             : 'Reconciles ledgers, revenue sheets, and invoices with a 0.01 rounding tolerance.',
@@ -62,7 +67,9 @@ class WorkflowLearnAndPresetsView extends StatelessWidget {
       ),
       (
         id: 'inventory-sku-strict',
-        title: isVi ? 'Danh mục Kho & Mã định danh SKU' : 'Inventory & Strict SKU Identifiers',
+        title: isVi
+            ? 'Danh mục Kho & Mã định danh SKU'
+            : 'Inventory & Strict SKU Identifiers',
         subtitle: isVi
             ? 'So khớp nghiêm ngặt từng ký tự mã hàng hóa, bảo toàn số 0 đứng đầu (00123 ≠ 123) và phân biệt chữ hoa/thường.'
             : 'Strict character matching for product codes, preserving leading zeros (00123 ≠ 123) and text case.',
@@ -79,8 +86,10 @@ class WorkflowLearnAndPresetsView extends StatelessWidget {
         desc: isVi
             ? 'Hai ô giống hệt nhau cả về chuỗi ký tự gốc lẫn giá trị ngữ nghĩa.'
             : 'Both cells are identical in raw text representation and semantic value.',
-        bg: const Color(0xFFF4FAF6),
-        border: const Color(0xFFD0E6D8),
+        bg: palette.isDark ? palette.exactBg : const Color(0xFFF4FAF6),
+        border: palette.isDark
+            ? palette.addedBorder
+            : const Color(0xFFD0E6D8),
       ),
       (
         badge: DytavaStatusBadge.equivalent(),
@@ -88,8 +97,10 @@ class WorkflowLearnAndPresetsView extends StatelessWidget {
         desc: isVi
             ? 'Khác cách biểu diễn (ví dụ 8.5 và 8,5 hoặc khoảng trắng) nhưng bằng nhau sau chuẩn hóa.'
             : 'Different raw formatting (e.g. 8.5 vs 8,5 or spaces) but equal after normalization.',
-        bg: const Color(0xFFF6FBF4),
-        border: const Color(0xFFD8E8D2),
+        bg: palette.isDark ? palette.equivalentBg : const Color(0xFFF6FBF4),
+        border: palette.isDark
+            ? palette.addedBorder
+            : const Color(0xFFD8E8D2),
       ),
       (
         badge: DytavaStatusBadge.different(),
@@ -97,8 +108,10 @@ class WorkflowLearnAndPresetsView extends StatelessWidget {
         desc: isVi
             ? 'Hai ô có giá trị khác nhau thực sự sau khi đã áp dụng bộ quy tắc chuẩn hóa.'
             : 'Cells contain genuinely different values after applying normalization rules.',
-        bg: const Color(0xFFFEF7F6),
-        border: const Color(0xFFF5D0CA),
+        bg: palette.isDark ? palette.differentBg : const Color(0xFFFEF7F6),
+        border: palette.isDark
+            ? palette.removedBorder
+            : const Color(0xFFF5D0CA),
       ),
       (
         badge: DytavaStatusBadge.unresolved(),
@@ -106,8 +119,10 @@ class WorkflowLearnAndPresetsView extends StatelessWidget {
         desc: isVi
             ? 'Xung đột kiểu dữ liệu (ví dụ chữ vs số) hoặc khóa bị trùng/rỗng, không tự ý suy diễn.'
             : 'Data type conflict (e.g. text vs number) or duplicate/missing keys; no match is guessed.',
-        bg: const Color(0xFFFFFBF2),
-        border: const Color(0xFFF7E2B8),
+        bg: palette.isDark ? palette.unresolvedBg : const Color(0xFFFFFBF2),
+        border: palette.isDark
+            ? palette.modifiedBorder
+            : const Color(0xFFF7E2B8),
       ),
     ];
 
@@ -202,7 +217,7 @@ class WorkflowLearnAndPresetsView extends StatelessWidget {
             child: Text(
               isVi ? 'BỘ QUY TẮC CÓ SẴN' : 'AVAILABLE PRESETS',
               style: DytavaTypography.labelSmall.copyWith(
-                color: DytavaColors.primary,
+                color: palette.primaryAccent,
                 fontSize: 11.5,
                 fontWeight: FontWeight.w800,
                 letterSpacing: 0.3,
@@ -235,7 +250,7 @@ class WorkflowLearnAndPresetsView extends StatelessWidget {
             child: Text(
               isVi ? 'Ý NGHĨA TRẠNG THÁI ĐỐI CHIẾU' : 'COMPARISON VERDICT GUIDE',
               style: DytavaTypography.labelSmall.copyWith(
-                color: DytavaColors.primary,
+                color: palette.primaryAccent,
                 fontSize: 11.5,
                 fontWeight: FontWeight.w800,
                 letterSpacing: 0.3,
@@ -248,11 +263,14 @@ class WorkflowLearnAndPresetsView extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: palette.surface,
               borderRadius: BorderRadius.circular(18),
+              border: palette.isDark
+                  ? Border.all(color: palette.subtleBorder)
+                  : null,
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.025),
+                  color: palette.shadowColor,
                   blurRadius: 10,
                   offset: const Offset(0, 3),
                 ),
@@ -279,11 +297,11 @@ class WorkflowLearnAndPresetsView extends StatelessWidget {
                             Flexible(
                               child: Text(
                                 statusItems[i].title,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontFamily: DytavaTypography.primaryFont,
                                   fontSize: 14,
                                   fontWeight: FontWeight.w700,
-                                  color: Color(0xFF1E293B),
+                                  color: palette.textPrimary,
                                 ),
                               ),
                             ),
@@ -294,10 +312,10 @@ class WorkflowLearnAndPresetsView extends StatelessWidget {
                         const SizedBox(height: 6),
                         Text(
                           statusItems[i].desc,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontFamily: DytavaTypography.primaryFont,
                             fontSize: 12.5,
-                            color: Color(0xFF475569),
+                            color: palette.textSecondary,
                             height: 1.38,
                           ),
                         ),

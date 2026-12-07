@@ -319,9 +319,9 @@ void main() {
       await session.runRecognition();
       final raw = session.grid.cells[1][0].recognizedText;
       final revision = session.extractionRevision;
-      expect(
-        await session.suggestCellRecognition(const OcrCellRef(1, 0)),
-        isNotNull,
+      await expectLater(
+        session.suggestCellRecognition(const OcrCellRef(1, 0)),
+        throwsFormatException,
       );
       expect(session.grid.cells[1][0].recognizedText, raw);
       expect(session.extractionRevision, revision);

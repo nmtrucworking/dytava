@@ -104,6 +104,9 @@ final class ComparisonDatabase {
   /// Maximum number of saved comparison sessions retained in SQLite.
   int maxRetainedSessions = 10;
 
+  /// Persisted UI theme mode preference (`system`, `light`, or `dark`).
+  String themeMode = 'system';
+
   /// Last storage warning/error message if a background SQLite operation fails.
   String? lastPersistenceWarning;
 
@@ -129,11 +132,10 @@ final class ComparisonDatabase {
     DatabaseFactory factory;
     String dbPath;
 
-    final isTest = Platform.environment.containsKey('FLUTTER_TEST');
     if (_factory != null) {
       factory = _factory!;
       dbPath = _dbPath ?? inMemoryDatabasePath;
-    } else if (kIsWeb || isTest) {
+    } else if (kIsWeb) {
       sqfliteFfiInit();
       factory = databaseFactoryFfi;
       dbPath = _dbPath ?? inMemoryDatabasePath;
@@ -142,6 +144,10 @@ final class ComparisonDatabase {
       factory = databaseFactoryFfi;
       if (_dbPath != null) {
         dbPath = _dbPath!;
+      } else if (Platform.environment.containsKey('FLUTTER_TEST')) {
+        // Keep host tests in memory without making the desktop FFI backend
+        // reachable from an Android release through a runtime env check.
+        dbPath = inMemoryDatabasePath;
       } else {
         try {
           final dir = await getApplicationSupportDirectory();
@@ -202,8 +208,23 @@ final class ComparisonDatabase {
         if (parsed != null && parsed >= 1) {
           maxRetainedSessions = parsed;
         }
+      } else if (k == 'theme_mode' &&
+          (v == 'system' || v == 'light' || v == 'dark')) {
+        themeMode = v!;
       }
     }
+  }
+
+  /// Durably saves the selected UI theme mode (`system`, `light`, or `dark`) to SQLite.
+  Future<void> saveThemePreference(String mode) async {
+    if (mode != 'system' && mode != 'light' && mode != 'dark') return;
+    themeMode = mode;
+    final db = await database;
+    await db.insert(
+      'app_preferences',
+      {'pref_key': 'theme_mode', 'pref_value': themeMode},
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
   }
 
   /// Durably saves privacy and retention preferences to SQLite so they survive app restarts.
@@ -647,8 +668,11 @@ final class ComparisonDatabase {
     required String sessionId,
     String? sheetPairId,
     DecisionStatus? statusFilter,
+    DiskCellCategoryFilter? categoryFilter,
+    String? searchQuery,
+    List<DiskSheetSearchMeta>? sheetSearchMeta,
     int offset = 0,
-    int limit = 12,
+    int limit = 50,
   }) async {
     final db = await database;
     return ResultQueryRepository.queryCells(
@@ -656,6 +680,9 @@ final class ComparisonDatabase {
       sessionId: sessionId,
       sheetPairId: sheetPairId,
       statusFilter: statusFilter,
+      categoryFilter: categoryFilter,
+      searchQuery: searchQuery,
+      sheetSearchMeta: sheetSearchMeta,
       offset: offset,
       limit: limit,
     );
@@ -666,6 +693,9 @@ final class ComparisonDatabase {
     required String sessionId,
     String? sheetPairId,
     DecisionStatus? statusFilter,
+    DiskCellCategoryFilter? categoryFilter,
+    String? searchQuery,
+    List<DiskSheetSearchMeta>? sheetSearchMeta,
   }) async {
     final db = await database;
     return ResultQueryRepository.countCells(
@@ -673,6 +703,36 @@ final class ComparisonDatabase {
       sessionId: sessionId,
       sheetPairId: sheetPairId,
       statusFilter: statusFilter,
+      categoryFilter: categoryFilter,
+      searchQuery: searchQuery,
+      sheetSearchMeta: sheetSearchMeta,
+    );
+  }
+
+  /// Queries a single cell difference by ID from SQLite disk storage.
+  Future<CellDifference?> queryCellById({
+    required String sessionId,
+    required String cellId,
+  }) async {
+    final db = await database;
+    return ResultQueryRepository.queryCellById(
+      db,
+      sessionId: sessionId,
+      cellId: cellId,
+    );
+  }
+
+  /// Computes exact category counts (exact, equivalent, modified, added,
+  /// removed, unresolved) directly in SQLite.
+  Future<DiskSessionCategoryCounts> queryCategoryCounts({
+    required String sessionId,
+    String? sheetPairId,
+  }) async {
+    final db = await database;
+    return ResultQueryRepository.queryCategoryCounts(
+      db,
+      sessionId: sessionId,
+      sheetPairId: sheetPairId,
     );
   }
 

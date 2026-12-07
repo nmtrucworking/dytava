@@ -514,6 +514,12 @@ void main() {
       // List view renders Image.memory and clear placement badges (English default locale in bare MaterialApp)
       expect(find.byType(Image), findsWidgets);
       expect(find.text('Placed in cell'), findsWidgets);
+      await tester.scrollUntilVisible(
+        find.text('Floating image'),
+        180,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
       expect(find.text('Floating image'), findsWidgets);
 
       // Open detail view on the modified Place in Cell photo cell

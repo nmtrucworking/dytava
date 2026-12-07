@@ -1,0 +1,61 @@
+{
+  "date": "2026-12-06",
+  "base_commit": "21b2dfb196edec80e7221ec599751c51e21ca1ae",
+  "working_tree_changes": true,
+  "status": "continued_partial_implementation_not_full_strategy_acceptance",
+  "checks": {
+    "static_analysis": {
+      "result": "pass",
+      "issues": 0
+    },
+    "ocr_module_tests": {
+      "result": "pass",
+      "count": 41,
+      "command": "cd mobile && flutter test test/ocr --reporter expanded"
+    },
+    "native_smoke": {
+      "result": "pass",
+      "test_count": 1,
+      "device": "ARM64 Android API 35 emulator",
+      "evidence": "paddle-device-evidence.json"
+    },
+    "model_file_integrity": {
+      "result": "pass",
+      "command": "python3 mobile/tool/prepare_paddle_models.py --verify-only"
+    },
+    "python_helper_syntax": "pass",
+    "other_test_suites": "Not rerun: no changes to Core, web or unrelated mobile features"
+  },
+  "normal_apk": {
+    "path": "mobile/build/app/outputs/flutter-apk/app-arm64-v8a-release.apk",
+    "bytes": 39287215,
+    "decimal_mb": 39.287,
+    "sha256": "9544cd66dcaea9e947b8bd5777a3ceea2a9b1465fb00b78f3bae3cb19805b109",
+    "abis": [
+      "arm64-v8a"
+    ],
+    "experimental_native_libraries_absent": true,
+    "experimental_model_assets_absent": true,
+    "vendored_sdk_classes_absent": true,
+    "below_40_decimal_mb": true,
+    "below_30_decimal_mb": false,
+    "signing": "repository debug signing"
+  },
+  "candidate_apk_evidence": "paddle-apk-evidence.json",
+  "native_compatibility_findings": [
+    "Aligned Kotlin JVM target with Java 17",
+    "Upstream QuickBird OpenCV 4.5.3 could not load on API 35 (__sfp_handle_exceptions)",
+    "Official OpenCV 4.12.0 hit SVE cnth SIGILL on this emulator; disabling optimizations did not fix it",
+    "Official OpenCV 4.10.0 passed both forward models and release minification"
+  ],
+  "unfinished": [
+    "Small/Latin/teacher candidates",
+    "Dataset collection and license/annotation audits",
+    "Calibration and accuracy benchmarks",
+    "Distillation/fine-tuning/quantization/custom runtime",
+    "Physical-device latency/peak RAM/offline and stress audit",
+    "Production size/model budget targets",
+    "Complete Input Contract 0.2 wire migration and manual annotation for unknown source regions",
+    "Multiple tables/images and arbitrary merge editing"
+  ]
+}

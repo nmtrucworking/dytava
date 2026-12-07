@@ -96,6 +96,7 @@ class HomeScreenView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.dytavaColors;
     final hasArtifacts = SourceSide.values.any(
       (s) => flow.slot(s).artifact != null,
     );
@@ -112,15 +113,16 @@ class HomeScreenView extends StatelessWidget {
           index: 0,
           child: LayoutBuilder(
             builder: (context, constraints) {
-              final scale = (constraints.maxWidth / 364).clamp(0.7, 1.15);
-              if (MediaQuery.textScalerOf(context).scale(1) > 1.3) {
+              final scale = (constraints.maxWidth / 364).clamp(0.75, 1.15);
+              final textScale = MediaQuery.textScalerOf(context).scale(1);
+              if (textScale > 1.15 || constraints.maxWidth < 280) {
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       context.l10n.compareWithClarity,
                       style: DytavaTypography.labelSmall.copyWith(
-                        color: DytavaColors.primary,
+                        color: palette.primaryAccent,
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -140,50 +142,62 @@ class HomeScreenView extends StatelessWidget {
                     ),
                     Text(
                       context.l10n.appTagline,
-                      style: DytavaTypography.bodyMedium,
+                      style: DytavaTypography.bodyMediumOf(context),
                     ),
                   ],
                 );
               }
 
               return SizedBox(
-                height: 180 * scale,
+                height: 188 * scale,
                 child: Stack(
                   clipBehavior: Clip.none,
                   children: [
                     Positioned(
                       top: 0,
                       left: 0,
-                      child: Container(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: 10 * scale,
-                          vertical: 3.5 * scale,
-                        ),
-                        decoration: BoxDecoration(
-                          color: DytavaColors.primaryLight,
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        child: Text(
-                          context.l10n.compareWithClarity,
-                          style: DytavaTypography.labelSmall.copyWith(
-                            fontSize: 9.5 * scale,
-                            letterSpacing: 0.8,
-                            fontWeight: FontWeight.w700,
-                            color: DytavaColors.primaryDark,
+                      right: 145 * scale,
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: Container(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 10 * scale,
+                            vertical: 3.5 * scale,
+                          ),
+                          decoration: BoxDecoration(
+                            color: palette.primaryContainer,
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: Text(
+                            context.l10n.compareWithClarity,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: DytavaTypography.labelSmall.copyWith(
+                              fontSize: 9.5 * scale,
+                              letterSpacing: 0.8,
+                              fontWeight: FontWeight.w700,
+                              color: palette.onPrimaryContainer,
+                            ),
                           ),
                         ),
                       ),
                     ),
                     Positioned(
                       left: 0,
-                      top: 40 * scale,
-                      child: Text(
-                        context.l10n.spotTheDifference,
-                        style: DytavaTypography.displayLarge.copyWith(
-                          fontSize: 32 * scale,
-                          height: 34 / 32,
-                          letterSpacing: -1.4,
-                          fontWeight: FontWeight.w700,
+                      right: 145 * scale,
+                      top: 38 * scale,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          context.l10n.spotTheDifference,
+                          style: DytavaTypography.displayLarge.copyWith(
+                            fontSize: 32 * scale,
+                            height: 34 / 32,
+                            letterSpacing: -1.4,
+                            fontWeight: FontWeight.w700,
+                            color: palette.textPrimary,
+                          ),
                         ),
                       ),
                     ),
@@ -196,6 +210,12 @@ class HomeScreenView extends StatelessWidget {
                           'assets/dytava/figma/home-underline.svg',
                           width: 180 * scale,
                           height: 5.5 * scale,
+                          colorFilter: palette.isDark
+                              ? ColorFilter.mode(
+                                  palette.primaryAccent,
+                                  BlendMode.srcIn,
+                                )
+                              : null,
                         ),
                       ),
                     ),
@@ -227,13 +247,13 @@ class HomeScreenView extends StatelessWidget {
                     Positioned(
                       left: 0,
                       right: 120 * scale,
-                      top: 154 * scale,
+                      top: 150 * scale,
                       child: Text(
                         context.l10n.appTagline,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: DytavaTypography.bodyMedium.copyWith(
-                          color: DytavaColors.textPrimary,
+                          color: palette.textSecondary,
                           fontSize: 12 * scale,
                         ),
                       ),
@@ -307,7 +327,9 @@ class HomeScreenView extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
               child: Text(
                 context.l10n.noComparisonsHomeHint,
-                style: DytavaTypography.bodyMedium.copyWith(fontSize: 12),
+                style: DytavaTypography.bodyMediumOf(
+                  context,
+                ).copyWith(fontSize: 12),
               ),
             ),
           ),

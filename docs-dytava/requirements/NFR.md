@@ -88,7 +88,7 @@ Các budget device-dependent chưa chốt giữ **TBD/NOT_VERIFIED**, phải res
 ### 5.1 Accuracy & OCR metrics
 
 - Semantic comparison: precision/recall theo **nhãn oracle**, `unresolved_rate` báo riêng, phân loại row/field/cell khác đơn vị không gộp.
-- OCR: `CER`, `WER`, `cell_exact_accuracy`, `table_structure_F1`, critical-field-error rate, manual review time. **Chưa có ngưỡng chấp nhận định lượng** vì cần pilot/corpus được phân loại; release P0 chặn nếu không thể review hoặc tạo SourceTable có provenance.
+- OCR: `CER`, `WER`, `cell_exact_accuracy`, `table_structure_F1`, critical-field-error rate, manual review time. Các ngưỡng định lượng dưới đây là mục tiêu thiết kế cần xác minh bằng pilot/corpus được phân loại; release P0 chặn nếu không thể review hoặc tạo SourceTable có provenance.
 - Baseline corpus: synthetic controlled + public non-PII + permitted/anonymized real data; các ví dụ `INP-TC-001..040` đều PLANNED đến khi có evidence.
 
 ### 5.2 Gates
@@ -109,3 +109,24 @@ Gates G0–G7 là **NOT_VERIFIED** tại thời điểm tạo tài liệu; việ
 ## 6. Giai đoạn P1 và quản trị thay đổi
 
 iOS P1 phải benchmark và kiểm thử riêng với Files/iCloud, sandbox, VoiceOver, share/export, signing; không dùng Android evidence thay cho iOS. Đổi numeric thresholds hay security policy phải cập nhật NFR + ADR nếu liên quan, tăng resource profile version, gắn benchmark data và cập nhật [traceability](TRACEABILITY_MATRIX.md). Ngưỡng chưa chốt giữ `TBD` và chặn tuyên bố kết quả, không lấp bằng số suy đoán.
+
+### OCR research targets — 06/12/2026
+
+The unified OCR strategy proposes ARM64 APK target ≤30 decimal MB, maximum
+40 MB, optimized model pack ≤8 MB, cold/warm latency ≤2/1.5 s on a declared
+mid-range physical device, and peak incremental RAM target ≤80 MB. These are
+engineering targets, not measured acceptance results. Current normal builds and
+optional inference builds must report sizes separately, including ABI, runtime,
+model versions, signing and artifact hashes.
+
+Accuracy targets: CER ≤2%; CellEM ≥98.5% for clear tables and ≥95% for complex
+tables; numeric CellEM ≥99%; GriTS topology/content ≥0.97/0.95; merged/blank F1
+≥0.95/0.98; risk recall ≥98%; provenance completeness 100%; reviewed comparison precision/recall ≥99%. A validated corpus with document/template-level splits,
+license checks and separate real/synthetic reporting is required before claiming
+any target passes. Unknown denominators and unmeasured scores remain unknown.
+
+The API 35 emulator forward-pass smoke is functional integration evidence only.
+It does not establish these latency, peak RAM, accuracy, offline-network or
+stress gates. The current opt-in Tiny/SLANet pack is 14,082,973 bytes before
+runtime and exceeds the proposed model budget. Calibration, quantization and
+production model selection remain evidence-driven work.

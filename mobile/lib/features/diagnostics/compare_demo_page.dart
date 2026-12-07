@@ -106,9 +106,18 @@ class _CompareDemoPageState extends State<CompareDemoPage> {
         title: Semantics(
           label: 'Dytava',
           image: true,
-          child: SizedBox(
-            width: 140,
+          child: Container(
+            width: 148,
             height: 40,
+            padding: context.isDarkMode
+                ? const EdgeInsets.symmetric(horizontal: 10, vertical: 4)
+                : EdgeInsets.zero,
+            decoration: context.isDarkMode
+                ? BoxDecoration(
+                    color: const Color(0xFFE7F3EB),
+                    borderRadius: BorderRadius.circular(10),
+                  )
+                : null,
             child: const DytavaAsset(DytavaIcons.horizontal, size: 140),
           ),
         ),
@@ -132,7 +141,7 @@ class _CompareDemoPageState extends State<CompareDemoPage> {
                 const SizedBox(height: 8),
                 Text(
                   context.l10n.understandDifferenceDesc,
-                  style: DytavaTypography.bodyMedium,
+                  style: DytavaTypography.bodyMediumOf(context),
                 ),
                 const SizedBox(height: 20),
                 Card(
@@ -286,7 +295,7 @@ class _CompareDemoPageState extends State<CompareDemoPage> {
                     Expanded(
                       child: Text(
                         context.l10n.onThisDeviceValue,
-                        style: DytavaTypography.bodyMedium,
+                        style: DytavaTypography.bodyMediumOf(context),
                       ),
                     ),
                   ],

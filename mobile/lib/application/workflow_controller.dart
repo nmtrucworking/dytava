@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:excelcompare_core/excelcompare_core.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart' show Locale;
+import 'package:flutter/material.dart' show Brightness, Locale, ThemeMode;
 
 import '../domain/smart_proposal_engine.dart';
 import '../domain/workflow.dart';
@@ -14,7 +14,90 @@ import '../ocr/infrastructure/ocr_capture_service.dart';
 import '../l10n/app_localizations.dart';
 
 export '../infrastructure/database/comparison_database.dart'
-    show SavedSessionSummary, RecentDeletionNote;
+    show
+        SavedSessionSummary,
+        RecentDeletionNote,
+        DiskCellCategoryFilter,
+        DiskSessionCategoryCounts,
+        DiskSheetSearchMeta;
+
+/// Active filter selection on the Results screen, distinguishing cell-level
+/// differences from structural row changes and unresolved record groups.
+enum ResultsChangeFilter {
+  all,
+  modified,
+  added,
+  removed,
+  rowsAdded,
+  rowsRemoved,
+  unresolved,
+  unresolvedRecords,
+  equivalent,
+  same;
+
+  DiskCellCategoryFilter? get diskCellCategory => switch (this) {
+    ResultsChangeFilter.all =>
+      DiskCellCategoryFilter.allDifferencesAndUnresolved,
+    ResultsChangeFilter.modified => DiskCellCategoryFilter.modified,
+    ResultsChangeFilter.added => DiskCellCategoryFilter.added,
+    ResultsChangeFilter.removed => DiskCellCategoryFilter.removed,
+    ResultsChangeFilter.unresolved => DiskCellCategoryFilter.unresolved,
+    ResultsChangeFilter.equivalent => DiskCellCategoryFilter.equivalent,
+    ResultsChangeFilter.same => DiskCellCategoryFilter.same,
+    ResultsChangeFilter.rowsAdded ||
+    ResultsChangeFilter.rowsRemoved ||
+    ResultsChangeFilter.unresolvedRecords => null,
+  };
+}
+
+/// Preserves Results screen filter, search query, batch window, and scroll
+/// offset when navigating to DifferenceDetailScreenView or ExportScreenView
+/// and returning (UI-007).
+final class ResultsViewSessionState {
+  static const int batchSize = 50;
+
+  String? resultId;
+  ResultsChangeFilter filter = ResultsChangeFilter.all;
+  String searchQuery = '';
+  double scrollOffset = 0.0;
+  int visibleBatchLimit = batchSize;
+
+  List<CellDifference> cachedDiskCells = const [];
+  int? cachedDiskTotalCount;
+  String? cachedQuerySignature;
+
+  String signatureFor({required String? sheetPairId}) =>
+      '${resultId ?? ""}|${sheetPairId ?? "ALL"}|${filter.name}|${searchQuery.trim()}';
+
+  void ensureBoundToResult(String? activeResultId, {DecisionStatus? seedFilter}) {
+    if (resultId == activeResultId) return;
+    resultId = activeResultId;
+    filter = switch (seedFilter) {
+      DecisionStatus.different => ResultsChangeFilter.modified,
+      DecisionStatus.unresolved => ResultsChangeFilter.unresolved,
+      DecisionStatus.equivalent => ResultsChangeFilter.equivalent,
+      DecisionStatus.exact => ResultsChangeFilter.same,
+      null => ResultsChangeFilter.all,
+    };
+    searchQuery = '';
+    scrollOffset = 0.0;
+    visibleBatchLimit = batchSize;
+    cachedDiskCells = const [];
+    cachedDiskTotalCount = null;
+    cachedQuerySignature = null;
+  }
+
+  void reset() {
+    resultId = null;
+    filter = ResultsChangeFilter.all;
+    searchQuery = '';
+    scrollOffset = 0.0;
+    visibleBatchLimit = batchSize;
+    cachedDiskCells = const [];
+    cachedDiskTotalCount = null;
+    cachedQuerySignature = null;
+  }
+}
 
 final class _Work {
   final cancel = Cancellation();
@@ -59,6 +142,25 @@ final class WorkflowController extends ChangeNotifier {
   ComparisonConfiguration config = ComparisonConfiguration();
   JobState jobState = JobState.created;
   ExportState? exportState;
+  ExportRequest? activeExportRequest;
+  ExportState? exportFailedStage;
+  final Map<ExportState, DateTime> _exportStageTimes = {};
+  Map<ExportState, DateTime> get exportStageTimes =>
+      Map.unmodifiable(_exportStageTimes);
+  DateTime? get exportStartedAt => _exportStageTimes[ExportState.requested];
+  DateTime? get exportCompletedAt => _exportStageTimes[ExportState.completed];
+  bool get exportActive => _export != null || exportState?.active == true;
+
+  void clearExportReceipt() {
+    if (_export != null) return;
+    receipt = null;
+    exportState = null;
+    exportFailedStage = null;
+    activeExportRequest = null;
+    _exportStageTimes.clear();
+    _emit();
+  }
+
   ComparisonResult? result;
   ResultValidity validity = ResultValidity.stale;
   ExportReceipt? receipt;
@@ -77,6 +179,43 @@ final class WorkflowController extends ChangeNotifier {
     setLocale(
       _locale.languageCode == 'vi' ? const Locale('en') : const Locale('vi'),
     );
+  }
+
+  static ThemeMode _themeModeFromKey(String raw) => switch (raw) {
+    'light' => ThemeMode.light,
+    'dark' => ThemeMode.dark,
+    _ => ThemeMode.system,
+  };
+
+  static String _themeModeToKey(ThemeMode mode) => switch (mode) {
+    ThemeMode.light => 'light',
+    ThemeMode.dark => 'dark',
+    ThemeMode.system => 'system',
+  };
+
+  ThemeMode _themeMode = _themeModeFromKey(ComparisonDatabase.instance.themeMode);
+  bool _themeModeOverriddenInSession = false;
+  ThemeMode get themeMode => _themeMode;
+
+  Future<void> setThemeMode(ThemeMode mode) async {
+    _themeModeOverriddenInSession = true;
+    final changed = _themeMode != mode;
+    _themeMode = mode;
+    final key = _themeModeToKey(mode);
+    ComparisonDatabase.instance.themeMode = key;
+    if (changed) _emit();
+    try {
+      await ComparisonDatabase.instance.saveThemePreference(key);
+    } catch (_) {}
+  }
+
+  Future<void> toggleDarkMode({Brightness? platformBrightness}) {
+    final currentlyDark = switch (_themeMode) {
+      ThemeMode.dark => true,
+      ThemeMode.light => false,
+      ThemeMode.system => platformBrightness == Brightness.dark,
+    };
+    return setThemeMode(currentlyDark ? ThemeMode.light : ThemeMode.dark);
   }
 
   AppLocalizations get l10n => AppLocalizations(_locale);
@@ -148,6 +287,8 @@ final class WorkflowController extends ChangeNotifier {
   void selectResultSheet(String? id) {
     selectedSheetPairId = id;
     page = 0;
+    resultsViewState.scrollOffset = 0.0;
+    resultsViewState.visibleBatchLimit = ResultsViewSessionState.batchSize;
     _emit();
   }
 
@@ -259,6 +400,9 @@ final class WorkflowController extends ChangeNotifier {
     _exportAttempts = 0;
     validity = revoked ? ResultValidity.revoked : ResultValidity.stale;
     receipt = null;
+    exportFailedStage = null;
+    activeExportRequest = null;
+    _exportStageTimes.clear();
     _cachedSheetMapping = null;
     _comparison?.cancel.cancel();
     _export?.cancel.cancel();
@@ -878,6 +1022,11 @@ final class WorkflowController extends ChangeNotifier {
           l10n.resultBindingInvalid,
         );
       }
+      _activeDiskBackedSessionId = null;
+      _diskCategoryCountsAll = null;
+      _diskCategoryCountsBySheet.clear();
+      _diskLoadedCellsById.clear();
+      resultsViewState.reset();
       result = output;
       selectedSheetPairId = null;
       validity = ResultValidity.current;
@@ -885,6 +1034,7 @@ final class WorkflowController extends ChangeNotifier {
       resultFilter = null;
       page = 0;
       detailId = null;
+      resultsViewState.ensureBoundToResult(output.id);
       screen = WorkflowScreen.results;
       // Persist in SQLite asynchronously for multi-app resilience & crash recovery
       storagePersistenceWarning = null;
@@ -933,7 +1083,13 @@ final class WorkflowController extends ChangeNotifier {
   }
 
   bool navigate(WorkflowScreen target, {SourceSide? side, String? cellId}) {
-    if (!usable || _comparison != null || _export != null) return false;
+    if (!usable || _comparison != null) return false;
+    // Allow browsing results/detail while an export runs in the background.
+    if (_export != null &&
+        target != WorkflowScreen.results &&
+        target != WorkflowScreen.detail) {
+      return false;
+    }
     if (const {
           WorkflowScreen.mapping,
           WorkflowScreen.policy,
@@ -953,8 +1109,7 @@ final class WorkflowController extends ChangeNotifier {
         slot(side ?? activeSide).review?.cells.isNotEmpty != true) {
       return false;
     }
-    if (target == WorkflowScreen.detail &&
-        !result!.cells.any((c) => c.id == cellId)) {
+    if (target == WorkflowScreen.detail && findCellById(cellId) == null) {
       return false;
     }
     if (target == WorkflowScreen.progress &&
@@ -977,13 +1132,38 @@ final class WorkflowController extends ChangeNotifier {
     _emit();
   }
 
-  List<CellDifference> get selectedCells => !resultCurrent
-      ? const []
-      : displayedResult!.cells
-            .where(
-              (c) => resultFilter == null || c.decision.status == resultFilter,
-            )
-            .toList(growable: false);
+  CellDifference? findCellById(String? cellId) {
+    if (cellId == null || result == null) return null;
+    for (final c in result!.cells) {
+      if (c.id == cellId) return c;
+    }
+    return _diskLoadedCellsById[cellId];
+  }
+
+  void registerDiskLoadedCells(Iterable<CellDifference> cells) {
+    for (final c in cells) {
+      _diskLoadedCellsById[c.id] = c;
+    }
+  }
+
+  List<CellDifference> get selectedCells {
+    if (!resultCurrent) return const [];
+    final base = displayedResult!.cells
+        .where(
+          (c) => resultFilter == null || c.decision.status == resultFilter,
+        )
+        .toList(growable: false);
+    if (isPartiallyLoadedDiskSession &&
+        resultsViewState.cachedDiskCells.isNotEmpty) {
+      final seen = {for (final c in base) c.id};
+      final extra = [
+        for (final c in resultsViewState.cachedDiskCells)
+          if (seen.add(c.id)) c,
+      ];
+      if (extra.isNotEmpty) return [...base, ...extra];
+    }
+    return base;
+  }
   List<CellDifference> get visibleCells => selectedCells
       .skip(page * pageSize)
       .take(pageSize)
@@ -1021,6 +1201,11 @@ final class WorkflowController extends ChangeNotifier {
     final output = result!;
     final attempt = _id('export');
     PreparedExport? pending;
+    activeExportRequest = request;
+    exportFailedStage = null;
+    _exportStageTimes
+      ..clear()
+      ..[ExportState.requested] = DateTime.now();
     exportState = ExportState.requested;
     receipt = null;
     issue = null;
@@ -1034,38 +1219,56 @@ final class WorkflowController extends ChangeNotifier {
 
     try {
       exportState = ExportState.validating;
+      _exportStageTimes[ExportState.validating] = DateTime.now();
       _emit();
       check();
       exportState = ExportState.rendering;
+      _exportStageTimes[ExportState.rendering] = DateTime.now();
       _emit();
       pending = await exporter.render(output, request, work.cancel);
       check();
       exportState = ExportState.verifying;
+      _exportStageTimes[ExportState.verifying] = DateTime.now();
       _emit();
       await exporter.verify(pending, work.cancel);
       check();
       exportState = ExportState.publishing;
+      _exportStageTimes[ExportState.publishing] = DateTime.now();
       _emit();
       final published = await exporter.publish(pending, attempt, work.cancel);
       // Publish owns the durable boundary. A late cancel cannot undo it.
       receipt = published;
       exportState = ExportState.completed;
+      _exportStageTimes[ExportState.completed] = DateTime.now();
+      unawaited(
+        RecentRetentionNotifications.instance.notifyExportCompleted(
+          fileName: published.fileName ?? _defaultExportFileName(request.kind),
+          formatLabel: _exportFormatLabel(request.kind),
+          isVietnamese: l10n.isVietnamese,
+        ),
+      );
     } on WorkCancelled {
+      exportFailedStage = exportState;
       exportState = ExportState.cancelling;
+      _exportStageTimes[ExportState.cancelling] = DateTime.now();
       _emit();
     } catch (error) {
+      exportFailedStage = exportState;
       issue = _safe(error);
       exportState = ExportState.failed;
+      _exportStageTimes[ExportState.failed] = DateTime.now();
     } finally {
       try {
         await exporter.discard(pending);
         if (exportState == ExportState.cancelling) {
           exportState = ExportState.cancelled;
+          _exportStageTimes[ExportState.cancelled] = DateTime.now();
         }
       } catch (_) {
         issue = WorkflowIssue('CLEANUP_FAILED', l10n.cleanupFailed);
         if (exportState != ExportState.completed) {
           exportState = ExportState.failed;
+          _exportStageTimes[ExportState.failed] = DateTime.now();
         }
       }
       if (identical(_export, work)) _export = null;
@@ -1073,6 +1276,21 @@ final class WorkflowController extends ChangeNotifier {
       _emit();
     }
   }
+
+  static String _defaultExportFileName(ExportKind kind) => switch (kind) {
+    ExportKind.csvDiff => 'dytava-differences.csv',
+    ExportKind.jsonReport => 'dytava-report.json',
+    ExportKind.dytavaReportPdf => 'dytava-report.pdf',
+    ExportKind.mergedDiffPdf => 'dytava-merged-diff.pdf',
+  };
+
+  String _exportFormatLabel(ExportKind kind) => switch (kind) {
+    ExportKind.csvDiff => 'CSV',
+    ExportKind.jsonReport => 'JSON',
+    ExportKind.dytavaReportPdf => 'PDF',
+    ExportKind.mergedDiffPdf =>
+      l10n.isVietnamese ? 'PDF Hợp nhất A/B' : 'Merged PDF A/B',
+  };
 
   Future<void> cancelExport() async {
     final work = _export;
@@ -1120,6 +1338,64 @@ final class WorkflowController extends ChangeNotifier {
   String? _activeDiskBackedSessionId;
   String? get activeDiskBackedSessionId => _activeDiskBackedSessionId;
 
+  final ResultsViewSessionState resultsViewState = ResultsViewSessionState();
+  DiskSessionCategoryCounts? _diskCategoryCountsAll;
+  final Map<String, DiskSessionCategoryCounts> _diskCategoryCountsBySheet = {};
+  final Map<String, CellDifference> _diskLoadedCellsById = {};
+
+  /// Returns SQLite-computed category counts for the active sheet (or workbook)
+  /// when available on a restored disk-backed session.
+  DiskSessionCategoryCounts? diskCategoryCountsForSheet(String? sheetPairId) {
+    if (_activeDiskBackedSessionId == null) return null;
+    if (sheetPairId == null) return _diskCategoryCountsAll;
+    return _diskCategoryCountsBySheet[sheetPairId];
+  }
+
+  /// True when the active session was restored with bounded in-memory cells so
+  /// full cell lists must be streamed in batches from SQLite.
+  bool get isPartiallyLoadedDiskSession {
+    if (_activeDiskBackedSessionId == null || result == null) return false;
+    final counts = diskCategoryCountsForSheet(selectedSheetPairId);
+    if (counts == null) return false;
+    final loadedLen = displayedResult?.cells.length ?? 0;
+    return loadedLen < counts.totalCells;
+  }
+
+  List<DiskSheetSearchMeta> buildSheetSearchMeta({String? sheetPairId}) {
+    final res = result;
+    if (res == null) return const [];
+    if (res.sheetResults.isNotEmpty) {
+      return [
+        for (final sr in res.sheetResults)
+          if (sheetPairId == null || sr.sheetPair?.id == sheetPairId)
+            DiskSheetSearchMeta(
+              sheetPairId: sr.sheetPair?.id,
+              sheetLabels: [
+                if (sr.sheetPair != null) sr.sheetPair!.label,
+                if (sr.sheetPair?.nameA != null) sr.sheetPair!.nameA!,
+                if (sr.sheetPair?.nameB != null) sr.sheetPair!.nameB!,
+                if (sr.plan.a.sheetName != null) sr.plan.a.sheetName!,
+                if (sr.plan.b.sheetName != null) sr.plan.b.sheetName!,
+              ],
+              fieldIdsA: [for (final f in sr.plan.a.fields) f.id],
+              fieldIdsB: [for (final f in sr.plan.b.fields) f.id],
+            ),
+      ];
+    }
+    return [
+      DiskSheetSearchMeta(
+        sheetPairId: res.sheetPair?.id,
+        sheetLabels: [
+          if (res.sheetPair != null) res.sheetPair!.label,
+          if (res.plan.a.sheetName != null) res.plan.a.sheetName!,
+          if (res.plan.b.sheetName != null) res.plan.b.sheetName!,
+        ],
+        fieldIdsA: [for (final f in res.plan.a.fields) f.id],
+        fieldIdsB: [for (final f in res.plan.b.fields) f.id],
+      ),
+    ];
+  }
+
   /// Surfaced warning when a background SQLite write fails, instead of silently swallowing it.
   String? storagePersistenceWarning;
 
@@ -1161,37 +1437,70 @@ final class WorkflowController extends ChangeNotifier {
     _emit();
   }
 
-  /// Queries a single page of cell differences directly from SQLite disk storage
+  int _pendingDiskQueries = 0;
+  int get pendingDiskQueries => _pendingDiskQueries;
+
+  /// Queries a single page/batch of cell differences directly from SQLite disk storage
   /// without loading the entire 100k+ cell array into Dart heap.
   Future<List<CellDifference>> queryDiskBackedCellsPage({
     required String sessionId,
     String? sheetPairId,
     DecisionStatus? statusFilter,
+    DiskCellCategoryFilter? categoryFilter,
+    String? searchQuery,
     int pageIndex = 0,
-    int limit = pageSize,
-  }) => ComparisonDatabase.instance.queryCells(
-    sessionId: sessionId,
-    sheetPairId: sheetPairId,
-    statusFilter: statusFilter,
-    offset: pageIndex * limit,
-    limit: limit,
-  );
+    int limit = ResultsViewSessionState.batchSize,
+    int? offset,
+  }) async {
+    _pendingDiskQueries++;
+    try {
+      final cells = await ComparisonDatabase.instance.queryCells(
+        sessionId: sessionId,
+        sheetPairId: sheetPairId,
+        statusFilter: statusFilter,
+        categoryFilter: categoryFilter,
+        searchQuery: searchQuery,
+        sheetSearchMeta: buildSheetSearchMeta(sheetPairId: sheetPairId),
+        offset: offset ?? (pageIndex * limit),
+        limit: limit,
+      );
+      registerDiskLoadedCells(cells);
+      return cells;
+    } finally {
+      _pendingDiskQueries--;
+    }
+  }
 
   /// Counts matching cells directly in SQLite disk storage without loading entities into RAM.
   Future<int> countDiskBackedCells({
     required String sessionId,
     String? sheetPairId,
     DecisionStatus? statusFilter,
-  }) => ComparisonDatabase.instance.countCells(
-    sessionId: sessionId,
-    sheetPairId: sheetPairId,
-    statusFilter: statusFilter,
-  );
+    DiskCellCategoryFilter? categoryFilter,
+    String? searchQuery,
+  }) async {
+    _pendingDiskQueries++;
+    try {
+      return await ComparisonDatabase.instance.countCells(
+        sessionId: sessionId,
+        sheetPairId: sheetPairId,
+        statusFilter: statusFilter,
+        categoryFilter: categoryFilter,
+        searchQuery: searchQuery,
+        sheetSearchMeta: buildSheetSearchMeta(sheetPairId: sheetPairId),
+      );
+    } finally {
+      _pendingDiskQueries--;
+    }
+  }
 
   /// Loads the most recent persisted session summaries from SQLite.
   Future<void> loadLastSavedSession() async {
     await _recentSessionWrite;
     await _refreshRecentSessionCache();
+    if (!_themeModeOverriddenInSession) {
+      _themeMode = _themeModeFromKey(ComparisonDatabase.instance.themeMode);
+    }
     _emit();
   }
 
@@ -1296,6 +1605,17 @@ final class WorkflowController extends ChangeNotifier {
     if (restored == null) return false;
     _previouslySavedSessionIds.add(sessionId);
     _activeDiskBackedSessionId = sessionId;
+    _diskLoadedCellsById.clear();
+    _diskCategoryCountsBySheet.clear();
+    _diskCategoryCountsAll = await ComparisonDatabase.instance
+        .queryCategoryCounts(sessionId: sessionId);
+    for (final sr in restored.sheetResults) {
+      final pid = sr.sheetPair?.id;
+      if (pid != null) {
+        _diskCategoryCountsBySheet[pid] = await ComparisonDatabase.instance
+            .queryCategoryCounts(sessionId: sessionId, sheetPairId: pid);
+      }
+    }
     selectedSheetPairId = null;
     config = restored.plan.config;
     result = restored;
@@ -1304,6 +1624,22 @@ final class WorkflowController extends ChangeNotifier {
     resultFilter = null;
     page = 0;
     detailId = null;
+    resultsViewState.reset();
+    resultsViewState.ensureBoundToResult(restored.id);
+    final firstBatch = await queryDiskBackedCellsPage(
+      sessionId: sessionId,
+      categoryFilter: DiskCellCategoryFilter.allDifferencesAndUnresolved,
+      offset: 0,
+      limit: ResultsViewSessionState.batchSize,
+    );
+    final totalDiffAndUnres =
+        (_diskCategoryCountsAll?.differentCellCount ?? 0) +
+        (_diskCategoryCountsAll?.unresolvedCellCount ?? 0);
+    resultsViewState.cachedDiskCells = firstBatch;
+    resultsViewState.cachedDiskTotalCount = totalDiffAndUnres;
+    resultsViewState.cachedQuerySignature = resultsViewState.signatureFor(
+      sheetPairId: null,
+    );
     screen = WorkflowScreen.results;
     _emit();
     return true;
@@ -1336,6 +1672,11 @@ final class WorkflowController extends ChangeNotifier {
     taskMode = ComparisonTaskMode.compareFiles;
     proposal = null;
     result = null;
+    _activeDiskBackedSessionId = null;
+    _diskCategoryCountsAll = null;
+    _diskCategoryCountsBySheet.clear();
+    _diskLoadedCellsById.clear();
+    resultsViewState.reset();
     receipt = null;
     issue = null;
     validity = ResultValidity.stale;

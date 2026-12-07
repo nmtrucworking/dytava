@@ -7,6 +7,8 @@ import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart
 import '../domain/ocr_models.dart';
 import '../domain/ocr_session.dart';
 import 'ocr_image_preprocessor.dart';
+import '../application/adaptive_tiling.dart';
+import '../application/resource_budget.dart';
 
 /// On-device bundled ML Kit Text Recognition v2 (Latin script, which natively
 /// covers Vietnamese diacritics `vi` / `Latn`).
@@ -36,6 +38,24 @@ final class MlKitOcrRecognitionAdapter implements OcrRecognitionPort {
   }
 
   Future<List<OcrToken>> _recognize(OcrProcessedImage image) async {
+    if (kIsWeb || (!Platform.isAndroid && !Platform.isIOS)) {
+      throw UnsupportedError('ML Kit on-device OCR chỉ chạy trên Android/iOS.');
+    }
+    final tiles = AdaptiveTiling.plan(image.geometry.outputWidth,image.geometry.outputHeight);
+    if (tiles.length == 1) return _recognizeFrame(image);
+    final results = <OcrTileTokens>[];
+    var count = 0;
+    for (final tile in tiles) {
+      final crop = await OcrImagePreprocessor.cropCell(image,tile.box);
+      final tokens = await _recognizeFrame(crop);
+      count += tokens.length;
+      const OcrResourceBudget().checkTokens(count);
+      results.add(OcrTileTokens(tile,tokens));
+    }
+    return AdaptiveTiling.combine(results);
+  }
+
+  Future<List<OcrToken>> _recognizeFrame(OcrProcessedImage image) async {
     if (kIsWeb || (!Platform.isAndroid && !Platform.isIOS)) {
       throw UnsupportedError('ML Kit on-device OCR chỉ chạy trên Android/iOS.');
     }

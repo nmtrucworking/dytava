@@ -138,7 +138,7 @@ Future<PreparedExport> renderMergedDiffPdfReport(
     0,
     (acc, s) => acc + math.max(s.alignedRows.length, s.cells.length),
   );
-  final dynamicMaxPages = math.max(10000, (totalAlignedRows ~/ 10) + 100);
+  final dynamicMaxPages = math.max(200, (totalAlignedRows ~/ 8) + 80);
 
   doc.addPage(
     pw.MultiPage(
@@ -306,33 +306,33 @@ Future<PreparedExport> renderMergedDiffPdfReport(
                 rowsData.add(rowCells);
               }
 
-              const chunkRows = 120;
+              const chunkRows = 40;
               for (var i = 0; i < rowsData.length; i += chunkRows) {
                 final end = (i + chunkRows < rowsData.length)
                     ? i + chunkRows
                     : rowsData.length;
+                // Keep Table as a direct child of MultiPage (not wrapped in Padding)
+                // so SpanningWidget paginates linearly without O(N^2) layout retries.
                 widgets.add(
-                  pw.Padding(
-                    padding: const pw.EdgeInsets.only(bottom: 10),
-                    child: pw.TableHelper.fromTextArray(
-                      headers: headers,
-                      headerStyle: pw.TextStyle(
-                        fontSize: 8,
-                        fontWeight: pw.FontWeight.bold,
-                        color: PdfColors.white,
-                      ),
-                      headerDecoration: const pw.BoxDecoration(
-                        color: PdfColors.green800,
-                      ),
-                      cellStyle: const pw.TextStyle(fontSize: 7.8),
-                      cellPadding: const pw.EdgeInsets.symmetric(
-                        horizontal: 4,
-                        vertical: 3.5,
-                      ),
-                      data: rowsData.sublist(i, end),
+                  pw.TableHelper.fromTextArray(
+                    headers: headers,
+                    headerStyle: pw.TextStyle(
+                      fontSize: 8,
+                      fontWeight: pw.FontWeight.bold,
+                      color: PdfColors.white,
                     ),
+                    headerDecoration: const pw.BoxDecoration(
+                      color: PdfColors.green800,
+                    ),
+                    cellStyle: const pw.TextStyle(fontSize: 7.8),
+                    cellPadding: const pw.EdgeInsets.symmetric(
+                      horizontal: 4,
+                      vertical: 3.5,
+                    ),
+                    data: rowsData.sublist(i, end),
                   ),
                 );
+                widgets.add(pw.SizedBox(height: 8));
               }
             }
           } else {

@@ -462,8 +462,133 @@ class AppLocalizations {
   String get reportScope => isVietnamese ? 'Phạm vi báo cáo' : 'Report scope';
   String get csvSubtitle => isVietnamese ? 'Danh sách phẳng các ô đã so sánh' : 'Flat list of compared cells';
   String get jsonSubtitle => isVietnamese ? 'Báo cáo đầy đủ và bằng chứng đối chiếu' : 'Complete comparison report and evidence';
+  String get sessionActions =>
+      isVietnamese ? 'Tác vụ phiên' : 'Session actions';
+  String get resultExpiredMessage => isVietnamese
+      ? 'Kết quả đã mất hiệu lực. Hãy xác thực nguồn và so sánh lại.'
+      : 'Results have expired. Please revalidate sources and compare again.';
+  String get backToSourcesAB =>
+      isVietnamese ? 'Về nguồn A/B' : 'Back to sources A/B';
+  String get confirmCurrentColumnMapping => isVietnamese
+      ? 'Xác nhận ánh xạ cột hiện tại'
+      : 'Confirm current column mapping';
+  String get continueToComparisonSetup => isVietnamese
+      ? 'Tiếp tục thiết lập so sánh'
+      : 'Continue to comparison setup';
+  String get dataTypeLabel => isVietnamese ? 'Kiểu dữ liệu' : 'Data type';
+  String get semanticIdentifier => isVietnamese ? 'Mã định danh' : 'Identifier';
+  String get semanticFreeText => isVietnamese ? 'Văn bản' : 'Text';
+  String get semanticDecimal => isVietnamese ? 'Số' : 'Number';
+  String get semanticBoolean => isVietnamese ? 'Luận lý (Đúng/Sai)' : 'Boolean';
+  String get semanticPercentage => isVietnamese ? 'Phần trăm' : 'Percentage';
+  String get inputStateUnselected =>
+      isVietnamese ? 'Chưa chọn' : 'Not selected';
+  String get inputStateSelected => isVietnamese ? 'Đã chọn' : 'Selected';
+  String get inputStatePreflighting =>
+      isVietnamese ? 'Kiểm tra...' : 'Checking...';
+  String get inputStateParsing => isVietnamese ? 'Phân tích...' : 'Parsing...';
+  String get inputStateNeedsReview =>
+      isVietnamese ? 'Cần duyệt' : 'Needs review';
+  String get inputStateReady => isVietnamese ? 'Hợp lệ' : 'Ready';
+  String get inputStateFailed => isVietnamese ? 'Lỗi đọc' : 'Read error';
+  String get inputStateCancelled => isVietnamese ? 'Đã hủy' : 'Cancelled';
+  String reviewOcrSource(String tag) =>
+      isVietnamese ? 'Duyệt OCR nguồn $tag' : 'Review OCR source $tag';
+  String get reviewOcr => isVietnamese ? 'Duyệt OCR' : 'Review OCR';
+  String ocrLoadImageError(Object error) =>
+      isVietnamese ? 'Lỗi nạp ảnh OCR: $error' : 'OCR image load error: $error';
+  String get ocrInitFailed => isVietnamese
+      ? 'Không thể khởi tạo OCR'
+      : 'Unable to initialize OCR';
+  String get ocrScanningTable =>
+      isVietnamese ? 'Đang quét bảng…' : 'Scanning table…';
+  String get ocrFlipHorizontal =>
+      isVietnamese ? 'Lật ngang ảnh' : 'Flip horizontally';
+  String get ocrFlipVertical =>
+      isVietnamese ? 'Lật dọc ảnh' : 'Flip vertically';
+  String get ocrZoomOut => isVietnamese ? 'Thu nhỏ ảnh' : 'Zoom out';
+  String get ocrZoomIn => isVietnamese ? 'Phóng to ảnh' : 'Zoom in';
+  String get ocrZoomReset =>
+      isVietnamese ? 'Đặt lại khung & thu phóng' : 'Reset frame & zoom';
+  String get ocrMergedCellPart =>
+      isVietnamese ? 'Thuộc ô gộp' : 'Part of merged cell';
+  String get ocrHeaderRowsCount =>
+      isVietnamese ? 'Số hàng tiêu đề' : 'Header rows';
+  String ocrSplitMergedCell(int rows, int cols) => isVietnamese
+      ? 'Tách ô gộp $rows × $cols'
+      : 'Split merged cell $rows × $cols';
+  String get ocrRerecognizeCellSuggestion => isVietnamese
+      ? 'Nhận dạng lại ô — dùng làm đề xuất'
+      : 'Re-recognize cell — use as suggestion';
+
+  /// Dynamically localizes known WorkflowIssue codes so active error banners
+  /// immediately reflect locale changes without staying stuck in the old language.
+  String localizedIssueMessage(String code, String fallback) => switch (code) {
+    'ACTIVITY_FAILED' => activityFailed,
+    'IMAGE_PAIR_UNSUPPORTED' => imagePairUnsupported,
+    'OCR_REVIEW_REQUIRED' => ocrReviewRequired,
+    'INP-ERR-006' => accessRevoked,
+    'INP-ERR-018' => sourceRevalidationRequired,
+    'SHEET_MAPPING_REQUIRED' => sheetMappingRequired,
+    'KEY_INVALID' => keyInvalid,
+    'MAPPING_INVALID' => mappingInvalid,
+    'POLICY_INVALID' => policyInvalid,
+    'PROGRESS_INVALID' => progressInvalid,
+    'RESULT_BINDING_INVALID' => resultBindingInvalid,
+    'RESULT_NOT_CURRENT' => resultNotCurrent,
+    'EXPORT_CAPABILITY_DISABLED' => exportDisabled,
+    'EXPORT_EMPTY' => isVietnamese ? 'Báo cáo trống.' : 'Report is empty.',
+    'EXPORT_VERIFICATION_FAILED' => isVietnamese
+        ? 'Tệp PDF không hợp lệ.'
+        : 'Generated PDF file is invalid.',
+    'PDF_UNICODE_FONT_UNAVAILABLE' => isVietnamese
+        ? 'Không tải được font Unicode TrueType để bảo toàn dấu tiếng Việt và ký hiệu đặc biệt trong PDF.'
+        : 'Unable to load Unicode TrueType font to preserve Vietnamese diacritics and symbols in PDF.',
+    'CLEANUP_FAILED' => cleanupFailed,
+    _ => fallback,
+  };
+
   String get prepareReport => isVietnamese ? 'Chuẩn bị báo cáo' : 'Prepare report';
   String get saveToDevice => isVietnamese ? 'Lưu về thiết bị' : 'Save to device';
+  String get runExportInBackground =>
+      isVietnamese ? 'Thu gọn chạy nền' : 'Run in background';
+  String get exportTimelineTitle =>
+      isVietnamese ? 'Tiến trình xuất báo cáo' : 'Export timeline';
+  String get exportStepValidateTitle =>
+      isVietnamese ? '1. Kiểm tra dữ liệu' : '1. Validate data';
+  String get exportStepValidateDesc => isVietnamese
+      ? 'Xác nhận phạm vi và kết quả đối chiếu hiện hành'
+      : 'Confirm scope and current comparison results';
+  String get exportStepRenderTitle =>
+      isVietnamese ? '2. Tạo tệp báo cáo' : '2. Generate report file';
+  String get exportStepRenderDesc => isVietnamese
+      ? 'Xử lý định dạng trên tiến trình nền không chặn giao diện'
+      : 'Render formatted output in a background isolate';
+  String get exportStepVerifyTitle =>
+      isVietnamese ? '3. Kiểm tra toàn vẹn' : '3. Verify integrity';
+  String get exportStepVerifyDesc => isVietnamese
+      ? 'Đảm bảo tệp không rỗng và hợp lệ trước khi lưu'
+      : 'Ensure the generated file is complete and valid';
+  String get exportStepPublishTitle =>
+      isVietnamese ? '4. Sẵn sàng lưu về máy' : '4. Ready to save';
+  String get exportStepPublishDesc => isVietnamese
+      ? 'Hoàn tất xuất, có thể xem trước hoặc lưu ngay'
+      : 'Export finished; preview or save to your device';
+  String get exportStatusCancelled =>
+      isVietnamese ? 'Đã hủy xuất báo cáo' : 'Export cancelled';
+  String get exportStatusFailed =>
+      isVietnamese ? 'Xuất báo cáo thất bại' : 'Export failed';
+  String get exportRunningBackgroundBanner => isVietnamese
+      ? 'Đang xuất báo cáo ở chế độ nền · Nhấn để xem tiến trình'
+      : 'Exporting report in background · Tap to view timeline';
+  String exportReadyBackgroundBanner(String fileName) => isVietnamese
+      ? 'Xuất thành công ($fileName) · Nhấn để mở và lưu'
+      : 'Export complete ($fileName) · Tap to open and save';
+  String exportCompletedToast(String fileName) => isVietnamese
+      ? 'Báo cáo $fileName đã sẵn sàng để lưu về thiết bị.'
+      : 'Report $fileName is ready to save to your device.';
+  String get exportCompletedTitle =>
+      isVietnamese ? 'Xuất báo cáo thành công' : 'Report export complete';
   String get reportSavedToast => isVietnamese ? 'Báo cáo đã lưu về thiết bị của bạn.' : 'Report saved to your device.';
   String get reportSavedTitle => isVietnamese ? 'Đã lưu báo cáo' : 'Report saved';
   String get unableToSaveReport => isVietnamese ? 'Không thể lưu báo cáo' : 'Unable to save report';
@@ -484,6 +609,14 @@ class AppLocalizations {
   String get sectionDeviceData => isVietnamese ? 'THIẾT BỊ & DỮ LIỆU' : 'DEVICE & DATA';
   String get sectionAbout => isVietnamese ? 'VỀ DYTAVA' : 'ABOUT DYTAVA';
   String get sectionLanguage => isVietnamese ? 'NGÔN NGỮ' : 'LANGUAGE';
+  String get sectionAppearance => isVietnamese ? 'GIAO DIỆN' : 'APPEARANCE';
+  String get themeTitle => isVietnamese ? 'Chế độ hiển thị' : 'Appearance';
+  String get themeSubtitle => isVietnamese
+      ? 'Theo hệ thống hoặc chọn giao diện Sáng / Tối'
+      : 'Follow device setting or choose Light / Dark mode';
+  String get themeSystem => isVietnamese ? 'Hệ thống' : 'System';
+  String get themeLight => isVietnamese ? 'Sáng' : 'Light';
+  String get themeDark => isVietnamese ? 'Tối' : 'Dark';
   String get languageTitle => isVietnamese ? 'Ngôn ngữ hiển thị' : 'Display language';
   String get languageSubtitle => isVietnamese
       ? 'Chuyển đổi giữa Tiếng Việt và Tiếng Anh'
@@ -663,6 +796,57 @@ class AppLocalizations {
   String get sheetMappingHint => isVietnamese
       ? 'Chọn sheet tương ứng ở Tệp cập nhật (B) cho từng sheet bên dưới. Nếu sheet không có bản tương ứng, chọn "Chỉ có ở tệp gốc (A)".'
       : 'Choose the matching sheet in Updated (B) for each sheet below, or mark it as "Only in Original (A)".';
+
+  // Results Overview (UI-009) & Lazy Batch Search (UI-007)
+  String get comparisonResultsOverviewTitle =>
+      isVietnamese ? 'Kết quả đối chiếu' : 'Comparison overview';
+  String get cellValueComparisonUpper =>
+      isVietnamese ? 'ĐỐI CHIẾU GIÁ TRỊ Ô' : 'CELL VALUE COMPARISON';
+  String get cellMatchRateLabel =>
+      isVietnamese ? 'Tỷ lệ ô trùng khớp' : 'Cell match rate';
+  String get comparedCellsLabel =>
+      isVietnamese ? 'Ô đã đối chiếu' : 'Cells compared';
+  String get differentCellsLabel =>
+      isVietnamese ? 'Ô sai khác' : 'Different cells';
+  String get structuralChangesTitle =>
+      isVietnamese ? 'Thay đổi cấu trúc' : 'Structural changes';
+  String get rowsAddedLabel =>
+      isVietnamese ? 'Dòng được thêm' : 'Rows added';
+  String get rowsRemovedLabel =>
+      isVietnamese ? 'Dòng bị xóa' : 'Rows removed';
+  String get columnsAddedLabel =>
+      isVietnamese ? 'Cột được thêm' : 'Columns added';
+  String get columnsRemovedLabel =>
+      isVietnamese ? 'Cột bị xóa' : 'Columns removed';
+  String get sheetsAddedLabel =>
+      isVietnamese ? 'Sheet được thêm' : 'Sheets added';
+  String get sheetsRemovedLabel =>
+      isVietnamese ? 'Sheet bị xóa' : 'Sheets removed';
+  String get needsVerificationTitle =>
+      isVietnamese ? 'Cần xác minh' : 'Needs verification';
+  String get unresolvedRecordGroupsLabel => isVietnamese
+      ? 'Nhóm bản ghi chưa xác định'
+      : 'Unresolved record groups';
+  String get unresolvedCellsLabel =>
+      isVietnamese ? 'Ô chưa xác định' : 'Unresolved cells';
+  String get rowsAddedChip => isVietnamese ? 'Dòng thêm' : 'Rows added';
+  String get rowsRemovedChip => isVietnamese ? 'Dòng xóa' : 'Rows removed';
+  String get recordGroupsChip =>
+      isVietnamese ? 'Nhóm bản ghi' : 'Record groups';
+  String get searchDifferencesHint => isVietnamese
+      ? 'Tìm theo địa chỉ ô, sheet, giá trị, loại sai khác...'
+      : 'Search by cell address, sheet, value, diff type...';
+  String get clearSearchTooltip =>
+      isVietnamese ? 'Xóa tìm kiếm' : 'Clear search';
+  String get noSearchResultsFound => isVietnamese
+      ? 'Không tìm thấy mục nào khớp từ khóa'
+      : 'No items match your search';
+  String showingLoadedBatchSummary(int loaded, int total) => isVietnamese
+      ? 'Đang hiển thị $loaded / $total mục'
+      : 'Showing $loaded of $total items';
+  String loadMoreBatchLabel(int nextBatch) => isVietnamese
+      ? 'Tải thêm $nextBatch mục tiếp theo'
+      : 'Load next $nextBatch items';
 }
 
 class _AppLocalizationsDelegate

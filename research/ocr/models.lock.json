@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "license": "Apache-2.0",
+  "license_source": "https://huggingface.co/PaddlePaddle/PP-OCRv6_tiny_rec_onnx/blob/main/README.md",
+  "upstream_commit": "5cf92330404ea5860077b488557bdce2268e980e",
+  "variants": {
+    "tiny": {
+      "engineId": "paddle-pp-ocrv6-tiny-onnx",
+      "archives": {
+        "det": {
+          "url": "https://paddle-model-ecology.bj.bcebos.com/paddlex/official_inference_model/paddle3.0.0/PP-OCRv6_tiny_det_onnx_infer.tar",
+          "sha256": "ff6ab415b0a6e0c488550f2fb5d5046f1719848df220b2dc21b56402a65bc05d"
+        },
+        "rec": {
+          "url": "https://paddle-model-ecology.bj.bcebos.com/paddlex/official_inference_model/paddle3.0.0/PP-OCRv6_tiny_rec_onnx_infer.tar",
+          "sha256": "1e13b22717b1edd89d4cde4fda272b6c17d5b505c97c2baea99da1a3a2d54b29"
+        },
+        "structure": {
+          "url": "https://paddle-model-ecology.bj.bcebos.com/paddlex/official_inference_model/paddle3.0.0/SLANet_plus_onnx_infer.tar",
+          "sha256": "03900f9311911551226a4afca2a60d6d1ead4297aaaf2c0a89e0404c42337b77"
+        }
+      },
+      "files": {
+        "det": {
+          "path": "models/paddle/det.onnx",
+          "sha256": "193bab7a04fca699a6c82e6abb5b81bdb28177f0abd4062552b04908dafb19f8",
+          "bytes": 1780590,
+          "member": "PP-OCRv6_tiny_det_onnx_infer/inference.onnx",
+          "archive": "det"
+        },
+        "rec": {
+          "path": "models/paddle/rec.onnx",
+          "sha256": "9ef676d6ed3c88256a2d92c640c44f25b0c40947e111b14b8be8f594091563e6",
+          "bytes": 4462639,
+          "member": "PP-OCRv6_tiny_rec_onnx_infer/inference.onnx",
+          "archive": "rec"
+        },
+        "config": {
+          "path": "models/paddle/config.yml",
+          "sha256": "66170210bad538e83fff3c4a3867e547d6bf20b50d64b20347c4b913f3034ea1",
+          "bytes": 55571,
+          "member": "PP-OCRv6_tiny_rec_onnx_infer/inference.yml",
+          "archive": "rec"
+        },
+        "structure": {
+          "path": "models/paddle/slanet.onnx",
+          "sha256": "7790c0c13ce064782c9d22ebeb16b4da8216f83d3ba576da962c106ef58386da",
+          "bytes": 7782138,
+          "member": "SLANet_plus_onnx_infer/inference.onnx",
+          "archive": "structure"
+        },
+        "structureConfig": {
+          "path": "models/paddle/slanet.yml",
+          "sha256": "8a6372d3269a6f112fe13a2da7952a84da6e112c10a3146cbb43de5bd01d19fa",
+          "bytes": 2035,
+          "member": "SLANet_plus_onnx_infer/inference.yml",
+          "archive": "structure"
+        }
+      }
+    }
+  },
+  "structure_license_source": "https://huggingface.co/PaddlePaddle/SLANet_plus/blob/main/README.md"
+}

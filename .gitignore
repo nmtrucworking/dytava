@@ -42,3 +42,9 @@ local.properties
 # Generated report previews and PDF QA
 /output/pdf/
 /tmp/pdfs/
+
+# Local checksum-locked OCR benchmark models; excluded from normal builds.
+/mobile/android/paddle-models/
+
+# Python helper bytecode.
+__pycache__/

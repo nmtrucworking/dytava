@@ -116,3 +116,21 @@ Từ FR → `US` → `INP-REQ` hoặc Core semantic rules → `INP-TC`/golden/E2
 - Điều chỉnh **PRD** nếu đổi persona/journey/release priority; **SRS** nếu đổi behavior; **Input/Core** nếu đổi wire rules hoặc equivalence; **NFR** nếu đổi đo lường/quality; **Architecture** nếu đổi module/dependency.
 - Phải đánh giá impact lên ADR baseline và EXP-ADR-001..003 và fixtures; không dùng code hiện tại để suy ra requirement được đáp ứng.
 - `DRAFT` cho đến khi owner, reviewer, external academic OCR signoff, schema migrations và test evidence được đánh dấu/ghi link rõ ràng.
+
+### OCR structure extension — implementation status 06/12/2026
+
+FR-012 now includes review of rectangular ruled spans and a user-selected header
+band. Multi-level header labels preserve their path; merged body values are never
+repeated into covered cells. A body merge or a span crossing the header boundary
+blocks normalization until explicitly split. Long/wide ML Kit frames use bounded
+overlapping tiles, preserve source coordinates and surface conflicting readings.
+Perspective crops retain the same projective mapping for sampling and provenance.
+Current mobile handoff checks source/content/revision receipt bindings, including
+headers, and reports missing image capabilities. The target 0.2 wire contract and
+strict source-region annotation remain governed by INP-011 and are not declared
+fully migrated here.
+
+ML Kit stays the default offline recognizer. PP-OCRv6 Tiny and SLANet_plus are
+available only in the opt-in Android benchmark build. Native forward execution
+on an emulator is recorded in [the model evidence](../../research/ocr/ANDROID_MODELS.md);
+production adoption requires the accuracy and resource gates in NFR.

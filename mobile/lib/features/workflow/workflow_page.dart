@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 
 import 'package:excelcompare_core/excelcompare_core.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -17,6 +16,7 @@ import '../../infrastructure/recent_retention_notifications.dart';
 import '../../ocr/domain/ocr_session.dart';
 import '../../ocr/infrastructure/ocr_capture_service.dart';
 import '../../l10n/app_localizations.dart';
+import '../export/presentation/export_timeline_popover.dart';
 import 'screens/home_screen_view.dart';
 import 'screens/mapping_and_policy_view.dart';
 import 'screens/preview_and_ocr_view.dart';
@@ -44,6 +44,8 @@ class _WorkflowPageState extends State<WorkflowPage>
   ExportKind _exportKind = ExportKind.jsonReport;
   ExportSelection _selection = ExportSelection.fullComparison;
   bool _scopeConfirmed = false;
+  bool _exportSheetOpen = false;
+  String? _notifiedExportAttemptId;
   bool _quickProcessing = false;
 
   /// Màn hình tiện ích phụ trợ khi mở từ Trang chủ hoặc AppBar
@@ -71,6 +73,14 @@ class _WorkflowPageState extends State<WorkflowPage>
       flow.navigate(WorkflowScreen.home);
       setState(() => _auxView = _AuxiliaryView.history);
     };
+    RecentRetentionNotifications.instance.onOpenExport = () {
+      if (!mounted || !flow.resultCurrent || _exportSheetOpen) return;
+      if (flow.exportActive || flow.receipt != null) {
+        unawaited(_openExportTimelinePopover());
+      } else {
+        unawaited(_openExport());
+      }
+    };
     unawaited(flow.loadLastSavedSession());
     _retentionTimer = Timer.periodic(const Duration(minutes: 1), (_) {
       unawaited(flow.loadLastSavedSession());
@@ -79,6 +89,26 @@ class _WorkflowPageState extends State<WorkflowPage>
 
   void _refresh() {
     if (mounted) {
+      final completedReceipt = flow.exportState == ExportState.completed
+          ? flow.receipt
+          : null;
+      final shouldNotifyInApp =
+          completedReceipt != null &&
+          completedReceipt.id != _notifiedExportAttemptId;
+      if (shouldNotifyInApp) {
+        _notifiedExportAttemptId = completedReceipt.id;
+        if (!_exportSheetOpen && flow.screen != WorkflowScreen.export) {
+          final fileName = completedReceipt.fileName ?? 'report';
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!mounted) return;
+            DytavaToast.success(
+              context,
+              context.l10n.exportCompletedToast(fileName),
+              title: context.l10n.exportCompletedTitle,
+            );
+          });
+        }
+      }
       setState(() {
         if (flow.screen != WorkflowScreen.home &&
             _auxView != _AuxiliaryView.none) {
@@ -99,7 +129,11 @@ class _WorkflowPageState extends State<WorkflowPage>
         if (flow.slot(side).busy) unawaited(flow.cancelImport(side));
       }
       unawaited(flow.cancelComparison());
-      unawaited(flow.cancelExport());
+      // Keep export running when minimized to background (paused) so the
+      // isolate can finish and trigger the local completion notification.
+      if (state == AppLifecycleState.detached) {
+        unawaited(flow.cancelExport());
+      }
     }
   }
 
@@ -107,6 +141,7 @@ class _WorkflowPageState extends State<WorkflowPage>
   void dispose() {
     _retentionTimer?.cancel();
     RecentRetentionNotifications.instance.onOpenRecent = null;
+    RecentRetentionNotifications.instance.onOpenExport = null;
     WidgetsBinding.instance.removeObserver(this);
     flow.removeListener(_refresh);
     if (widget.controller == null) flow.dispose();
@@ -292,63 +327,117 @@ class _WorkflowPageState extends State<WorkflowPage>
     }
   }
 
+  Future<void> _openExportTimelinePopover() async {
+    if (_exportSheetOpen) return;
+    if (flow.activeExportRequest != null) {
+      _exportKind = flow.activeExportRequest!.kind;
+      _selection = flow.activeExportRequest!.selection;
+    }
+    setState(() => _exportSheetOpen = true);
+    try {
+      await showExportTimelinePopover(
+        context,
+        flow: flow,
+        exportKind: _exportKind,
+        onRetry: () {
+          unawaited(flow.exportResult(ExportRequest(_exportKind, _selection)));
+        },
+      );
+    } finally {
+      if (mounted) setState(() => _exportSheetOpen = false);
+    }
+  }
+
   Future<void> _openExport() async {
+    if (_exportSheetOpen) return;
+    if (flow.exportActive) {
+      await _openExportTimelinePopover();
+      return;
+    }
     _scopeConfirmed = false;
-    flow.receipt = null;
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      isDismissible: false,
-      enableDrag: false,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (sheetContext) => StatefulBuilder(
-        builder: (context, update) => AnimatedBuilder(
-          animation: flow,
-          builder: (context, _) => SafeArea(
-            top: false,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                maxHeight: MediaQuery.sizeOf(context).height * 0.85,
-              ),
-              child: SingleChildScrollView(
-                padding: EdgeInsets.fromLTRB(
-                  20,
-                  0,
-                  20,
-                  16 + MediaQuery.viewInsetsOf(context).bottom,
+    flow.clearExportReceipt();
+    setState(() => _exportSheetOpen = true);
+    try {
+      await showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        useSafeArea: true,
+        isDismissible: true,
+        enableDrag: true,
+        backgroundColor: context.dytavaColors.surface,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        builder: (sheetContext) => StatefulBuilder(
+          builder: (context, update) => AnimatedBuilder(
+            animation: flow,
+            builder: (context, _) => SafeArea(
+              top: false,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.sizeOf(context).height * 0.85,
                 ),
-                child: ExportScreenView(
-                  flow: flow,
-                  exportKind: _exportKind,
-                  selection: _selection,
-                  scopeConfirmed: _scopeConfirmed,
-                  onKindChanged: (kind) => update(() {
-                    _exportKind = kind;
-                    _scopeConfirmed = false;
-                    flow.receipt = null;
-                  }),
-                  onSelectionChanged: (selection) => update(() {
-                    _selection = selection;
-                    _scopeConfirmed = false;
-                    flow.receipt = null;
-                  }),
-                  onScopeConfirmedChanged: (value) =>
-                      update(() => _scopeConfirmed = value),
-                  onRunExportPreview: () =>
-                      flow.exportResult(ExportRequest(_exportKind, _selection)),
-                  onBackToResults: () => Navigator.pop(sheetContext),
+                child: SingleChildScrollView(
+                  padding: EdgeInsets.fromLTRB(
+                    20,
+                    8,
+                    20,
+                    16 + MediaQuery.viewInsetsOf(context).bottom,
+                  ),
+                  child: ExportScreenView(
+                    flow: flow,
+                    exportKind: _exportKind,
+                    selection: _selection,
+                    scopeConfirmed: _scopeConfirmed,
+                    onKindChanged: (kind) => update(() {
+                      _exportKind = kind;
+                      _scopeConfirmed = false;
+                      flow.clearExportReceipt();
+                    }),
+                    onSelectionChanged: (selection) => update(() {
+                      _selection = selection;
+                      _scopeConfirmed = false;
+                      flow.clearExportReceipt();
+                    }),
+                    onScopeConfirmedChanged: (value) =>
+                        update(() => _scopeConfirmed = value),
+                    onRunExportPreview: () {
+                      unawaited(
+                        flow.exportResult(
+                          ExportRequest(_exportKind, _selection),
+                        ),
+                      );
+                      unawaited(
+                        showExportTimelinePopover(
+                          sheetContext,
+                          flow: flow,
+                          exportKind: _exportKind,
+                          onMinimizeToBackground: () {
+                            if (sheetContext.mounted) {
+                              Navigator.of(sheetContext).pop();
+                            }
+                          },
+                          onRetry: () {
+                            unawaited(
+                              flow.exportResult(
+                                ExportRequest(_exportKind, _selection),
+                              ),
+                            );
+                          },
+                        ),
+                      );
+                    },
+                    onBackToResults: () => Navigator.pop(sheetContext),
+                  ),
                 ),
               ),
             ),
           ),
         ),
-      ),
-    );
-    if (flow.exportState?.active == true) await flow.cancelExport();
+      );
+    } finally {
+      if (mounted) setState(() => _exportSheetOpen = false);
+    }
   }
 
   void _compareAutomatically() {
@@ -438,35 +527,42 @@ class _WorkflowPageState extends State<WorkflowPage>
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        // Tự động nhận diện Desktop / Web màn hình lớn để căn giữa, thiết bị Android/iOS mở rộng tự nhiên
-        final isLandscape = constraints.maxWidth > constraints.maxHeight;
-        final isDesktopOrWeb =
-            kIsWeb ||
-            {
-              TargetPlatform.macOS,
-              TargetPlatform.windows,
-              TargetPlatform.linux,
-            }.contains(defaultTargetPlatform);
-        final isLargeScreen =
-            isDesktopOrWeb && constraints.maxWidth >= 900 && !isLandscape;
-
         final isOcrScreen =
             flow.screen == WorkflowScreen.ocrReview &&
             _auxView == _AuxiliaryView.none;
+        final horizontalPad = DytavaResponsive.horizontalPadding(
+          constraints.maxWidth,
+        );
 
+        final palette = context.dytavaColors;
         final scaffold = Scaffold(
-          backgroundColor: DytavaColors.background,
+          backgroundColor: palette.background,
           appBar: AppBar(
             toolbarHeight: isRootHome ? 48 : (isOcrScreen ? 48 : 44),
             titleSpacing: isRootHome ? 16 : 6,
             title: isRootHome
                 ? Row(
                     children: [
-                      SvgPicture.asset(
-                        'assets/dytava/figma/home-logo.svg',
-                        width: 24,
-                        height: 22,
-                      ),
+                      palette.isDark
+                          ? Container(
+                              width: 30,
+                              height: 30,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: DytavaColors.primaryLight,
+                                borderRadius: BorderRadius.circular(9),
+                              ),
+                              child: SvgPicture.asset(
+                                'assets/dytava/figma/home-logo.svg',
+                                width: 20,
+                                height: 18,
+                              ),
+                            )
+                          : SvgPicture.asset(
+                              'assets/dytava/figma/home-logo.svg',
+                              width: 24,
+                              height: 22,
+                            ),
                       const SizedBox(width: 8),
                       Flexible(
                         child: FittedBox(
@@ -481,13 +577,14 @@ class _WorkflowPageState extends State<WorkflowPage>
                                 style: DytavaTypography.titleLarge.copyWith(
                                   fontSize: 18,
                                   fontWeight: FontWeight.w700,
+                                  color: palette.textPrimary,
                                 ),
                               ),
                               Text(
                                 context.l10n.appSubtitle,
                                 style: DytavaTypography.bodySmall.copyWith(
                                   fontSize: 10.5,
-                                  color: DytavaColors.textSecondary,
+                                  color: palette.textSecondary,
                                 ),
                               ),
                             ],
@@ -501,10 +598,10 @@ class _WorkflowPageState extends State<WorkflowPage>
                     style: DytavaTypography.titleLarge.copyWith(
                       fontSize: 16.5,
                       fontWeight: FontWeight.w700,
-                      color: const Color(0xFF1E293B),
+                      color: palette.textPrimary,
                     ),
                   ),
-            backgroundColor: DytavaColors.background,
+            backgroundColor: palette.background,
             elevation: 0,
             leadingWidth: 56,
             leading: isRootHome || flow.screen == WorkflowScreen.progress
@@ -516,16 +613,16 @@ class _WorkflowPageState extends State<WorkflowPage>
                         tooltip: context.l10n.back,
                         onPressed: flow.busy ? null : _back,
                         style: IconButton.styleFrom(
-                          backgroundColor: DytavaColors.primaryLight,
+                          backgroundColor: palette.primaryContainer,
                           padding: EdgeInsets.zero,
                           fixedSize: const Size(44, 44),
                           minimumSize: const Size(44, 44),
                           shape: const CircleBorder(),
                         ),
-                        icon: const Icon(
+                        icon: Icon(
                           Icons.chevron_left_rounded,
                           size: 22,
-                          color: DytavaColors.primary,
+                          color: palette.primaryAccent,
                         ),
                       ),
                     ),
@@ -540,16 +637,18 @@ class _WorkflowPageState extends State<WorkflowPage>
                       onPressed: () =>
                           setState(() => _auxView = _AuxiliaryView.settings),
                       style: IconButton.styleFrom(
-                        backgroundColor: const Color(0xFFF1F5F2),
+                        backgroundColor: palette.isDark
+                            ? palette.surfaceElevated
+                            : const Color(0xFFF1F5F2),
                         padding: EdgeInsets.zero,
                         fixedSize: const Size(44, 44),
                         minimumSize: const Size(44, 44),
                         shape: const CircleBorder(),
                       ),
-                      icon: const Icon(
+                      icon: Icon(
                         Icons.settings_outlined,
                         size: 20,
-                        color: Color(0xFF334155),
+                        color: palette.textPrimary,
                       ),
                     ),
                   ),
@@ -633,137 +732,121 @@ class _WorkflowPageState extends State<WorkflowPage>
               ),
             ],
           ),
-          floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
-          floatingActionButton: isRootHome
-              ? Padding(
-                  padding: EdgeInsets.only(
-                    right: 8,
-                    bottom: 20 + MediaQuery.paddingOf(context).bottom,
+          bottomNavigationBar: isRootHome
+              ? DecoratedBox(
+                  key: const Key('home-compare-bottom-bar'),
+                  decoration: BoxDecoration(
+                    color: palette.warmSurface,
+                    border: Border(
+                      top: BorderSide(color: palette.subtleBorder, width: 1),
+                    ),
                   ),
-                  child: SizedBox(
-                    width:
-                        (MediaQuery.textScalerOf(context).scale(1) > 1.3
-                                ? 276.0
-                                : 236.0)
-                            .clamp(
-                              180.0,
-                              (constraints.maxWidth - 32.0).clamp(180.0, 320.0),
-                            ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        Expanded(
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              Text(
-                                context.l10n.isVietnamese
-                                    ? 'Chạm để đối chiếu'
-                                    : 'Tap to compare',
-                                style: DytavaTypography.titleLarge.copyWith(
-                                  fontSize: 14.5,
-                                  fontWeight: FontWeight.w700,
+                  child: SafeArea(
+                    top: false,
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        horizontalPad,
+                        10,
+                        horizontalPad,
+                        10,
+                      ),
+                      child: DytavaResponsiveContent(
+                        alignment: Alignment.center,
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                          Flexible(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                Text(
+                                  context.l10n.isVietnamese
+                                      ? 'Chạm để đối chiếu'
+                                      : 'Tap to compare',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: DytavaTypography.titleLarge.copyWith(
+                                    fontSize: 14.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: palette.textPrimary,
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                context.l10n.isVietnamese
-                                    ? 'Chọn hai tệp để bắt đầu'
-                                    : 'Select two files to begin',
-                                style: DytavaTypography.bodySmall.copyWith(
-                                  fontSize: 11,
-                                  color: const Color(0xFF64748B),
+                                const SizedBox(height: 2),
+                                Text(
+                                  context.l10n.isVietnamese
+                                      ? 'Chọn hai tệp để bắt đầu'
+                                      : 'Select two files to begin',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: DytavaTypography.bodySmall.copyWith(
+                                    fontSize: 11,
+                                    color: palette.textSecondary,
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(height: 3),
-                              SvgPicture.asset(
-                                'assets/dytava/figma/home-underline.svg',
-                                width: 88,
-                                height: 4,
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 14),
-                        SizedBox(
-                          width: 58,
-                          height: 58,
-                          child: FloatingActionButton(
-                            heroTag: 'compare-files',
-                            tooltip: 'Compare files',
-                            onPressed: () => _go(WorkflowScreen.sources),
-                            backgroundColor: DytavaColors.primary,
-                            shape: const CircleBorder(),
-                            elevation: 4,
-                            child: SvgPicture.asset(
-                              'assets/dytava/figma/compare-action.svg',
-                              width: 28,
-                              height: 28,
+                                const SizedBox(height: 3),
+                                SvgPicture.asset(
+                                  'assets/dytava/figma/home-underline.svg',
+                                  width: 88,
+                                  height: 4,
+                                  colorFilter: palette.isDark
+                                      ? ColorFilter.mode(
+                                          palette.primaryAccent,
+                                          BlendMode.srcIn,
+                                        )
+                                      : null,
+                                ),
+                              ],
                             ),
                           ),
+                          const SizedBox(width: 14),
+                          SizedBox(
+                            width: 56,
+                            height: 56,
+                            child: FloatingActionButton(
+                              heroTag: 'compare-files',
+                              tooltip: context.l10n.compareFiles,
+                              onPressed: () => _go(WorkflowScreen.sources),
+                              backgroundColor: DytavaColors.primary,
+                              shape: const CircleBorder(),
+                              elevation: 3,
+                              child: SvgPicture.asset(
+                                'assets/dytava/figma/compare-action.svg',
+                                width: 26,
+                                height: 26,
+                              ),
+                            ),
+                          ),
+                        ],
                         ),
-                      ],
+                      ),
                     ),
                   ),
                 )
               : null,
         );
 
-        Widget page = scaffold;
-
-        // Căn giữa chuẩn flex-center trên Desktop / Web / Tablet (giữ nguyên chuẩn xác tỉ lệ 9:16 mobile)
-        if (isLargeScreen) {
-          final targetWidth = (constraints.maxHeight * 9 / 16).clamp(
-            380.0,
-            480.0,
-          );
-          page = Container(
-            color: DytavaColors.warmSurface,
-            alignment: Alignment.center,
-            child: Center(
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxWidth: targetWidth,
-                  maxHeight: constraints.maxHeight,
-                ),
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: DytavaColors.white,
-                    borderRadius: BorderRadius.circular(24),
-                    border: Border.all(
-                      color: DytavaColors.subtleBorder,
-                      width: 1.2,
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.08),
-                        blurRadius: 24,
-                        spreadRadius: 2,
-                        offset: const Offset(0, 8),
-                      ),
-                    ],
-                  ),
-                  clipBehavior: Clip.antiAlias,
-                  child: scaffold,
-                ),
-              ),
-            ),
-          );
-        }
+        final overlayStyle =
+            (palette.isDark
+                    ? SystemUiOverlayStyle.light
+                    : SystemUiOverlayStyle.dark)
+                .copyWith(
+                  statusBarColor: Colors.transparent,
+                  systemNavigationBarColor: palette.background,
+                  systemNavigationBarIconBrightness: palette.isDark
+                      ? Brightness.light
+                      : Brightness.dark,
+                );
 
         return AnnotatedRegion<SystemUiOverlayStyle>(
-          value: SystemUiOverlayStyle.dark.copyWith(
-            statusBarColor: Colors.transparent,
-            systemNavigationBarColor: DytavaColors.background,
-          ),
+          value: overlayStyle,
           child: PopScope(
             canPop: isRootHome && !flow.busy,
             onPopInvokedWithResult: (didPop, _) {
               if (!didPop) unawaited(_back());
             },
-            child: page,
+            child: scaffold,
           ),
         );
       },
@@ -771,7 +854,9 @@ class _WorkflowPageState extends State<WorkflowPage>
   }
 
   Widget _buildScreenContent(BoxConstraints constraints) {
-    final padHorizontal = constraints.maxWidth < 350 ? 20.0 : 24.0;
+    final padHorizontal = DytavaResponsive.horizontalPadding(
+      constraints.maxWidth,
+    );
     final bottomInset = MediaQuery.paddingOf(context).bottom;
     final isRootHome =
         flow.screen == WorkflowScreen.home && _auxView == _AuxiliaryView.none;
@@ -784,19 +869,21 @@ class _WorkflowPageState extends State<WorkflowPage>
           padHorizontal,
           8 + bottomInset,
         ),
-        child: WorkflowSessionHistoryView(
-          flow: flow,
-          onCountChanged: (count) {
-            if (mounted && _historyCount != count) {
-              setState(() => _historyCount = count);
-            }
-          },
-          onOpenResults: () => _go(WorkflowScreen.results),
-          onStartNewComparison: () => _go(WorkflowScreen.sources),
-          onRestoreSession: (id) async {
-            final ok = await flow.restoreSavedSession(id);
-            if (ok) _go(WorkflowScreen.results);
-          },
+        child: DytavaResponsiveContent(
+          child: WorkflowSessionHistoryView(
+            flow: flow,
+            onCountChanged: (count) {
+              if (mounted && _historyCount != count) {
+                setState(() => _historyCount = count);
+              }
+            },
+            onOpenResults: () => _go(WorkflowScreen.results),
+            onStartNewComparison: () => _go(WorkflowScreen.sources),
+            onRestoreSession: (id) async {
+              final ok = await flow.restoreSavedSession(id);
+              if (ok) _go(WorkflowScreen.results);
+            },
+          ),
         ),
       );
     }
@@ -809,13 +896,15 @@ class _WorkflowPageState extends State<WorkflowPage>
           padHorizontal,
           12 + bottomInset,
         ),
-        child: WorkflowLearnAndPresetsView(
-          flow: flow,
-          selectedPreset: _selectedPolicyPreset,
-          onSelectPreset: (id) {
-            setState(() => _selectedPolicyPreset = id);
-            _applyPresetToFlow(id);
-          },
+        child: DytavaResponsiveContent(
+          child: WorkflowLearnAndPresetsView(
+            flow: flow,
+            selectedPreset: _selectedPolicyPreset,
+            onSelectPreset: (id) {
+              setState(() => _selectedPolicyPreset = id);
+              _applyPresetToFlow(id);
+            },
+          ),
         ),
       );
     }
@@ -828,10 +917,12 @@ class _WorkflowPageState extends State<WorkflowPage>
           padHorizontal,
           12 + bottomInset,
         ),
-        child: WorkflowSettingsView(
-          flow: flow,
-          onOpenPresets: () =>
-              setState(() => _auxView = _AuxiliaryView.presets),
+        child: DytavaResponsiveContent(
+          child: WorkflowSettingsView(
+            flow: flow,
+            onOpenPresets: () =>
+                setState(() => _auxView = _AuxiliaryView.presets),
+          ),
         ),
       );
     }
@@ -880,11 +971,10 @@ class _WorkflowPageState extends State<WorkflowPage>
           Expanded(
             child: SingleChildScrollView(
               padding: EdgeInsets.all(padHorizontal),
-              child: const WorkflowSectionCard(
+              child: WorkflowSectionCard(
                 children: [
                   WorkflowInfoBanner(
-                    text:
-                        'Kết quả đã mất hiệu lực. Hãy xác thực nguồn và so sánh lại.',
+                    text: context.l10n.resultExpiredMessage,
                     iconAsset: DytavaIcons.error,
                     color: DytavaColors.different,
                     bgColor: DytavaColors.softRed,
@@ -895,7 +985,7 @@ class _WorkflowPageState extends State<WorkflowPage>
           ),
           StickyBottomBar(
             child: WorkflowSecondaryButton(
-              label: 'Về nguồn A/B',
+              label: context.l10n.backToSourcesAB,
               iconAsset: DytavaIcons.back,
               onPressed: () => _go(WorkflowScreen.sources),
             ),
@@ -916,17 +1006,19 @@ class _WorkflowPageState extends State<WorkflowPage>
             padHorizontal,
             96 + bottomInset,
           ),
-          child: HomeScreenView(
-            flow: flow,
-            quickProcessing: _quickProcessing,
-            onStartNewSession: () => _go(WorkflowScreen.sources),
-            onResumeSession: _resumeCurrentSession,
-            onViewHistory: () =>
-                setState(() => _auxView = _AuxiliaryView.history),
-            onCloseSession: () async {
-              await flow.closeSession();
-              if (mounted) setState(() => _auxView = _AuxiliaryView.none);
-            },
+          child: DytavaResponsiveContent(
+            child: HomeScreenView(
+              flow: flow,
+              quickProcessing: _quickProcessing,
+              onStartNewSession: () => _go(WorkflowScreen.sources),
+              onResumeSession: _resumeCurrentSession,
+              onViewHistory: () =>
+                  setState(() => _auxView = _AuxiliaryView.history),
+              onCloseSession: () async {
+                await flow.closeSession();
+                if (mounted) setState(() => _auxView = _AuxiliaryView.none);
+              },
+            ),
           ),
         );
       case WorkflowScreen.sources:
@@ -1028,24 +1120,26 @@ class _WorkflowPageState extends State<WorkflowPage>
             padHorizontal,
             12 + bottomInset,
           ),
-          child: ExportScreenView(
-            flow: flow,
-            exportKind: _exportKind,
-            selection: _selection,
-            scopeConfirmed: _scopeConfirmed,
-            onKindChanged: (kind) => setState(() {
-              _exportKind = kind;
-              _scopeConfirmed = false;
-            }),
-            onSelectionChanged: (sel) => setState(() {
-              _selection = sel;
-              _scopeConfirmed = false;
-            }),
-            onScopeConfirmedChanged: (val) =>
-                setState(() => _scopeConfirmed = val),
-            onRunExportPreview: () =>
-                flow.exportResult(ExportRequest(_exportKind, _selection)),
-            onBackToResults: () => _go(WorkflowScreen.results),
+          child: DytavaResponsiveContent(
+            child: ExportScreenView(
+              flow: flow,
+              exportKind: _exportKind,
+              selection: _selection,
+              scopeConfirmed: _scopeConfirmed,
+              onKindChanged: (kind) => setState(() {
+                _exportKind = kind;
+                _scopeConfirmed = false;
+              }),
+              onSelectionChanged: (sel) => setState(() {
+                _selection = sel;
+                _scopeConfirmed = false;
+              }),
+              onScopeConfirmedChanged: (val) =>
+                  setState(() => _scopeConfirmed = val),
+              onRunExportPreview: () =>
+                  flow.exportResult(ExportRequest(_exportKind, _selection)),
+              onBackToResults: () => _go(WorkflowScreen.results),
+            ),
           ),
         );
     }
@@ -1084,6 +1178,95 @@ class _WorkflowPageState extends State<WorkflowPage>
             child: Semantics(
               liveRegion: true,
               child: WorkflowIssueList(issues: [flow.issue!]),
+            ),
+          ),
+          Expanded(child: content),
+        ],
+      );
+    }
+
+    final showBackgroundExportBanner =
+        !_exportSheetOpen &&
+        flow.screen != WorkflowScreen.export &&
+        flow.resultCurrent &&
+        (flow.exportActive ||
+            (flow.exportState == ExportState.completed &&
+                flow.receipt != null));
+    if (showBackgroundExportBanner) {
+      final palette = context.dytavaColors;
+      final isRunning = flow.exportActive;
+      final fileName = flow.receipt?.fileName ?? 'report';
+      final l10n = context.l10n;
+      final bannerText = isRunning
+          ? l10n.exportRunningBackgroundBanner
+          : l10n.exportReadyBackgroundBanner(fileName);
+      final bannerBg = isRunning ? palette.infoBg : palette.exactBg;
+      final bannerBorder = isRunning ? palette.infoBorder : palette.addedBorder;
+      final bannerFg = isRunning
+          ? palette.info
+          : (palette.isDark
+                ? palette.onPrimaryContainer
+                : const Color(0xFF065F46));
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: EdgeInsets.fromLTRB(padHorizontal, 6, padHorizontal, 4),
+            child: Material(
+              key: const Key('background-export-banner'),
+              color: bannerBg,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+                side: BorderSide(color: bannerBorder),
+              ),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: _openExportTimelinePopover,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 9,
+                  ),
+                  child: Row(
+                    children: [
+                      if (isRunning)
+                        SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: palette.info,
+                          ),
+                        )
+                      else
+                        Icon(
+                          Icons.check_circle_rounded,
+                          size: 18,
+                          color: palette.primaryAccent,
+                        ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          bannerText,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontFamily: DytavaTypography.primaryFont,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                            color: bannerFg,
+                          ),
+                        ),
+                      ),
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        size: 18,
+                        color: isRunning ? palette.info : palette.primaryAccent,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ),
           ),
           Expanded(child: content),
@@ -1169,21 +1352,22 @@ class _MoreSessionPopoverButtonState extends State<_MoreSessionPopoverButton> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.dytavaColors;
     return AnimatedContainer(
       duration: const Duration(milliseconds: 220),
       curve: Curves.easeOutCubic,
       width: 44,
       height: 44,
       decoration: BoxDecoration(
-        color: _isOpen ? const Color(0xFFEDF7F0) : Colors.white,
+        color: _isOpen ? palette.primaryContainer : palette.surface,
         shape: BoxShape.circle,
         border: Border.all(
-          color: _isOpen ? const Color(0xFFB7DFC6) : const Color(0xFFE2EAE5),
+          color: _isOpen ? palette.addedBorder : palette.border,
           width: 1.1,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: _isOpen ? 0.08 : 0.04),
+            color: palette.shadowColor,
             blurRadius: _isOpen ? 10 : 6,
             offset: const Offset(0, 2),
           ),
@@ -1199,7 +1383,7 @@ class _MoreSessionPopoverButtonState extends State<_MoreSessionPopoverButton> {
             _openPopover(context);
           },
           child: Tooltip(
-            message: 'Session actions',
+            message: context.l10n.sessionActions,
             child: Center(
               child: AnimatedRotation(
                 turns: _isOpen
@@ -1210,9 +1394,7 @@ class _MoreSessionPopoverButtonState extends State<_MoreSessionPopoverButton> {
                 child: Icon(
                   Icons.more_vert_rounded,
                   size: 18,
-                  color: _isOpen
-                      ? DytavaColors.primaryDark
-                      : const Color(0xFF1F2937),
+                  color: _isOpen ? palette.primaryAccent : palette.textPrimary,
                 ),
               ),
             ),
@@ -1314,6 +1496,10 @@ class _RadialMorePopoverOverlay extends StatelessWidget {
             child: AnimatedBuilder(
               animation: Listenable.merge([animation, flow]),
               builder: (context, _) {
+                final palette = context.dytavaColors;
+                final glyphColor = palette.isDark
+                    ? palette.onPrimaryContainer
+                    : const Color(0xFF14633A);
                 final isVi = flow.locale.languageCode == 'vi';
                 final langCodeLabel = isVi ? 'VN' : 'EN';
                 return FadeTransition(
@@ -1326,15 +1512,17 @@ class _RadialMorePopoverOverlay extends StatelessWidget {
                         borderRadius: BorderRadius.circular(24),
                         boxShadow: [
                           BoxShadow(
-                            color: const Color(
-                              0xFF14532D,
-                            ).withValues(alpha: 0.14),
+                            color: palette.isDark
+                                ? Colors.black.withValues(alpha: 0.45)
+                                : const Color(
+                                    0xFF14532D,
+                                  ).withValues(alpha: 0.14),
                             blurRadius: 28,
                             spreadRadius: 1,
                             offset: const Offset(0, 12),
                           ),
                           BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.04),
+                            color: palette.shadowColor,
                             blurRadius: 8,
                             offset: const Offset(0, 2),
                           ),
@@ -1346,21 +1534,12 @@ class _RadialMorePopoverOverlay extends StatelessWidget {
                           filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
                           child: Container(
                             decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                colors: [
-                                  const Color(
-                                    0xFFEAF5EE,
-                                  ).withValues(alpha: 0.88),
-                                  const Color(
-                                    0xFFDDF0E4,
-                                  ).withValues(alpha: 0.82),
-                                ],
-                                begin: Alignment.topRight,
-                                end: Alignment.bottomLeft,
-                              ),
+                              gradient: palette.popoverGlassGradient,
                               borderRadius: BorderRadius.circular(24),
                               border: Border.all(
-                                color: Colors.white.withValues(alpha: 0.92),
+                                color: palette.isDark
+                                    ? palette.addedBorder
+                                    : Colors.white.withValues(alpha: 0.92),
                                 width: 1.5,
                               ),
                             ),
@@ -1399,7 +1578,7 @@ class _RadialMorePopoverOverlay extends StatelessWidget {
                                         DytavaAudioFeedback.playClick();
                                         onExitApp();
                                       },
-                                      child: const _PowerGlyph(),
+                                      child: _PowerGlyph(color: glyphColor),
                                     ),
                                   ),
                                 ),
@@ -1428,7 +1607,7 @@ class _RadialMorePopoverOverlay extends StatelessWidget {
                                         crossAxisAlignment:
                                             CrossAxisAlignment.start,
                                         children: [
-                                          const _GlobeGlyph(),
+                                          _GlobeGlyph(color: glyphColor),
                                           const SizedBox(width: 3),
                                           Padding(
                                             padding: const EdgeInsets.only(
@@ -1450,12 +1629,12 @@ class _RadialMorePopoverOverlay extends StatelessWidget {
                                               child: Text(
                                                 langCodeLabel,
                                                 key: ValueKey(langCodeLabel),
-                                                style: const TextStyle(
+                                                style: TextStyle(
                                                   fontFamily: DytavaTypography
                                                       .primaryFont,
                                                   fontSize: 10.5,
                                                   fontWeight: FontWeight.w800,
-                                                  color: Color(0xFF14633A),
+                                                  color: glyphColor,
                                                   letterSpacing: 0.2,
                                                 ),
                                               ),
@@ -1485,7 +1664,7 @@ class _RadialMorePopoverOverlay extends StatelessWidget {
                                               onGoHome();
                                             }
                                           : null,
-                                      child: const _HomeReturnGlyph(),
+                                      child: _HomeReturnGlyph(color: glyphColor),
                                     ),
                                   ),
                                 ),
@@ -1504,21 +1683,23 @@ class _RadialMorePopoverOverlay extends StatelessWidget {
                                           0.6 * plusAnim.value.clamp(0.0, 1.15),
                                       child: Container(
                                         decoration: BoxDecoration(
-                                          color: const Color(
-                                            0xFFE5F3EA,
-                                          ).withValues(alpha: 0.92),
+                                          color: palette.isDark
+                                              ? palette.surfaceElevated
+                                              : const Color(
+                                                  0xFFE5F3EA,
+                                                ).withValues(alpha: 0.92),
                                           borderRadius: BorderRadius.circular(
                                             15,
                                           ),
                                           border: Border.all(
-                                            color: Colors.white,
+                                            color: palette.isDark
+                                                ? palette.addedBorder
+                                                : Colors.white,
                                             width: 1.5,
                                           ),
                                           boxShadow: [
                                             BoxShadow(
-                                              color: const Color(
-                                                0xFF14532D,
-                                              ).withValues(alpha: 0.08),
+                                              color: palette.shadowColor,
                                               blurRadius: 10,
                                               offset: const Offset(0, 3),
                                             ),
@@ -1535,8 +1716,10 @@ class _RadialMorePopoverOverlay extends StatelessWidget {
                                               DytavaAudioFeedback.playClick();
                                               onDismiss();
                                             },
-                                            child: const Center(
-                                              child: _PlusGlyph(),
+                                            child: Center(
+                                              child: _PlusGlyph(
+                                                color: glyphColor,
+                                              ),
                                             ),
                                           ),
                                         ),
@@ -1651,19 +1834,26 @@ class _RadialArcGuidePainter extends CustomPainter {
 }
 
 class _PlusGlyph extends StatelessWidget {
-  const _PlusGlyph();
+  final Color color;
+  const _PlusGlyph({this.color = const Color(0xFF14633A)});
 
   @override
   Widget build(BuildContext context) {
-    return CustomPaint(size: const Size(22, 22), painter: _PlusGlyphPainter());
+    return CustomPaint(
+      size: const Size(22, 22),
+      painter: _PlusGlyphPainter(color),
+    );
   }
 }
 
 class _PlusGlyphPainter extends CustomPainter {
+  final Color color;
+  const _PlusGlyphPainter(this.color);
+
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = const Color(0xFF14633A)
+      ..color = color
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.0
       ..strokeCap = StrokeCap.round;
@@ -1675,23 +1865,31 @@ class _PlusGlyphPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _PlusGlyphPainter oldDelegate) =>
+      oldDelegate.color != color;
 }
 
 class _PowerGlyph extends StatelessWidget {
-  const _PowerGlyph();
+  final Color color;
+  const _PowerGlyph({this.color = const Color(0xFF14633A)});
 
   @override
   Widget build(BuildContext context) {
-    return CustomPaint(size: const Size(28, 28), painter: _PowerGlyphPainter());
+    return CustomPaint(
+      size: const Size(28, 28),
+      painter: _PowerGlyphPainter(color),
+    );
   }
 }
 
 class _PowerGlyphPainter extends CustomPainter {
+  final Color color;
+  const _PowerGlyphPainter(this.color);
+
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = const Color(0xFF14633A)
+      ..color = color
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.9
       ..strokeCap = StrokeCap.round;
@@ -1716,23 +1914,31 @@ class _PowerGlyphPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _PowerGlyphPainter oldDelegate) =>
+      oldDelegate.color != color;
 }
 
 class _GlobeGlyph extends StatelessWidget {
-  const _GlobeGlyph();
+  final Color color;
+  const _GlobeGlyph({this.color = const Color(0xFF14633A)});
 
   @override
   Widget build(BuildContext context) {
-    return CustomPaint(size: const Size(28, 28), painter: _GlobeGlyphPainter());
+    return CustomPaint(
+      size: const Size(28, 28),
+      painter: _GlobeGlyphPainter(color),
+    );
   }
 }
 
 class _GlobeGlyphPainter extends CustomPainter {
+  final Color color;
+  const _GlobeGlyphPainter(this.color);
+
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = const Color(0xFF14633A)
+      ..color = color
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.85
       ..strokeCap = StrokeCap.round;
@@ -1762,27 +1968,32 @@ class _GlobeGlyphPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _GlobeGlyphPainter oldDelegate) =>
+      oldDelegate.color != color;
 }
 
 /// Icon ngôi nhà kèm mũi tên quay về chuẩn theo ảnh thiết kế
 class _HomeReturnGlyph extends StatelessWidget {
-  const _HomeReturnGlyph();
+  final Color color;
+  const _HomeReturnGlyph({this.color = const Color(0xFF14633A)});
 
   @override
   Widget build(BuildContext context) {
     return CustomPaint(
       size: const Size(28, 28),
-      painter: _HomeReturnGlyphPainter(),
+      painter: _HomeReturnGlyphPainter(color),
     );
   }
 }
 
 class _HomeReturnGlyphPainter extends CustomPainter {
+  final Color color;
+  const _HomeReturnGlyphPainter(this.color);
+
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = const Color(0xFF14633A)
+      ..color = color
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.95
       ..strokeCap = StrokeCap.round
@@ -1819,5 +2030,6 @@ class _HomeReturnGlyphPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _HomeReturnGlyphPainter oldDelegate) =>
+      oldDelegate.color != color;
 }

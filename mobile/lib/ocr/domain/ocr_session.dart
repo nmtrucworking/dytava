@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 
 import 'ocr_models.dart';
 import 'cell_provenance.dart';
+import 'table_structure.dart';
 import 'ocr_table_reconstructor.dart';
 import 'vietnamese_text.dart';
 import '../application/adaptive_router.dart';
@@ -25,6 +26,10 @@ abstract interface class OcrRecognitionPort {
   );
 
   Future<List<OcrToken>> recognize(OcrProcessedImage image);
+}
+
+abstract interface class OcrStructureRecognitionPort {
+  Future<TableStructure> recognizeStructure(OcrProcessedImage image);
 }
 
 final class OcrProcessedImage {
@@ -52,6 +57,7 @@ enum OcrPipelineStage { preprocess, recognizing, gridStructure, cellReview }
 final class OcrSession extends ChangeNotifier {
   OcrSession({
     required this.port,
+    this.structurePort,
     required this.label,
     required Uint8List rawBytes,
     this.budget = const OcrResourceBudget(),
@@ -61,6 +67,7 @@ final class OcrSession extends ChangeNotifier {
        _settings = initialSettings;
 
   final OcrRecognitionPort port;
+  final OcrStructureRecognitionPort? structurePort;
   final OcrResourceBudget budget;
   OcrRoutingResult? _routing;
   OcrRoutingResult? get routing => _routing;
@@ -266,16 +273,46 @@ final class OcrSession extends ChangeNotifier {
       ).timeout(budget.timeout);
       if (stale()) return;
       _imageEvidence = evidence;
+      var structure = evidence.structure;
+      String? structureIssue;
+      if (structurePort != null) {
+        try {
+          structure = await structurePort!
+              .recognizeStructure(processed)
+              .timeout(budget.timeout);
+          if (stale()) return;
+        } catch (error) {
+          if (stale()) return;
+          structureIssue = 'Mô hình cấu trúc chưa cho kết quả hợp lệ: $error';
+        }
+      }
       _extractionRevision++;
       _tokens = List.unmodifiable(recognized);
       final routing = await AdaptiveTableRouter.inBackground(
         _tokens,
         targetColumns: targetColumns,
-        structure: evidence.structure,
+        structure: structure,
         budget: budget,
       ).timeout(budget.timeout);
       if (stale()) return;
-      _routing = routing;
+      _routing = structureIssue == null
+          ? routing
+          : OcrRoutingResult(
+              routing.grid.copyWith(
+                cells: [
+                  for (final row in routing.grid.cells)
+                    [
+                      for (final cell in row)
+                        cell.copyWith(
+                          risks: {...cell.risks, OcrRisk.structureDisagreement},
+                        ),
+                    ],
+                ],
+              ),
+              OcrRoute.structuralReview,
+              structure: structure,
+              reason: structureIssue,
+            );
       _grid = _routing!.grid;
       _gridRevision++;
       _gridConfirmed = false;
@@ -327,6 +364,23 @@ final class OcrSession extends ChangeNotifier {
       final recognized = await port.recognize(cropped).timeout(budget.timeout);
       if (stale()) return null;
       budget.checkTokens(recognized.length);
+      if (recognized.any(
+        (token) =>
+            token.polygon.isEmpty ||
+            token.polygon.any(
+              (p) =>
+                  !p.x.isFinite ||
+                  !p.y.isFinite ||
+                  p.x < 0 ||
+                  p.y < 0 ||
+                  p.x > cropped.geometry.outputWidth ||
+                  p.y > cropped.geometry.outputHeight,
+            ),
+      )) {
+        throw const FormatException(
+          'OCR trả ký tự nằm ngoài vùng ô; không dùng đề xuất này.',
+        );
+      }
       final ordered = [...recognized]
         ..sort((a, b) {
           final delta = a.box.centerY - b.box.centerY;
@@ -469,15 +523,87 @@ final class OcrSession extends ChangeNotifier {
     _bumpGridRevision();
   }
 
-  void setHasHeader(bool value) {
-    if (_grid.hasHeader == value) return;
+  void setHasHeader(bool value) => setHeaderRowCount(value ? 1 : 0);
+
+  void setHeaderRowCount(int count) {
+    if (count < 0 || count >= _grid.rowCount || count == _grid.headerRowCount) {
+      return;
+    }
     _grid = OcrTableReconstructor.recomputeRisks(
-      _grid.copyWith(hasHeader: value),
+      _grid.copyWith(headerRowCount: count),
     );
-    _bumpGridRevision();
+    _bumpGridRevision(preserveEdits: true);
+  }
+
+  /// Explicit user split. Text remains at the anchor; covered regions become
+  /// missing detections requiring review, never repeated copies of the value.
+  void splitMergedCell(OcrCellRef ref) {
+    if (ref.row < 0 ||
+        ref.row >= _grid.rowCount ||
+        ref.column < 0 ||
+        ref.column >= _grid.columnCount) {
+      return;
+    }
+    final source = _grid.cells[ref.row][ref.column];
+    if (source.rowSpan == 1 && source.columnSpan == 1) return;
+    final rows = [
+      for (final row in _grid.cells) [...row],
+    ];
+    for (var dr = 0; dr < source.rowSpan; dr++) {
+      for (var dc = 0; dc < source.columnSpan; dc++) {
+        final b = source.box;
+        rows[ref.row + dr][ref.column + dc] = OcrCell(
+          recognizedText: dr == 0 && dc == 0 ? source.recognizedText : null,
+          confidence: dr == 0 && dc == 0 ? source.confidence : null,
+          box: dr == 0 && dc == 0
+              ? b
+              : b == null
+              ? null
+              : OcrBox(
+                  b.left + dc * b.width / source.columnSpan,
+                  b.top + dr * b.height / source.rowSpan,
+                  b.left + (dc + 1) * b.width / source.columnSpan,
+                  b.top + (dr + 1) * b.height / source.rowSpan,
+                ),
+          tokenCount: dr == 0 && dc == 0 ? source.tokenCount : 0,
+          risks: {
+            OcrRisk.structureDisagreement,
+            if (dr != 0 || dc != 0) OcrRisk.blank,
+          },
+        );
+      }
+    }
+    _grid = OcrTableReconstructor.recomputeRisks(_grid.copyWith(cells: rows));
+    _bumpGridRevision(preserveEdits: true);
+  }
+
+  bool get hasUnresolvedDataSpans {
+    for (var r = 0; r < _grid.rowCount; r++) {
+      for (final cell in _grid.cells[r]) {
+        if (cell.rowSpan > 1 || cell.columnSpan > 1) {
+          if (r >= _grid.headerRowCount ||
+              r + cell.rowSpan > _grid.headerRowCount) {
+            return true;
+          }
+        }
+      }
+    }
+    return false;
+  }
+
+  bool _allowRectangularEdit() {
+    if (_grid.cells
+        .expand((row) => row)
+        .any((cell) => cell.rowSpan > 1 || cell.columnSpan > 1)) {
+      _error = 'Hãy tách ô gộp trước khi thêm, xóa hoặc gộp hàng/cột.';
+      notifyListeners();
+      return false;
+    }
+    return true;
   }
 
   void insertRow(int index) {
+    if (!_allowRectangularEdit()) return;
     if (_grid.columnCount == 0) {
       createManualTable(rows: 3, columns: 2);
       return;
@@ -494,25 +620,36 @@ final class OcrSession extends ChangeNotifier {
       ),
     );
     _grid = OcrTableReconstructor.recomputeRisks(
-      OcrGrid(rows, hasHeader: _grid.hasHeader),
+      OcrGrid(
+        rows,
+        headerRowCount:
+            _grid.headerRowCount + (clamped < _grid.headerRowCount ? 1 : 0),
+      ),
     );
     _detectionState = OcrDetectionState.tableDetected;
     _bumpGridRevision();
   }
 
   void removeRow(int index) {
+    if (!_allowRectangularEdit()) return;
     if (_grid.rowCount <= 1 || index < 0 || index >= _grid.rowCount) return;
     final rows = [
       for (var r = 0; r < _grid.rowCount; r++)
         if (r != index) [..._grid.cells[r]],
     ];
     _grid = OcrTableReconstructor.recomputeRisks(
-      OcrGrid(rows, hasHeader: _grid.hasHeader),
+      OcrGrid(
+        rows,
+        headerRowCount:
+            (_grid.headerRowCount - (index < _grid.headerRowCount ? 1 : 0))
+                .clamp(0, rows.length - 1),
+      ),
     );
     _bumpGridRevision();
   }
 
   void insertColumn(int index) {
+    if (!_allowRectangularEdit()) return;
     if (_grid.rowCount == 0) {
       createManualTable(rows: 3, columns: 2);
       return;
@@ -525,13 +662,14 @@ final class OcrSession extends ChangeNotifier {
       rows.add(copy);
     }
     _grid = OcrTableReconstructor.recomputeRisks(
-      OcrGrid(rows, hasHeader: _grid.hasHeader),
+      OcrGrid(rows, headerRowCount: _grid.headerRowCount),
     );
     _detectionState = OcrDetectionState.tableDetected;
     _bumpGridRevision();
   }
 
   void removeColumn(int index) {
+    if (!_allowRectangularEdit()) return;
     if (_grid.columnCount <= 1 || index < 0 || index >= _grid.columnCount) {
       return;
     }
@@ -543,13 +681,14 @@ final class OcrSession extends ChangeNotifier {
         ],
     ];
     _grid = OcrTableReconstructor.recomputeRisks(
-      OcrGrid(rows, hasHeader: _grid.hasHeader),
+      OcrGrid(rows, headerRowCount: _grid.headerRowCount),
     );
     _bumpGridRevision();
   }
 
   /// Merges column [index] with [index + 1].
   void mergeColumnRight(int index) {
+    if (!_allowRectangularEdit()) return;
     if (index < 0 || index >= _grid.columnCount - 1) return;
     final rows = <List<OcrCell>>[];
     for (final r in _grid.cells) {
@@ -564,7 +703,7 @@ final class OcrSession extends ChangeNotifier {
       rows.add(nextRow);
     }
     _grid = OcrTableReconstructor.recomputeRisks(
-      OcrGrid(rows, hasHeader: _grid.hasHeader),
+      OcrGrid(rows, headerRowCount: _grid.headerRowCount),
     );
     _bumpGridRevision();
   }
@@ -572,6 +711,7 @@ final class OcrSession extends ChangeNotifier {
   /// Splits a cell's text across [cell] and its right neighbour at whitespace
   /// (inserting a new column if [cell] is in the last column).
   void splitCellRight(OcrCellRef cell) {
+    if (!_allowRectangularEdit()) return;
     if (cell.row < 0 ||
         cell.row >= _grid.rowCount ||
         cell.column < 0 ||
@@ -612,7 +752,7 @@ final class OcrSession extends ChangeNotifier {
       tokenCount: 1 + rightOriginal.tokenCount,
     );
     _grid = OcrTableReconstructor.recomputeRisks(
-      OcrGrid(rows, hasHeader: _grid.hasHeader),
+      OcrGrid(rows, headerRowCount: _grid.headerRowCount),
     );
     _bumpGridRevision();
   }
@@ -626,8 +766,14 @@ final class OcrSession extends ChangeNotifier {
       notifyListeners();
       return;
     }
-    if (_grid.hasHeader && _grid.rowCount < 2) {
+    if (_grid.hasHeader && _grid.rowCount <= _grid.headerRowCount) {
       _error = 'Bảng có dòng tiêu đề cần ít nhất 1 dòng dữ liệu bên dưới.';
+      notifyListeners();
+      return;
+    }
+    if (hasUnresolvedDataSpans) {
+      _error =
+          'Ô gộp nằm trong dữ liệu hoặc cắt qua ranh giới tiêu đề. Hãy tách ô hoặc điều chỉnh số hàng tiêu đề.';
       notifyListeners();
       return;
     }
@@ -705,7 +851,11 @@ final class OcrSession extends ChangeNotifier {
       return;
     }
     final text = currentText(ref);
-    if (_grid.hasHeader && ref.row == 0 && text.trim().isEmpty) {
+    if (_grid.headerRowCount == 1 &&
+        ref.row == 0 &&
+        _grid.cells[ref.row][ref.column].effectiveState !=
+            OcrCellState.mergedCovered &&
+        text.trim().isEmpty) {
       _error = 'Ô tiêu đề cột ($ref) không được để trống.';
       notifyListeners();
       return;
@@ -765,7 +915,10 @@ final class OcrSession extends ChangeNotifier {
         final ref = OcrCellRef(r, c);
         if (!isCellConfirmed(ref)) {
           final text = currentText(ref);
-          if (_grid.hasHeader && r == 0 && text.trim().isEmpty) {
+          if (_grid.headerRowCount == 1 &&
+              r == 0 &&
+              _grid.cells[r][c].effectiveState != OcrCellState.mergedCovered &&
+              text.trim().isEmpty) {
             _editedTexts[ref] = 'Cột ${c + 1}';
           }
           final finalText = currentText(ref);
@@ -836,7 +989,8 @@ final class OcrSession extends ChangeNotifier {
       _gridConfirmed &&
       totalCellCount > 0 &&
       confirmedCellCount == totalCellCount &&
-      (!_grid.hasHeader || _grid.rowCount >= 2);
+      !hasUnresolvedDataSpans &&
+      _grid.rowCount > _grid.headerRowCount;
 
   // ===========================================================================
   // Step 6: Normalize → Validated Table for Comparison Engine
@@ -851,12 +1005,33 @@ final class OcrSession extends ChangeNotifier {
     final geometry = _processed!.geometry;
     final colCount = _grid.columnCount;
 
-    final rawHeaders = _grid.hasHeader
-        ? [
-            for (var c = 0; c < colCount; c++)
-              currentText(OcrCellRef(0, c)).trim(),
-          ]
-        : [for (var c = 0; c < colCount; c++) 'Cột ${c + 1}'];
+    final rawHeaders = [
+      for (var c = 0; c < colCount; c++)
+        (() {
+          final parts = <String>[];
+          for (var r = 0; r < _grid.headerRowCount; r++) {
+            var ref = OcrCellRef(r, c);
+            if (_grid.cells[r][c].effectiveState ==
+                OcrCellState.mergedCovered) {
+              for (var ar = 0; ar <= r; ar++) {
+                for (var ac = 0; ac <= c; ac++) {
+                  final anchor = _grid.cells[ar][ac];
+                  if (anchor.effectiveState != OcrCellState.mergedCovered &&
+                      ar + anchor.rowSpan > r &&
+                      ac + anchor.columnSpan > c) {
+                    ref = OcrCellRef(ar, ac);
+                  }
+                }
+              }
+            }
+            final text = currentText(ref).trim();
+            if (text.isNotEmpty && (parts.isEmpty || parts.last != text)) {
+              parts.add(text);
+            }
+          }
+          return parts.isEmpty ? 'Cột ${c + 1}' : parts.join(' / ');
+        })(),
+    ];
 
     final usedHeaders = <String>{};
     final headers = <String>[];
@@ -871,45 +1046,50 @@ final class OcrSession extends ChangeNotifier {
       headers.add(candidate);
     }
 
-    final startRow = _grid.hasHeader ? 1 : 0;
-    final rows = <List<OcrReviewedValue>>[];
-    for (var r = startRow; r < _grid.rowCount; r++) {
-      final rowValues = <OcrReviewedValue>[];
-      for (var c = 0; c < colCount; c++) {
-        final ref = OcrCellRef(r, c);
-        final cell = _grid.cells[r][c];
-        final reviewed = currentText(ref);
-        final rawRecognized = cell.recognizedText;
-        final origin = !cell.detected
+    OcrReviewedValue freeze(int r, int c) {
+      final ref = OcrCellRef(r, c), cell = _grid.cells[r][c];
+      final reviewed = currentText(ref), raw = cell.recognizedText;
+      final polygon = cell.box == null
+          ? const <OcrPoint>[]
+          : geometry.polygonToOriented(cell.box!.corners);
+      return OcrReviewedValue(
+        reviewedText: reviewed,
+        recognizedText: raw,
+        origin: !cell.detected
             ? OcrCorrectionOrigin.userEntered
-            : (VietnameseText.nfc(rawRecognized!) == reviewed
-                  ? OcrCorrectionOrigin.recognized
-                  : OcrCorrectionOrigin.userEdited);
-        final polygon = cell.box == null
-            ? const <OcrPoint>[]
-            : geometry.polygonToOriented(cell.box!.corners);
-        rowValues.add(
-          OcrReviewedValue(
-            reviewedText: reviewed,
-            recognizedText: rawRecognized,
-            origin: origin,
-            polygon: polygon,
-            gridRow: r,
-            gridColumn: c,
-            provenance: CellProvenance(
-              artifactSha256: artifactSha256,
-              engine: port.engineId,
-              extractionRevision: _extractionRevision,
-              gridRevision: _gridRevision,
-              sourcePolygon: polygon,
-              receipt: _receipts[ref]!,
-              geometry: geometry,
-            ),
-          ),
-        );
-      }
-      rows.add(rowValues);
+            : VietnameseText.nfc(raw!) == reviewed
+            ? OcrCorrectionOrigin.recognized
+            : OcrCorrectionOrigin.userEdited,
+        polygon: polygon,
+        gridRow: r,
+        gridColumn: c,
+        state: cell.effectiveState == OcrCellState.mergedCovered
+            ? OcrCellState.mergedCovered
+            : reviewed.isEmpty
+            ? OcrCellState.confirmedBlank
+            : OcrCellState.recognized,
+        rowSpan: cell.rowSpan,
+        columnSpan: cell.columnSpan,
+        provenance: CellProvenance(
+          artifactSha256: artifactSha256,
+          engine: port.engineId,
+          extractionRevision: _extractionRevision,
+          gridRevision: _gridRevision,
+          sourcePolygon: polygon,
+          receipt: _receipts[ref]!,
+          geometry: geometry,
+        ),
+      );
     }
+
+    final headerRows = [
+      for (var r = 0; r < _grid.headerRowCount; r++)
+        [for (var c = 0; c < colCount; c++) freeze(r, c)],
+    ];
+    final rows = [
+      for (var r = _grid.headerRowCount; r < _grid.rowCount; r++)
+        [for (var c = 0; c < colCount; c++) freeze(r, c)],
+    ];
 
     return OcrReviewedTable(
       label: label,
@@ -920,6 +1100,7 @@ final class OcrSession extends ChangeNotifier {
       gridRevision: _gridRevision,
       headers: headers,
       rows: rows,
+      headerRows: headerRows,
       orientedWidth: geometry.orientedWidth,
       orientedHeight: geometry.orientedHeight,
     );
@@ -944,10 +1125,10 @@ final class OcrSession extends ChangeNotifier {
     _detectionState = OcrDetectionState.noTextDetected;
   }
 
-  void _bumpGridRevision() {
+  void _bumpGridRevision({bool preserveEdits = false}) {
     _gridRevision++;
     _gridConfirmed = false;
-    _editedTexts.clear();
+    if (!preserveEdits) _editedTexts.clear();
     _receipts.clear();
     notifyListeners();
   }

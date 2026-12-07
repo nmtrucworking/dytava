@@ -1,0 +1,74 @@
+{
+  "date": "2026-12-06",
+  "configuration": "opt-in PP-OCRv6 Tiny + SLANet_plus benchmark",
+  "bytes": 92168297,
+  "decimal_mb": 92.168,
+  "sha256": "9f6c5ba2a36b1e5ccde107fd846ba58c096064954e1334e444767d1cb697be5e",
+  "path": "mobile/build/app/outputs/ocr-candidates/paddle-arm64-v8a-release.apk",
+  "native_libraries": [
+    {
+      "path": "lib/arm64-v8a/libapp.so",
+      "bytes": 10093448
+    },
+    {
+      "path": "lib/arm64-v8a/libc++_shared.so",
+      "bytes": 1027408
+    },
+    {
+      "path": "lib/arm64-v8a/libdartjni.so",
+      "bytes": 131976
+    },
+    {
+      "path": "lib/arm64-v8a/libflutter.so",
+      "bytes": 11763360
+    },
+    {
+      "path": "lib/arm64-v8a/libmlkit_google_ocr_pipeline.so",
+      "bytes": 11064544
+    },
+    {
+      "path": "lib/arm64-v8a/libonnxruntime.so",
+      "bytes": 17908496
+    },
+    {
+      "path": "lib/arm64-v8a/libonnxruntime4j_jni.so",
+      "bytes": 75720
+    },
+    {
+      "path": "lib/arm64-v8a/libopencv_java4.so",
+      "bytes": 20897272
+    },
+    {
+      "path": "lib/arm64-v8a/libsqlite3.so",
+      "bytes": 1732360
+    }
+  ],
+  "model_files": [
+    {
+      "path": "assets/models/paddle/config.yml",
+      "bytes": 55571
+    },
+    {
+      "path": "assets/models/paddle/det.onnx",
+      "bytes": 1780590
+    },
+    {
+      "path": "assets/models/paddle/manifest.json",
+      "bytes": 2094
+    },
+    {
+      "path": "assets/models/paddle/rec.onnx",
+      "bytes": 4462639
+    },
+    {
+      "path": "assets/models/paddle/slanet.onnx",
+      "bytes": 7782138
+    },
+    {
+      "path": "assets/models/paddle/slanet.yml",
+      "bytes": 2035
+    }
+  ],
+  "signing": "repository debug signing",
+  "within_proposed_40_mb_ceiling": false
+}

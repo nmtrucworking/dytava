@@ -103,43 +103,49 @@ class _WorkflowSessionHistoryViewState
         : (l10n.isVietnamese ? 'Phiên đối chiếu' : 'Comparison session');
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Text(
-          l10n.deleteComparisonTitle,
-          style: const TextStyle(
-            fontFamily: DytavaTypography.primaryFont,
-            fontWeight: FontWeight.w700,
-            fontSize: 18,
+      builder: (ctx) {
+        final palette = ctx.dytavaColors;
+        return AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
           ),
-        ),
-        content: Text(
-          l10n.deleteComparisonContent(label),
-          style: const TextStyle(
-            fontFamily: DytavaTypography.primaryFont,
-            fontSize: 14,
-            color: Color(0xFF475569),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(l10n.cancel),
-          ),
-          FilledButton(
-            key: const Key('confirm-delete-item'),
-            onPressed: () => Navigator.of(ctx).pop(true),
-            style: FilledButton.styleFrom(
-              backgroundColor: const Color(0xFFDC2626),
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
-              ),
+          title: Text(
+            l10n.deleteComparisonTitle,
+            style: TextStyle(
+              fontFamily: DytavaTypography.primaryFont,
+              fontWeight: FontWeight.w700,
+              fontSize: 18,
+              color: palette.textPrimary,
             ),
-            child: Text(l10n.delete),
           ),
-        ],
-      ),
+          content: Text(
+            l10n.deleteComparisonContent(label),
+            style: TextStyle(
+              fontFamily: DytavaTypography.primaryFont,
+              fontSize: 14,
+              color: palette.textSecondary,
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: Text(l10n.cancel),
+            ),
+            FilledButton(
+              key: const Key('confirm-delete-item'),
+              onPressed: () => Navigator.of(ctx).pop(true),
+              style: FilledButton.styleFrom(
+                backgroundColor: const Color(0xFFDC2626),
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+              child: Text(l10n.delete),
+            ),
+          ],
+        );
+      },
     );
     return confirmed ?? false;
   }
@@ -148,43 +154,49 @@ class _WorkflowSessionHistoryViewState
     final l10n = context.l10n;
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Text(
-          l10n.clearAllHistoryTitle,
-          style: const TextStyle(
-            fontFamily: DytavaTypography.primaryFont,
-            fontWeight: FontWeight.w700,
-            fontSize: 18,
+      builder: (ctx) {
+        final palette = ctx.dytavaColors;
+        return AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
           ),
-        ),
-        content: Text(
-          l10n.clearAllHistoryContent,
-          style: const TextStyle(
-            fontFamily: DytavaTypography.primaryFont,
-            fontSize: 14,
-            color: Color(0xFF475569),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(l10n.cancel),
-          ),
-          FilledButton(
-            key: const Key('confirm-clear-all'),
-            onPressed: () => Navigator.of(ctx).pop(true),
-            style: FilledButton.styleFrom(
-              backgroundColor: const Color(0xFFDC2626),
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
-              ),
+          title: Text(
+            l10n.clearAllHistoryTitle,
+            style: TextStyle(
+              fontFamily: DytavaTypography.primaryFont,
+              fontWeight: FontWeight.w700,
+              fontSize: 18,
+              color: palette.textPrimary,
             ),
-            child: Text(l10n.clearAll),
           ),
-        ],
-      ),
+          content: Text(
+            l10n.clearAllHistoryContent,
+            style: TextStyle(
+              fontFamily: DytavaTypography.primaryFont,
+              fontSize: 14,
+              color: palette.textSecondary,
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: Text(l10n.cancel),
+            ),
+            FilledButton(
+              key: const Key('confirm-clear-all'),
+              onPressed: () => Navigator.of(ctx).pop(true),
+              style: FilledButton.styleFrom(
+                backgroundColor: const Color(0xFFDC2626),
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+              child: Text(l10n.clearAll),
+            ),
+          ],
+        );
+      },
     );
 
     if (confirmed == true) {
@@ -195,20 +207,21 @@ class _WorkflowSessionHistoryViewState
 
   Widget _deletionNote(BuildContext context) {
     final note = _latestDeletion!;
+    final palette = context.dytavaColors;
     final isVi = context.l10n.isVietnamese;
     return Container(
       key: const Key('recent-latest-deletion'),
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color(0xFFF1F5F3),
+        color: palette.isDark ? palette.surfaceMuted : const Color(0xFFF1F5F3),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8E4)),
+        border: Border.all(color: palette.subtleBorder),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.history_rounded, size: 18, color: Color(0xFF64748B)),
+          Icon(Icons.history_rounded, size: 18, color: palette.textSecondary),
           const SizedBox(width: 8),
           Expanded(
             child: Column(
@@ -216,10 +229,10 @@ class _WorkflowSessionHistoryViewState
               children: [
                 Text(
                   isVi ? 'Bản xoá gần nhất' : 'Last deleted comparison',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFF475569),
+                    color: palette.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -227,17 +240,17 @@ class _WorkflowSessionHistoryViewState
                   '${note.labelA} · ${note.labelB}',
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
-                    color: Color(0xFF64748B),
+                    color: palette.textSecondary,
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   '${formatRecentSessionDate(note.deletedAt, isVietnamese: isVi)} · ${isVi ? "Chỉ giữ thông tin tệp" : "File details only"}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
-                    color: Color(0xFF64748B),
+                    color: palette.textSecondary,
                   ),
                 ),
               ],
@@ -250,6 +263,7 @@ class _WorkflowSessionHistoryViewState
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.dytavaColors;
     if (_loading && _sessions.isEmpty && _totalCount == 0) {
       return const SizedBox.shrink();
     }
@@ -267,11 +281,11 @@ class _WorkflowSessionHistoryViewState
                 context.l10n.isVietnamese
                     ? 'Chưa có đối chiếu đã lưu'
                     : 'No saved comparisons',
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: DytavaTypography.primaryFont,
                   fontSize: 12.5,
                   fontWeight: FontWeight.w500,
-                  color: Color(0xFF64748B),
+                  color: palette.textSecondary,
                 ),
               ),
             ),
@@ -297,21 +311,21 @@ class _WorkflowSessionHistoryViewState
                       Text(
                         context.l10n.noComparisonsYet,
                         textAlign: TextAlign.center,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontFamily: DytavaTypography.primaryFont,
                           fontSize: 22,
                           fontWeight: FontWeight.w800,
-                          color: Color(0xFF1E293B),
+                          color: palette.textPrimary,
                         ),
                       ),
                       const SizedBox(height: 8),
                       Text(
                         context.l10n.noComparisonsSubtitle,
                         textAlign: TextAlign.center,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontFamily: DytavaTypography.primaryFont,
                           fontSize: 13.5,
-                          color: Color(0xFF64748B),
+                          color: palette.textSecondary,
                           height: 1.4,
                         ),
                       ),
@@ -367,10 +381,10 @@ class _WorkflowSessionHistoryViewState
             context.l10n.isVietnamese
                 ? 'Lưu 7 ngày · Báo trước 6 giờ\nVuốt sang phải để giữ thêm 4 ngày'
                 : 'Kept for 7 days · 6-hour warning\nSwipe right to keep for 4 more days',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12,
               height: 1.5,
-              color: Color(0xFF64748B),
+              color: palette.textSecondary,
             ),
           ),
         ),
@@ -383,11 +397,11 @@ class _WorkflowSessionHistoryViewState
               Expanded(
                 child: Text(
                   context.l10n.savedComparisonsCount(_totalCount),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: DytavaTypography.primaryFont,
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
-                    color: Color(0xFF64748B),
+                    color: palette.textSecondary,
                   ),
                 ),
               ),
@@ -403,19 +417,19 @@ class _WorkflowSessionHistoryViewState
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.delete_sweep_outlined,
                         size: 16,
-                        color: Color(0xFFDC2626),
+                        color: palette.danger,
                       ),
                       const SizedBox(width: 4),
                       Text(
                         context.l10n.clearAll,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontFamily: DytavaTypography.primaryFont,
                           fontSize: 12.5,
                           fontWeight: FontWeight.w600,
-                          color: Color(0xFFDC2626),
+                          color: palette.danger,
                         ),
                       ),
                     ],
@@ -442,22 +456,22 @@ class _WorkflowSessionHistoryViewState
                   alignment: Alignment.centerRight,
                   padding: const EdgeInsets.only(right: 20),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFEE2E2),
+                    color: palette.dangerBg,
                     borderRadius: BorderRadius.circular(16),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.delete_outline,
-                        color: Color(0xFFDC2626),
+                        color: palette.danger,
                         size: 22,
                       ),
                       const SizedBox(width: 4),
                       Text(
                         context.l10n.delete,
-                        style: const TextStyle(
-                          color: Color(0xFFDC2626),
+                        style: TextStyle(
+                          color: palette.danger,
                           fontWeight: FontWeight.w700,
                           fontSize: 13,
                         ),
@@ -517,8 +531,8 @@ class _WorkflowSessionHistoryViewState
                     onPressed: _currentPage > 1
                         ? () => _loadPage(page: _currentPage - 1)
                         : null,
-                    color: const Color(0xFF334155),
-                    disabledColor: const Color(0xFFCBD5E1),
+                    color: palette.textPrimary,
+                    disabledColor: palette.disabledFg,
                     splashRadius: 18,
                   ),
                   const SizedBox(width: 4),
@@ -544,7 +558,7 @@ class _WorkflowSessionHistoryViewState
                         decoration: BoxDecoration(
                           color: p == _currentPage
                               ? DytavaColors.primary
-                              : const Color(0xFFF1F5F2),
+                              : palette.surfaceMuted,
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: Text(
@@ -557,7 +571,7 @@ class _WorkflowSessionHistoryViewState
                                 : FontWeight.w500,
                             color: p == _currentPage
                                 ? Colors.white
-                                : const Color(0xFF334155),
+                                : palette.textPrimary,
                           ),
                         ),
                       ),
@@ -570,8 +584,8 @@ class _WorkflowSessionHistoryViewState
                     onPressed: _currentPage < totalPages
                         ? () => _loadPage(page: _currentPage + 1)
                         : null,
-                    color: const Color(0xFF334155),
-                    disabledColor: const Color(0xFFCBD5E1),
+                    color: palette.textPrimary,
+                    disabledColor: palette.disabledFg,
                     splashRadius: 18,
                   ),
                 ],

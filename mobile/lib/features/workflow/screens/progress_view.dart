@@ -46,6 +46,7 @@ class _ProgressScreenViewState extends State<ProgressScreenView>
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.dytavaColors;
     final flow = widget.flow;
     final hasTotal = flow.progressTotal != null && flow.progressTotal! > 0;
     final value = hasTotal
@@ -67,216 +68,230 @@ class _ProgressScreenViewState extends State<ProgressScreenView>
                 child: Opacity(
                   opacity: entrance,
                   child: Transform.scale(
-                          scale: 0.96 + entrance * 0.04,
-                          child: SizedBox(
+                    scale: 0.96 + entrance * 0.04,
+                    child: SizedBox(
+                      width: 160,
+                      height: 160,
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          SvgPicture.asset(
+                            'assets/dytava/figma/progress-track.svg',
                             width: 160,
-                    height: 160,
-                    child: Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        SvgPicture.asset(
-                          'assets/dytava/figma/progress-track.svg',
-                          width: 160,
-                          height: 160,
-                        ),
-                        Transform.rotate(
-                          angle:
-                              active && !MediaQuery.disableAnimationsOf(context)
-                              ? t * math.pi
-                              : 0,
-                          child: SizedBox(
-                            width: 150,
-                            height: 150,
-                            child: CircularProgressIndicator(
-                              value: value,
-                              strokeWidth: 10,
-                              color: DytavaColors.primary,
-                              backgroundColor: Colors.transparent,
+                            height: 160,
+                            colorFilter: palette.isDark
+                                ? ColorFilter.mode(
+                                    palette.primaryContainer,
+                                    BlendMode.srcIn,
+                                  )
+                                : null,
+                          ),
+                          Transform.rotate(
+                            angle:
+                                active &&
+                                    !MediaQuery.disableAnimationsOf(context)
+                                ? t * math.pi
+                                : 0,
+                            child: SizedBox(
+                              width: 150,
+                              height: 150,
+                              child: CircularProgressIndicator(
+                                value: value,
+                                strokeWidth: 10,
+                                color: palette.primaryAccent,
+                                backgroundColor: Colors.transparent,
+                              ),
                             ),
                           ),
-                        ),
-                        Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              value == null ? '…' : '${(value * 100).round()}%',
-                              style: DytavaTypography.displayLarge.copyWith(
-                                fontSize: 38,
+                          Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                value == null
+                                    ? '…'
+                                    : '${(value * 100).round()}%',
+                                style: DytavaTypography.displayLarge.copyWith(
+                                  fontSize: 38,
+                                ),
                               ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              active
-                                  ? context.l10n.inProgressUpper
-                                  : flow.jobState.name.toUpperCase(),
-                              style: DytavaTypography.labelSmall.copyWith(
-                                color: DytavaColors.primary,
-                                fontSize: 10,
+                              const SizedBox(height: 4),
+                              Text(
+                                active
+                                    ? context.l10n.inProgressUpper
+                                    : flow.jobState.name.toUpperCase(),
+                                style: DytavaTypography.labelSmall.copyWith(
+                                  color: palette.primaryAccent,
+                                  fontSize: 10,
+                                ),
                               ),
-                            ),
-                          ],
-                        ),
-                      ],
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
-            const SizedBox(height: 24),
-            Text(
-              flow.jobState == JobState.failed
-                  ? context.l10n.comparisonFailed
-                  : flow.jobState == JobState.cancelled
-                  ? context.l10n.comparisonCancelled
-                  : context.l10n.comparingYourData,
-              textAlign: TextAlign.center,
-              style: DytavaTypography.displayMedium,
-            ),
-            const SizedBox(height: 10),
-            Text(
-              context.l10n.matchingSheetsColumnsKeys,
-              textAlign: TextAlign.center,
-              style: DytavaTypography.bodyMedium,
-            ),
-            const SizedBox(height: 30),
-            Row(
+              const SizedBox(height: 24),
+              Text(
+                flow.jobState == JobState.failed
+                    ? context.l10n.comparisonFailed
+                    : flow.jobState == JobState.cancelled
+                    ? context.l10n.comparisonCancelled
+                    : context.l10n.comparingYourData,
+                textAlign: TextAlign.center,
+                style: DytavaTypography.displayMedium,
+              ),
+              const SizedBox(height: 10),
+              Text(
+                context.l10n.matchingSheetsColumnsKeys,
+                textAlign: TextAlign.center,
+                style: DytavaTypography.bodyMediumOf(context),
+              ),
+              const SizedBox(height: 30),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      context.l10n.checkingSheetsRecords,
+                      style: DytavaTypography.bodySmallOf(context),
+                    ),
+                  ),
+                  Text(
+                    value == null
+                        ? context.l10n.working
+                        : '${(value * 100).round()}%',
+                    style: DytavaTypography.bodySmall.copyWith(
+                      color: palette.primaryAccent,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              LinearProgressIndicator(
+                value: value,
+                minHeight: 7,
+                borderRadius: BorderRadius.circular(4),
+                color: palette.primaryAccent,
+                backgroundColor: palette.primaryContainer,
+              ),
+              const SizedBox(height: 26),
+              _reveal(
+                t,
+                0.02,
+                0.09,
+                WorkflowSectionCard(
+                  children: [
+                    for (final side in SourceSide.values) ...[
+                      if (side == SourceSide.b)
+                        const Divider(indent: 42, height: 18),
+                      Row(
+                        children: [
+                          Container(
+                            width: 30,
+                            height: 30,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: palette.primaryContainer,
+                              borderRadius: BorderRadius.circular(9),
+                            ),
+                            child: Text(
+                              side.name.toUpperCase(),
+                              style: TextStyle(
+                                color: palette.primaryAccent,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              flow.slot(side).artifact?.label ??
+                                  'File ${side.name.toUpperCase()}',
+                              style: DytavaTypography.bodyMedium.copyWith(
+                                color: palette.textPrimary,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
+              _reveal(
+                t,
+                0.035,
+                0.105,
+                Column(
+                  children: [
+                    _stage(
+                      context,
+                      1,
+                      context.l10n.stageReadFiles,
+                      context.l10n.stageReadFilesDesc,
+                      !validating,
+                      validating,
+                    ),
+                    _stage(
+                      context,
+                      2,
+                      context.l10n.stageMatchRecords,
+                      context.l10n.stageMatchRecordsDesc,
+                      flow.jobState == JobState.completed,
+                      !validating && active,
+                    ),
+                    _stage(
+                      context,
+                      3,
+                      context.l10n.stagePrepareResults,
+                      flow.jobState == JobState.completed
+                          ? context.l10n.ready
+                          : context.l10n.upNext,
+                      flow.jobState == JobState.completed,
+                      false,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+            ],
+          ),
+          bottomBar: StickyBottomBar(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Expanded(
-                  child: Text(
-                    context.l10n.checkingSheetsRecords,
-                    style: DytavaTypography.bodySmall,
+                if (active)
+                  OutlinedButton(
+                    onPressed: flow.jobState == JobState.cancelling
+                        ? null
+                        : flow.cancelComparison,
+                    child: Text(
+                      flow.jobState == JobState.cancelling
+                          ? context.l10n.cancelling
+                          : context.l10n.cancelComparison,
+                    ),
+                  )
+                else
+                  WorkflowPrimaryButton(
+                    label: context.l10n.backToSetup,
+                    onPressed: widget.onBackToPolicyOrSources,
                   ),
-                ),
-                Text(
-                  value == null ? context.l10n.working : '${(value * 100).round()}%',
-                  style: DytavaTypography.bodySmall.copyWith(
-                    color: DytavaColors.primary,
+                if (flow.jobState == JobState.failed ||
+                    flow.jobState == JobState.cancelled)
+                  TextButton(
+                    onPressed: flow.startBlockers.isEmpty
+                        ? flow.runComparison
+                        : null,
+                    child: Text(context.l10n.tryAgain),
                   ),
-                ),
               ],
             ),
-            const SizedBox(height: 10),
-            LinearProgressIndicator(
-              value: value,
-              minHeight: 7,
-              borderRadius: BorderRadius.circular(4),
-              color: DytavaColors.primary,
-              backgroundColor: DytavaColors.primaryLight,
-            ),
-            const SizedBox(height: 26),
-            _reveal(
-              t,
-              0.02,
-              0.09,
-              WorkflowSectionCard(
-                children: [
-                  for (final side in SourceSide.values) ...[
-                    if (side == SourceSide.b)
-                      const Divider(indent: 42, height: 18),
-                    Row(
-                      children: [
-                        Container(
-                          width: 30,
-                          height: 30,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: DytavaColors.primaryLight,
-                            borderRadius: BorderRadius.circular(9),
-                          ),
-                          child: Text(
-                            side.name.toUpperCase(),
-                            style: const TextStyle(
-                              color: DytavaColors.primary,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            flow.slot(side).artifact?.label ??
-                                'File ${side.name.toUpperCase()}',
-                            style: DytavaTypography.bodyMedium.copyWith(
-                              color: DytavaColors.textPrimary,
-                            ),
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            const SizedBox(height: 20),
-            _reveal(
-              t,
-              0.035,
-              0.105,
-              Column(
-                children: [
-                  _stage(
-                    1,
-                    context.l10n.stageReadFiles,
-                    context.l10n.stageReadFilesDesc,
-                    !validating,
-                    validating,
-                  ),
-                  _stage(
-                    2,
-                    context.l10n.stageMatchRecords,
-                    context.l10n.stageMatchRecordsDesc,
-                    flow.jobState == JobState.completed,
-                    !validating && active,
-                  ),
-                  _stage(
-                    3,
-                    context.l10n.stagePrepareResults,
-                    flow.jobState == JobState.completed
-                        ? context.l10n.ready
-                        : context.l10n.upNext,
-                    flow.jobState == JobState.completed,
-                    false,
-                  ),
-                ],
-              ),
-            ),
-                    const SizedBox(height: 16),
-                  ],
-                ),
-                bottomBar: StickyBottomBar(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (active)
-                        OutlinedButton(
-                          onPressed: flow.jobState == JobState.cancelling
-                              ? null
-                              : flow.cancelComparison,
-                          child: Text(
-                            flow.jobState == JobState.cancelling
-                                ? context.l10n.cancelling
-                                : context.l10n.cancelComparison,
-                          ),
-                        )
-                      else
-                        WorkflowPrimaryButton(
-                          label: context.l10n.backToSetup,
-                          onPressed: widget.onBackToPolicyOrSources,
-                        ),
-                      if (flow.jobState == JobState.failed ||
-                          flow.jobState == JobState.cancelled)
-                        TextButton(
-                          onPressed: flow.startBlockers.isEmpty
-                              ? flow.runComparison
-                              : null,
-                          child: Text(context.l10n.tryAgain),
-                        ),
-                    ],
-                  ),
-                ),
-              );
+          ),
+        );
       },
     );
   }
@@ -292,68 +307,76 @@ class _ProgressScreenViewState extends State<ProgressScreenView>
   }
 
   Widget _stage(
+    BuildContext context,
     int number,
     String title,
     String subtitle,
     bool done,
     bool current,
-  ) => Padding(
-    padding: const EdgeInsets.only(bottom: 16),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (done)
-          SvgPicture.asset(
-            'assets/dytava/figma/progress-read.svg',
-            width: 24,
-            height: 24,
-          )
-        else if (number == 3)
-          SvgPicture.asset(
-            'assets/dytava/figma/progress-report.svg',
-            width: 24,
-            height: 24,
-          )
-        else
-          Container(
-            width: 24,
-            height: 24,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: current ? DytavaColors.primary : DytavaColors.primaryLight,
-              shape: BoxShape.circle,
-            ),
-            child: Text(
-              '$number',
-              style: TextStyle(
-                color: current ? Colors.white : DytavaColors.textPrimary,
-                fontSize: 12,
+  ) {
+    final palette = context.dytavaColors;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (done)
+            SvgPicture.asset(
+              'assets/dytava/figma/progress-read.svg',
+              width: 24,
+              height: 24,
+            )
+          else if (number == 3)
+            SvgPicture.asset(
+              'assets/dytava/figma/progress-report.svg',
+              width: 24,
+              height: 24,
+            )
+          else
+            Container(
+              width: 24,
+              height: 24,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: current
+                    ? DytavaColors.primary
+                    : palette.primaryContainer,
+                shape: BoxShape.circle,
               ),
-            ),
-          ),
-        const SizedBox(width: 14),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: DytavaTypography.bodyMedium.copyWith(
-                  color: current || done
-                      ? DytavaColors.textPrimary
-                      : DytavaColors.textSecondary,
-                  fontWeight: current ? FontWeight.w600 : FontWeight.w400,
+              child: Text(
+                '$number',
+                style: TextStyle(
+                  color: current ? Colors.white : palette.textPrimary,
+                  fontSize: 12,
                 ),
               ),
-              const SizedBox(height: 4),
-              Text(
-                subtitle,
-                style: DytavaTypography.bodySmall.copyWith(fontSize: 11),
-              ),
-            ],
+            ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: DytavaTypography.bodyMedium.copyWith(
+                    color: current || done
+                        ? palette.textPrimary
+                        : palette.textSecondary,
+                    fontWeight: current ? FontWeight.w600 : FontWeight.w400,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  subtitle,
+                  style: DytavaTypography.bodySmallOf(
+                    context,
+                  ).copyWith(fontSize: 11),
+                ),
+              ],
+            ),
           ),
-        ),
-      ],
-    ),
-  );
+        ],
+      ),
+    );
+  }
 }

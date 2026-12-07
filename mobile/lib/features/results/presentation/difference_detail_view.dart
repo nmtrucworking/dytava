@@ -59,7 +59,7 @@ class DifferenceDetailScreenView extends StatelessWidget {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
+      backgroundColor: context.dytavaColors.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -79,7 +79,7 @@ class DifferenceDetailScreenView extends StatelessWidget {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
+      backgroundColor: context.dytavaColors.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -88,107 +88,133 @@ class DifferenceDetailScreenView extends StatelessWidget {
         minChildSize: 0.35,
         maxChildSize: 0.88,
         expand: false,
-        builder: (ctx, scrollController) => SingleChildScrollView(
-          controller: scrollController,
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  const Icon(
-                    Icons.tune_rounded,
-                    color: DytavaColors.primary,
-                    size: 20,
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    context.l10n.comparisonDetails,
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                      color: Color(0xFF1E293B),
+        builder: (ctx, scrollController) {
+          final palette = ctx.dytavaColors;
+          return SingleChildScrollView(
+            controller: scrollController,
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      Icons.tune_rounded,
+                      color: palette.primaryAccent,
+                      size: 20,
                     ),
-                  ),
-                  const Spacer(),
-                  IconButton(
-                    icon: const Icon(Icons.close_rounded, size: 20),
-                    onPressed: () => Navigator.pop(ctx),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 14),
-              _techRow(context.l10n.ruleReference, cell.decision.ruleId),
-              _techRow(context.l10n.comparisonType, formatRuleTypeLabel(cell)),
-              _techRow(context.l10n.matchingMode, switch (flow.config.mode) {
-                MatchingMode.positional => context.l10n.byPosition,
-                MatchingMode.key => context.l10n.byKeyColumn,
-                MatchingMode.orderedSequence => context.l10n.sequenceAlignment,
-              }),
-              if (cell.a.kind == CellKind.image)
-                _techRow(
-                  context.l10n.originalImagePlacement,
-                  cell.a.imagePlacement == 'drawingAnchor'
-                      ? context.l10n.placeOverCellsBadge
-                      : context.l10n.placeInCellBadge,
-                ),
-              if (cell.b.kind == CellKind.image)
-                _techRow(
-                  context.l10n.updatedImagePlacement,
-                  cell.b.imagePlacement == 'drawingAnchor'
-                      ? context.l10n.placeOverCellsBadge
-                      : context.l10n.placeInCellBadge,
-                ),
-              _techRow(
-                context.l10n.originalSource,
-                '${flow.slot(SourceSide.a).artifact?.label ?? (context.l10n.isVietnamese ? "Tệp A" : "File A")} · ${formatCellLocation(flow, cell, SourceSide.a)}',
-              ),
-              _techRow(
-                context.l10n.updatedSource,
-                '${flow.slot(SourceSide.b).artifact?.label ?? (context.l10n.isVietnamese ? "Tệp B" : "File B")} · ${formatCellLocation(flow, cell, SourceSide.b)}',
-              ),
-              _techRow(
-                context.l10n.originalNormalized,
-                cell.decision.left?.label ?? '—',
-              ),
-              _techRow(
-                context.l10n.updatedNormalized,
-                cell.decision.right?.label ?? '—',
-              ),
-              if (cell.a.rawLexeme != null &&
-                  cell.b.rawLexeme != null &&
-                  cell.a.rawLexeme != cell.b.rawLexeme &&
-                  cell.a.kind != CellKind.image &&
-                  cell.b.kind != CellKind.image)
-                Padding(
-                  padding: const EdgeInsets.only(top: 14),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        context.l10n.characterDifference,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: Color(0xFF64748B),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        context.l10n.comparisonDetails,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                          color: palette.textPrimary,
                         ),
                       ),
-                      const SizedBox(height: 6),
-                      TextDifferenceEvidence(
-                        a: cell.a.rawLexeme!,
-                        b: cell.b.rawLexeme!,
-                      ),
-                    ],
-                  ),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.close_rounded, size: 20),
+                      onPressed: () => Navigator.pop(ctx),
+                    ),
+                  ],
                 ),
-            ],
-          ),
-        ),
+                const SizedBox(height: 14),
+                _techRow(
+                  context.l10n.ruleReference,
+                  cell.decision.ruleId,
+                  palette,
+                ),
+                _techRow(
+                  context.l10n.comparisonType,
+                  formatRuleTypeLabel(cell),
+                  palette,
+                ),
+                _techRow(
+                  context.l10n.matchingMode,
+                  switch (flow.config.mode) {
+                    MatchingMode.positional => context.l10n.byPosition,
+                    MatchingMode.key => context.l10n.byKeyColumn,
+                    MatchingMode.orderedSequence =>
+                      context.l10n.sequenceAlignment,
+                  },
+                  palette,
+                ),
+                if (cell.a.kind == CellKind.image)
+                  _techRow(
+                    context.l10n.originalImagePlacement,
+                    cell.a.imagePlacement == 'drawingAnchor'
+                        ? context.l10n.placeOverCellsBadge
+                        : context.l10n.placeInCellBadge,
+                    palette,
+                  ),
+                if (cell.b.kind == CellKind.image)
+                  _techRow(
+                    context.l10n.updatedImagePlacement,
+                    cell.b.imagePlacement == 'drawingAnchor'
+                        ? context.l10n.placeOverCellsBadge
+                        : context.l10n.placeInCellBadge,
+                    palette,
+                  ),
+                _techRow(
+                  context.l10n.originalSource,
+                  '${flow.slot(SourceSide.a).artifact?.label ?? (context.l10n.isVietnamese ? "Tệp A" : "File A")} · ${formatCellLocation(flow, cell, SourceSide.a)}',
+                  palette,
+                ),
+                _techRow(
+                  context.l10n.updatedSource,
+                  '${flow.slot(SourceSide.b).artifact?.label ?? (context.l10n.isVietnamese ? "Tệp B" : "File B")} · ${formatCellLocation(flow, cell, SourceSide.b)}',
+                  palette,
+                ),
+                _techRow(
+                  context.l10n.originalNormalized,
+                  cell.decision.left?.label ?? '—',
+                  palette,
+                ),
+                _techRow(
+                  context.l10n.updatedNormalized,
+                  cell.decision.right?.label ?? '—',
+                  palette,
+                ),
+                if (cell.a.rawLexeme != null &&
+                    cell.b.rawLexeme != null &&
+                    cell.a.rawLexeme != cell.b.rawLexeme &&
+                    cell.a.kind != CellKind.image &&
+                    cell.b.kind != CellKind.image)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          context.l10n.characterDifference,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: palette.textSecondary,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        TextDifferenceEvidence(
+                          a: cell.a.rawLexeme!,
+                          b: cell.b.rawLexeme!,
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          );
+        },
       ),
     );
   }
 
   Widget _sideValueBox({
+    required DytavaPalette palette,
     required String label,
     required SourceCell cell,
     required CanonicalValue? canonical,
@@ -235,7 +261,7 @@ class DifferenceDetailScreenView extends StatelessWidget {
             style: TextStyle(
               fontSize: cell.kind == CellKind.image ? 12 : 24,
               fontWeight: FontWeight.w800,
-              color: const Color(0xFF1E293B),
+              color: palette.textPrimary,
               height: 1.15,
             ),
           ),
@@ -244,17 +270,17 @@ class DifferenceDetailScreenView extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: palette.surface,
                 borderRadius: BorderRadius.circular(4),
                 border: Border.all(color: borderColor),
               ),
               child: Text(
                 'Norm: $norm',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 11,
                   fontFamily: 'IBM Plex Mono',
                   fontWeight: FontWeight.w500,
-                  color: Color(0xFF475569),
+                  color: palette.textSecondary,
                 ),
               ),
             ),
@@ -266,7 +292,8 @@ class DifferenceDetailScreenView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cell = flow.result!.cells.firstWhere((c) => c.id == flow.detailId);
+    final palette = context.dytavaColors;
+    final cell = flow.findCellById(flow.detailId)!;
     final list = flow.selectedCells;
     final index = list.indexWhere((c) => c.id == cell.id);
     final reviewedPercent = list.isEmpty
@@ -322,20 +349,20 @@ class DifferenceDetailScreenView extends StatelessWidget {
                           Flexible(
                             child: Text(
                               'DIFFERENCE ${_pad2(index < 0 ? 1 : index + 1)} / ${_pad2(list.isEmpty ? 1 : list.length)}',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w700,
                                 letterSpacing: 0.8,
-                                color: Color(0xFF64748B),
+                                color: palette.textSecondary,
                               ),
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
                           const SizedBox(width: 4),
-                          const Icon(
+                          Icon(
                             Icons.unfold_more_rounded,
                             size: 14,
-                            color: Color(0xFF64748B),
+                            color: palette.textSecondary,
                           ),
                         ],
                       ),
@@ -349,10 +376,10 @@ class DifferenceDetailScreenView extends StatelessWidget {
                     fit: BoxFit.scaleDown,
                     child: Text(
                       '$reviewedPercent% reviewed',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
-                        color: DytavaColors.primary,
+                        color: palette.primaryAccent,
                       ),
                     ),
                   ),
@@ -362,10 +389,10 @@ class DifferenceDetailScreenView extends StatelessWidget {
             const SizedBox(height: 10),
             Text(
               formatDifferenceChangeTitle(cell),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 22,
                 fontWeight: FontWeight.w800,
-                color: Color(0xFF1E293B),
+                color: palette.textPrimary,
                 height: 1.2,
               ),
             ),
@@ -373,28 +400,28 @@ class DifferenceDetailScreenView extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
               decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFC),
+                color: palette.surfaceMuted,
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                border: Border.all(color: palette.border),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.description_outlined,
                         size: 13,
-                        color: Color(0xFF64748B),
+                        color: palette.textSecondary,
                       ),
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
                           fileA == fileB ? fileA : '$fileA  ↔  $fileB',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
-                            color: Color(0xFF475569),
+                            color: palette.textSecondary,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -405,20 +432,20 @@ class DifferenceDetailScreenView extends StatelessWidget {
                   const SizedBox(height: 4),
                   Row(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.pin_drop_outlined,
                         size: 13,
-                        color: DytavaColors.primary,
+                        color: palette.primaryAccent,
                       ),
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
                           locA == locB ? locA : '$locA  →  $locB',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12.5,
                             fontFamily: 'IBM Plex Mono',
                             fontWeight: FontWeight.w600,
-                            color: Color(0xFF1E293B),
+                            color: palette.textPrimary,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -438,34 +465,53 @@ class DifferenceDetailScreenView extends StatelessWidget {
                 opacity: animation,
                 child: child,
               ),
-              child: IntrinsicHeight(
+              child: LayoutBuilder(
                 key: ValueKey('cell-diff-${cell.id}'),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: _sideValueBox(
-                        label: '${context.l10n.isVietnamese ? "GỐC" : "ORIGINAL"} · A',
-                        cell: cell.a,
-                        canonical: cell.decision.left,
-                        accentColor: const Color(0xFF64748B),
-                        bgColor: const Color(0xFFF8FAFC),
-                        borderColor: const Color(0xFFE2E8F0),
-                      ),
+                builder: (context, constraints) {
+                  final stackVertically =
+                      constraints.maxWidth < 300 ||
+                      MediaQuery.textScalerOf(context).scale(1.0) > 1.35;
+                  final boxA = _sideValueBox(
+                    palette: palette,
+                    label: '${context.l10n.isVietnamese ? "GỐC" : "ORIGINAL"} · A',
+                    cell: cell.a,
+                    canonical: cell.decision.left,
+                    accentColor: palette.textSecondary,
+                    bgColor: palette.surfaceMuted,
+                    borderColor: palette.border,
+                  );
+                  final boxB = _sideValueBox(
+                    palette: palette,
+                    label: '${context.l10n.isVietnamese ? "CẬP NHẬT" : "UPDATED"} · B',
+                    cell: cell.b,
+                    canonical: cell.decision.right,
+                    accentColor: palette.primaryAccent,
+                    bgColor: palette.isDark
+                        ? palette.addedBg
+                        : const Color(0xFFF0FDF4),
+                    borderColor: palette.addedBorder,
+                  );
+                  if (stackVertically) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        boxA,
+                        const SizedBox(height: 10),
+                        boxB,
+                      ],
+                    );
+                  }
+                  return IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(child: boxA),
+                        const SizedBox(width: 12),
+                        Expanded(child: boxB),
+                      ],
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: _sideValueBox(
-                        label: '${context.l10n.isVietnamese ? "CẬP NHẬT" : "UPDATED"} · B',
-                        cell: cell.b,
-                        canonical: cell.decision.right,
-                        accentColor: DytavaColors.primary,
-                        bgColor: const Color(0xFFF0FDF4),
-                        borderColor: const Color(0xFFBBF7D0),
-                      ),
-                    ),
-                  ],
-                ),
+                  );
+                },
               ),
             ),
             if (numDelta != null) ...[
@@ -477,13 +523,17 @@ class DifferenceDetailScreenView extends StatelessWidget {
                 ),
                 decoration: BoxDecoration(
                   color: numDelta.isNegative
-                      ? const Color(0xFFFEF2F2)
-                      : const Color(0xFFF0FDF4),
+                      ? (palette.isDark
+                            ? palette.removedBg
+                            : const Color(0xFFFEF2F2))
+                      : (palette.isDark
+                            ? palette.addedBg
+                            : const Color(0xFFF0FDF4)),
                   borderRadius: BorderRadius.circular(10),
                   border: Border.all(
                     color: numDelta.isNegative
-                        ? const Color(0xFFFECACA)
-                        : const Color(0xFFBBF7D0),
+                        ? palette.removedBorder
+                        : palette.addedBorder,
                   ),
                 ),
                 child: Row(
@@ -495,8 +545,12 @@ class DifferenceDetailScreenView extends StatelessWidget {
                           : Icons.trending_up_rounded,
                       size: 16,
                       color: numDelta.isNegative
-                          ? const Color(0xFFDC2626)
-                          : const Color(0xFF16A34A),
+                          ? (palette.isDark
+                                ? palette.removed
+                                : const Color(0xFFDC2626))
+                          : (palette.isDark
+                                ? palette.added
+                                : const Color(0xFF16A34A)),
                     ),
                     const SizedBox(width: 6),
                     Flexible(
@@ -506,8 +560,12 @@ class DifferenceDetailScreenView extends StatelessWidget {
                           fontSize: 12.5,
                           fontWeight: FontWeight.w700,
                           color: numDelta.isNegative
-                              ? const Color(0xFFDC2626)
-                              : const Color(0xFF16A34A),
+                              ? (palette.isDark
+                                    ? palette.removed
+                                    : const Color(0xFFDC2626))
+                              : (palette.isDark
+                                    ? palette.added
+                                    : const Color(0xFF16A34A)),
                         ),
                       ),
                     ),
@@ -522,8 +580,8 @@ class DifferenceDetailScreenView extends StatelessWidget {
                 icon: const Icon(Icons.tune_rounded, size: 16),
                 label: Text(context.l10n.comparisonDetails),
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: const Color(0xFF334155),
-                  side: const BorderSide(color: Color(0xFFCBD5E1)),
+                  foregroundColor: palette.textPrimary,
+                  side: BorderSide(color: palette.border),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(10),
                   ),
@@ -540,17 +598,17 @@ class DifferenceDetailScreenView extends StatelessWidget {
               child: TextButton.icon(
                 onPressed: onBackToResults,
                 style: TextButton.styleFrom(minimumSize: const Size(44, 44)),
-                icon: const Icon(
+                icon: Icon(
                   Icons.arrow_back_rounded,
                   size: 15,
-                  color: DytavaColors.textSecondary,
+                  color: palette.textSecondary,
                 ),
                 label: Text(
                   context.l10n.backToDifferences,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
-                    color: DytavaColors.textSecondary,
+                    color: palette.textSecondary,
                   ),
                 ),
               ),
@@ -578,9 +636,9 @@ class DifferenceDetailScreenView extends StatelessWidget {
                       horizontal: 8,
                       vertical: 6,
                     ),
-                    foregroundColor: DytavaColors.primary,
+                    foregroundColor: palette.primaryAccent,
                     disabledForegroundColor:
-                        DytavaColors.textSecondary.withValues(alpha: 0.35),
+                        palette.textSecondary.withValues(alpha: 0.35),
                     textStyle: const TextStyle(
                       fontWeight: FontWeight.w600,
                       fontSize: 13,
@@ -619,19 +677,19 @@ class DifferenceDetailScreenView extends StatelessWidget {
                         Flexible(
                           child: Text(
                             '${index < 0 ? 1 : index + 1} / ${list.isEmpty ? 1 : list.length}',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w700,
-                              color: Color(0xFF334155),
+                              color: palette.textPrimary,
                             ),
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
                         const SizedBox(width: 2),
-                        const Icon(
+                        Icon(
                           Icons.unfold_more_rounded,
                           size: 14,
-                          color: Color(0xFF64748B),
+                          color: palette.textSecondary,
                         ),
                       ],
                     ),
@@ -653,9 +711,9 @@ class DifferenceDetailScreenView extends StatelessWidget {
                       horizontal: 8,
                       vertical: 6,
                     ),
-                    foregroundColor: DytavaColors.primary,
+                    foregroundColor: palette.primaryAccent,
                     disabledForegroundColor:
-                        DytavaColors.textSecondary.withValues(alpha: 0.35),
+                        palette.textSecondary.withValues(alpha: 0.35),
                     textStyle: const TextStyle(
                       fontWeight: FontWeight.w600,
                       fontSize: 13,
@@ -706,6 +764,7 @@ class _QuickNavBottomSheetState extends State<_QuickNavBottomSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.dytavaColors;
     final filtered = _query.isEmpty
         ? widget.list
         : widget.list.where((c) {
@@ -735,20 +794,24 @@ class _QuickNavBottomSheetState extends State<_QuickNavBottomSheet> {
             padding: const EdgeInsets.symmetric(horizontal: 20),
             child: Row(
               children: [
-                Text(
-                  context.l10n.jumpToDifference,
-                  style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xFF1E293B),
+                Expanded(
+                  child: Text(
+                    context.l10n.jumpToDifference,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                      color: palette.textPrimary,
+                    ),
                   ),
                 ),
-                const Spacer(),
+                const SizedBox(width: 8),
                 Text(
                   context.l10n.totalCount(widget.list.length),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12.5,
-                    color: Color(0xFF64748B),
+                    color: palette.textSecondary,
                   ),
                 ),
               ],
@@ -763,14 +826,14 @@ class _QuickNavBottomSheetState extends State<_QuickNavBottomSheet> {
                 hintText: context.l10n.isVietnamese
                     ? 'Tìm ô, sheet, hoặc giá trị...'
                     : 'Search cell, sheet, or value...',
-                hintStyle: const TextStyle(
+                hintStyle: TextStyle(
                   fontSize: 13,
-                  color: Color(0xFF94A3B8),
+                  color: palette.textMuted,
                 ),
                 prefixIcon: const Icon(Icons.search_rounded, size: 20),
                 contentPadding: const EdgeInsets.symmetric(vertical: 8),
                 filled: true,
-                fillColor: const Color(0xFFF1F5F9),
+                fillColor: palette.surfaceMuted,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(10),
                   borderSide: BorderSide.none,
@@ -785,7 +848,7 @@ class _QuickNavBottomSheetState extends State<_QuickNavBottomSheet> {
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
               itemCount: filtered.length,
               separatorBuilder: (_, _) =>
-                  const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                  Divider(height: 1, color: palette.subtleBorder),
               itemBuilder: (ctx, i) {
                 final item = filtered[i];
                 final originalIndex = widget.list.indexOf(item);
@@ -801,15 +864,15 @@ class _QuickNavBottomSheetState extends State<_QuickNavBottomSheet> {
                     borderRadius: BorderRadius.circular(8),
                   ),
                   selected: isSelected,
-                  selectedTileColor: DytavaColors.primaryLight,
+                  selectedTileColor: palette.primaryContainer,
                   leading: Text(
                     '#${originalIndex + 1}',
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
                       color: isSelected
-                          ? DytavaColors.primary
-                          : const Color(0xFF64748B),
+                          ? palette.primaryAccent
+                          : palette.textSecondary,
                     ),
                   ),
                   title: Text(
@@ -818,28 +881,28 @@ class _QuickNavBottomSheetState extends State<_QuickNavBottomSheet> {
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
                       color: isSelected
-                          ? DytavaColors.primaryDark
-                          : const Color(0xFF1E293B),
+                          ? palette.onPrimaryContainer
+                          : palette.textPrimary,
                     ),
                   ),
                   subtitle: Text(
                     '${item.a.rawLexeme ?? "—"} → ${item.b.rawLexeme ?? "—"}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
-                      color: Color(0xFF64748B),
+                      color: palette.textSecondary,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
                   trailing: isSelected
-                      ? const Icon(
+                      ? Icon(
                           Icons.check_circle_rounded,
-                          color: DytavaColors.primary,
+                          color: palette.primaryAccent,
                           size: 18,
                         )
-                      : const Icon(
+                      : Icon(
                           Icons.chevron_right_rounded,
-                          color: Color(0xFF94A3B8),
+                          color: palette.textMuted,
                           size: 18,
                         ),
                   onTap: () => widget.onSelectCellId(item.id),
@@ -853,7 +916,7 @@ class _QuickNavBottomSheetState extends State<_QuickNavBottomSheet> {
   }
 }
 
-Widget _techRow(String label, String value) => Padding(
+Widget _techRow(String label, String value, DytavaPalette palette) => Padding(
   padding: const EdgeInsets.symmetric(vertical: 5),
   child: Row(
     crossAxisAlignment: CrossAxisAlignment.start,
@@ -862,20 +925,20 @@ Widget _techRow(String label, String value) => Padding(
         width: 125,
         child: Text(
           label,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 12.5,
             fontWeight: FontWeight.w500,
-            color: Color(0xFF64748B),
+            color: palette.textSecondary,
           ),
         ),
       ),
       Expanded(
         child: Text(
           value,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 12.5,
             fontWeight: FontWeight.w600,
-            color: Color(0xFF1E293B),
+            color: palette.textPrimary,
           ),
         ),
       ),

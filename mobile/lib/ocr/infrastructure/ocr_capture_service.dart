@@ -7,7 +7,10 @@ import 'package:image_picker/image_picker.dart';
 import '../../domain/workflow.dart';
 import '../domain/ocr_models.dart';
 import '../domain/ocr_session.dart';
+import '../domain/ocr_review_validator.dart';
 import 'mlkit_ocr_adapter.dart';
+import 'paddle_ocr_adapter.dart';
+import 'slanet_structure_adapter.dart';
 
 /// Isolated OCR repository and bridge into the normalized comparison model
 /// (OCR-RULE-001 to OCR-RULE-003).
@@ -67,6 +70,13 @@ abstract final class OcrCaptureService {
         customPort ??
         (sourceKind == OcrImageSourceKind.vietnameseSample
             ? const SampleVietnameseOcrRecognitionAdapter()
+            : const String.fromEnvironment('DYTAVA_OCR_ENGINE') == 'paddle'
+            ? const PaddleOcrRecognitionAdapter(
+                variant: String.fromEnvironment(
+                  'DYTAVA_PADDLE_VARIANT',
+                  defaultValue: 'tiny',
+                ),
+              )
             : MlKitOcrRecognitionAdapter());
 
     return registerSession(
@@ -86,6 +96,7 @@ abstract final class OcrCaptureService {
     required SourceFormat format,
     required Uint8List rawBytes,
     required OcrRecognitionPort port,
+    OcrStructureRecognitionPort? structurePort,
   }) {
     final previous = _sessions.keys
         .where((k) => k.endsWith('_${side.name}'))
@@ -96,6 +107,11 @@ abstract final class OcrCaptureService {
     final ref = 'ocr:${DateTime.now().microsecondsSinceEpoch}_${side.name}';
     _sessions[ref] = OcrSession(
       port: port,
+      structurePort:
+          structurePort ??
+          (const String.fromEnvironment('DYTAVA_OCR_STRUCTURE') == 'slanet'
+              ? const SlanetStructureAdapter()
+              : null),
       label: fileName,
       rawBytes: rawBytes,
     );
@@ -203,6 +219,14 @@ abstract final class OcrCaptureService {
     required ImportBinding binding,
     required OcrReviewedTable table,
   }) {
+    final sourceHash = sha256Of(artifact.privateRef);
+    if (sourceHash == null || binding.artifactId != artifact.id) {
+      throw const WorkflowIssue(
+        'OCR_REVIEW_BINDING_INVALID',
+        'Nguồn ảnh hoặc binding không còn hợp lệ.',
+      );
+    }
+    OcrReviewValidator.validate(table, expectedArtifactSha256: sourceHash);
     final fields = [for (final h in table.headers) TableField(h, h)];
     final records = <TableRecord>[];
     for (var r = 0; r < table.rows.length; r++) {
@@ -230,6 +254,7 @@ abstract final class OcrCaptureService {
       records: records,
       fullValidation: true,
       ocrReviewed: true,
+      warnings: OcrReviewedTable.imageCapabilityLosses,
     );
   }
 

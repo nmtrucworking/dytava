@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'confidence_model.dart';
 import 'cell_provenance.dart';
+import 'projective_transform.dart';
 export 'confidence_model.dart';
 
 /// OCR module domain models. Coordinates are pixels.
@@ -62,6 +63,7 @@ final class OcrToken {
     this.confidence,
     this.lineIndex,
     this.languages = const [],
+    this.alternatives = const [],
   });
   final String text;
 
@@ -72,6 +74,9 @@ final class OcrToken {
   final double? confidence;
   final int? lineIndex;
   final List<String> languages;
+
+  /// Other raw readings for this source region, never applied automatically.
+  final List<String> alternatives;
   OcrBox get box => OcrBox.fromPoints(polygon);
 }
 
@@ -117,10 +122,11 @@ final class OcrPreprocessSettings {
 
 /// Exact mapping from processed pixels back to oriented image pixels.
 ///
-/// The rectification is a bilinear warp of the four document corners, followed
-/// by optional horizontal/vertical flip and a clockwise rotation of the
-/// oriented image. All steps are invertible for the forward direction used
-/// here (processed → oriented).
+/// The recorded warp (projective for perspective crops, bilinear for legacy
+/// geometry) maps processed pixels into the rotated/flipped frame. Undoing flip
+/// and rotation then locates the immutable oriented source image.
+enum OcrWarp { bilinear, projective }
+
 final class OcrGeometry {
   const OcrGeometry({
     required this.orientedWidth,
@@ -131,6 +137,7 @@ final class OcrGeometry {
     required this.corners,
     required this.outputWidth,
     required this.outputHeight,
+    this.warp = OcrWarp.bilinear,
   });
   final int orientedWidth, orientedHeight, quarterTurns;
   final bool flipHorizontal, flipVertical;
@@ -138,11 +145,12 @@ final class OcrGeometry {
   /// TL, TR, BR, BL in rotated coordinates.
   final List<OcrPoint> corners;
   final int outputWidth, outputHeight;
+  final OcrWarp warp;
 
   int get rotatedWidth => quarterTurns.isOdd ? orientedHeight : orientedWidth;
   int get rotatedHeight => quarterTurns.isOdd ? orientedWidth : orientedHeight;
 
-  /// Processed → rotated (bilinear, same formula as the warp, then inverse flip).
+  /// Processed → rotated, using the same sampling warp, then inverse flip.
   OcrPoint toRotated(OcrPoint p) {
     final u = outputWidth <= 1 ? 0.0 : p.x / (outputWidth - 1);
     final v = outputHeight <= 1 ? 0.0 : p.y / (outputHeight - 1);
@@ -157,6 +165,11 @@ final class OcrGeometry {
         tr.y * u * (1 - v) +
         bl.y * (1 - u) * v +
         br.y * u * v;
+    if (warp == OcrWarp.projective) {
+      final mapped = OcrProjectiveTransform(corners).map(u, v);
+      x = mapped.x;
+      y = mapped.y;
+    }
     if (flipHorizontal) {
       x = (rotatedWidth - 1) - x;
     }
@@ -336,20 +349,36 @@ final class OcrCell {
 
 /// Row-major grid proposal. Cell `[r][c]`.
 final class OcrGrid {
-  OcrGrid(List<List<OcrCell>> cells, {this.hasHeader = false})
-    : cells = List.unmodifiable(cells.map(List<OcrCell>.unmodifiable)) {
+  OcrGrid(
+    List<List<OcrCell>> cells, {
+    bool hasHeader = false,
+    int? headerRowCount,
+  }) : cells = List.unmodifiable(cells.map(List<OcrCell>.unmodifiable)),
+       headerRowCount =
+           headerRowCount ?? (hasHeader && cells.isNotEmpty ? 1 : 0) {
     if (cells.isNotEmpty && cells.any((r) => r.length != cells.first.length)) {
       throw ArgumentError('OCR grid rows must have equal width.');
     }
+    if (this.headerRowCount < 0 || this.headerRowCount > cells.length) {
+      throw ArgumentError('Invalid header row count');
+    }
   }
   final List<List<OcrCell>> cells;
-  final bool hasHeader;
+  final int headerRowCount;
+  bool get hasHeader => headerRowCount > 0;
   int get rowCount => cells.length;
   int get columnCount => cells.isEmpty ? 0 : cells.first.length;
   int get cellCount => rowCount * columnCount;
-
-  OcrGrid copyWith({List<List<OcrCell>>? cells, bool? hasHeader}) =>
-      OcrGrid(cells ?? this.cells, hasHeader: hasHeader ?? this.hasHeader);
+  OcrGrid copyWith({
+    List<List<OcrCell>>? cells,
+    bool? hasHeader,
+    int? headerRowCount,
+  }) => OcrGrid(
+    cells ?? this.cells,
+    headerRowCount:
+        headerRowCount ??
+        (hasHeader == null ? this.headerRowCount : (hasHeader ? 1 : 0)),
+  );
 }
 
 /// Grid-cell address. Stable only within one grid revision.
@@ -397,15 +426,27 @@ final class OcrReviewedTable {
     required this.gridRevision,
     required List<String> headers,
     required List<List<OcrReviewedValue>> rows,
+    List<List<OcrReviewedValue>> headerRows = const [],
     required this.orientedWidth,
     required this.orientedHeight,
   }) : headers = List.unmodifiable(headers),
-       rows = List.unmodifiable(rows.map(List<OcrReviewedValue>.unmodifiable));
+       rows = List.unmodifiable(rows.map(List<OcrReviewedValue>.unmodifiable)),
+       headerRows = List.unmodifiable(
+         headerRows.map(List<OcrReviewedValue>.unmodifiable),
+       );
   final String label, artifactSha256, engine;
   final String? reviewedContentDigest;
   final int extractionRevision, gridRevision;
   final List<String> headers;
   final List<List<OcrReviewedValue>> rows;
+  final List<List<OcrReviewedValue>> headerRows;
+  static const imageCapabilityLosses = <String>[
+    'formulas_unavailable',
+    'hidden_rows_unavailable',
+    'workbook_metadata_unavailable',
+    'native_cell_types_unavailable',
+    'styles_unavailable',
+  ];
   final int orientedWidth, orientedHeight;
 }
 
@@ -418,6 +459,9 @@ final class OcrReviewedValue {
     required this.gridRow,
     required this.gridColumn,
     this.provenance,
+    this.state = OcrCellState.recognized,
+    this.rowSpan = 1,
+    this.columnSpan = 1,
   });
 
   /// NFC text used by the Comparison Engine.
@@ -431,4 +475,6 @@ final class OcrReviewedValue {
   final List<OcrPoint> polygon;
   final int gridRow, gridColumn;
   final CellProvenance? provenance;
+  final OcrCellState state;
+  final int rowSpan, columnSpan;
 }

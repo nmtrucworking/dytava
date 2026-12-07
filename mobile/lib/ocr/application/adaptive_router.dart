@@ -48,14 +48,11 @@ abstract final class AdaptiveTableRouter {
       return OcrRoutingResult(geometric, OcrRoute.geometric);
     }
     budget.checkCells(structure.rows * structure.columns);
-    // The existing rectangular import contract cannot losslessly flatten spans.
-    if (structure.hasMergedCells) {
-      return OcrRoutingResult(
-        _flag(geometric),
-        OcrRoute.structuralReview,
-        structure: structure,
-        reason: 'Cần kiểm tra và tách ô gộp trước khi nhập.',
-      );
+    var headerRows = 0;
+    for (final cell in structure.cells.where((cell) => cell.isHeader)) {
+      if (cell.row + cell.rowSpan > headerRows) {
+        headerRows = cell.row + cell.rowSpan;
+      }
     }
     final assigned = CellAssignmentEngine.assign(
       structure,
@@ -73,12 +70,20 @@ abstract final class AdaptiveTableRouter {
     final disagrees =
         geometric.rowCount != structure.rows ||
         geometric.columnCount != structure.columns;
-    final result = OcrTableReconstructor.recomputeRisks(assigned.grid);
+    final result = OcrTableReconstructor.recomputeRisks(
+      headerRows > 0 && headerRows < structure.rows
+          ? assigned.grid.copyWith(headerRowCount: headerRows)
+          : assigned.grid,
+    );
     return OcrRoutingResult(
-      disagrees ? _flag(result) : result,
-      disagrees ? OcrRoute.structuralReview : OcrRoute.ruledGrid,
+      disagrees || structure.hasMergedCells ? _flag(result) : result,
+      disagrees || structure.hasMergedCells
+          ? OcrRoute.structuralReview
+          : OcrRoute.ruledGrid,
       structure: structure,
-      reason: disagrees
+      reason: structure.hasMergedCells
+          ? 'Đã phát hiện ô gộp. Hãy xác nhận số hàng tiêu đề; ô gộp trong dữ liệu cần tách trước khi nhập.'
+          : disagrees
           ? 'Đường kẻ và vị trí chữ cho cấu trúc khác nhau.'
           : null,
     );

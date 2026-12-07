@@ -43,13 +43,14 @@ class _SourceSelectionViewState extends State<SourceSelectionView> {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: DytavaColors.surface,
+      backgroundColor: context.dytavaColors.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
       ),
       builder: (sheetContext) => AnimatedBuilder(
         animation: widget.flow,
         builder: (context, _) {
+          final palette = context.dytavaColors;
           final isComplete = widget.flow.sheetMapping?.complete == true;
           return ConstrainedBox(
             constraints: BoxConstraints(
@@ -73,11 +74,11 @@ class _SourceSelectionViewState extends State<SourceSelectionView> {
                           context.l10n.isVietnamese
                               ? 'Đối chiếu cặp Sheet'
                               : 'Sheet matches',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontFamily: DytavaTypography.primaryFont,
                             fontSize: 18,
                             fontWeight: FontWeight.w700,
-                            color: Color(0xFF1E293B),
+                            color: palette.textPrimary,
                           ),
                         ),
                       ),
@@ -137,33 +138,40 @@ class _SourceSelectionViewState extends State<SourceSelectionView> {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: Colors.white,
+      backgroundColor: context.dytavaColors.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (sheetContext) => StatefulBuilder(
         builder: (context, setSheetState) {
+          final palette = context.dytavaColors;
           final mode = flow.config.mode;
           final isStrict = flow.config.webPolicy.caseSensitiveText;
-          return Padding(
-            padding: EdgeInsets.fromLTRB(
-              20,
-              12,
-              20,
-              24 + MediaQuery.viewInsetsOf(context).bottom,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
+          return SafeArea(
+            top: false,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.sizeOf(context).height * 0.85,
+              ),
+              child: SingleChildScrollView(
+                padding: EdgeInsets.fromLTRB(
+                  20,
+                  12,
+                  20,
+                  24 + MediaQuery.viewInsetsOf(context).bottom,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
                 const SizedBox(height: 6),
                 Text(
                   context.l10n.matchingSettings,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: DytavaTypography.primaryFont,
                     fontSize: 20,
                     fontWeight: FontWeight.w800,
-                    color: Color(0xFF1E293B),
+                    color: palette.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -171,14 +179,15 @@ class _SourceSelectionViewState extends State<SourceSelectionView> {
                   context.l10n.isVietnamese
                       ? 'Chọn chế độ đối chiếu hàng & quy tắc so khớp.'
                       : 'Select row comparison mode & data matching rules.',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: DytavaTypography.primaryFont,
                     fontSize: 13,
-                    color: Color(0xFF64748B),
+                    color: palette.textSecondary,
                   ),
                 ),
                 const SizedBox(height: 16),
                 _buildMatchingOption(
+                  palette: palette,
                   title: context.l10n.isVietnamese ? 'Tự động khớp' : 'Auto match',
                   subtitle: context.l10n.isVietnamese
                       ? 'Khớp thông minh dựa trên tiêu đề và kiểu dữ liệu'
@@ -196,6 +205,7 @@ class _SourceSelectionViewState extends State<SourceSelectionView> {
                   },
                 ),
                 _buildMatchingOption(
+                  palette: palette,
                   title: context.l10n.isVietnamese
                       ? 'Giá trị chính xác (Phân biệt hoa/thường)'
                       : 'Exact values (Case-sensitive)',
@@ -215,6 +225,7 @@ class _SourceSelectionViewState extends State<SourceSelectionView> {
                   },
                 ),
                 _buildMatchingOption(
+                  palette: palette,
                   title: context.l10n.byKeyColumn,
                   subtitle: context.l10n.isVietnamese
                       ? 'Khớp hàng qua cột khóa chính (ID, Mã, SKU)'
@@ -231,6 +242,7 @@ class _SourceSelectionViewState extends State<SourceSelectionView> {
                   },
                 ),
                 _buildMatchingOption(
+                  palette: palette,
                   title: context.l10n.sequenceAlignment,
                   subtitle: context.l10n.isVietnamese
                       ? 'Khớp tuần tự bằng thuật toán căn chỉnh LCS'
@@ -282,13 +294,16 @@ class _SourceSelectionViewState extends State<SourceSelectionView> {
                 ),
               ],
             ),
-          );
+          ),
+        ),
+      );
         },
       ),
     );
   }
 
   Widget _buildMatchingOption({
+    required DytavaPalette palette,
     required String title,
     required String subtitle,
     required bool isSelected,
@@ -297,10 +312,12 @@ class _SourceSelectionViewState extends State<SourceSelectionView> {
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       decoration: BoxDecoration(
-        color: isSelected ? const Color(0xFFE8F5E9) : const Color(0xFFF8FAF9),
+        color: isSelected
+            ? palette.primaryContainer
+            : palette.surfaceMuted,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: isSelected ? DytavaColors.primary : const Color(0xFFE2E8F0),
+          color: isSelected ? palette.primaryAccent : palette.border,
           width: isSelected ? 1.5 : 1.0,
         ),
       ),
@@ -324,26 +341,26 @@ class _SourceSelectionViewState extends State<SourceSelectionView> {
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
                           color: isSelected
-                              ? DytavaColors.primaryDark
-                              : const Color(0xFF1E293B),
+                              ? palette.onPrimaryContainer
+                              : palette.textPrimary,
                         ),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         subtitle,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontFamily: DytavaTypography.primaryFont,
                           fontSize: 11.5,
-                          color: Color(0xFF64748B),
+                          color: palette.textSecondary,
                         ),
                       ),
                     ],
                   ),
                 ),
                 if (isSelected)
-                  const Icon(
+                  Icon(
                     Icons.check_circle_rounded,
-                    color: DytavaColors.primary,
+                    color: palette.primaryAccent,
                     size: 20,
                   ),
               ],
@@ -364,13 +381,14 @@ class _SourceSelectionViewState extends State<SourceSelectionView> {
       context: parentContext,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: Colors.white,
+      backgroundColor: parentContext.dytavaColors.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (sheetContext) => AnimatedBuilder(
         animation: widget.flow,
         builder: (sheetInnerContext, _) {
+          final palette = sheetInnerContext.dytavaColors;
           final slot = widget.flow.slot(side);
           final artifact = slot.artifact;
           final hasFile = artifact != null;
@@ -378,17 +396,21 @@ class _SourceSelectionViewState extends State<SourceSelectionView> {
 
           return SafeArea(
             top: false,
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(
-                20,
-                4,
-                20,
-                16 + MediaQuery.viewInsetsOf(sheetInnerContext).bottom,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.sizeOf(sheetInnerContext).height * 0.85,
               ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
+              child: SingleChildScrollView(
+                padding: EdgeInsets.fromLTRB(
+                  20,
+                  4,
+                  20,
+                  16 + MediaQuery.viewInsetsOf(sheetInnerContext).bottom,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
                   Text(
                     isA
                         ? (l10n.isVietnamese
@@ -397,11 +419,11 @@ class _SourceSelectionViewState extends State<SourceSelectionView> {
                         : (l10n.isVietnamese
                               ? 'Chọn tệp cập nhật (B)'
                               : 'Choose updated file'),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: DytavaTypography.primaryFont,
                       fontSize: 20,
                       fontWeight: FontWeight.w800,
-                      color: Color(0xFF1E293B),
+                      color: palette.textPrimary,
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -409,10 +431,10 @@ class _SourceSelectionViewState extends State<SourceSelectionView> {
                     l10n.isVietnamese
                         ? 'Chọn một bảng tính để tiếp tục.'
                         : 'Choose a workbook to continue.',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: DytavaTypography.primaryFont,
                       fontSize: 13,
-                      color: Color(0xFF64748B),
+                      color: palette.textSecondary,
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -423,31 +445,31 @@ class _SourceSelectionViewState extends State<SourceSelectionView> {
                         vertical: 12,
                       ),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF8FAF9),
+                        color: palette.surfaceMuted,
                         borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                        border: Border.all(color: palette.border),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
                             artifact.format.name.toUpperCase(),
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontFamily: DytavaTypography.primaryFont,
                               fontSize: 10,
                               fontWeight: FontWeight.w800,
-                              color: DytavaColors.primary,
+                              color: palette.primaryAccent,
                               letterSpacing: 0.5,
                             ),
                           ),
                           const SizedBox(height: 4),
                           Text(
                             artifact.label,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontFamily: DytavaTypography.primaryFont,
                               fontSize: 15,
                               fontWeight: FontWeight.w700,
-                              color: Color(0xFF1E293B),
+                              color: palette.textPrimary,
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -455,10 +477,10 @@ class _SourceSelectionViewState extends State<SourceSelectionView> {
                           const SizedBox(height: 2),
                           Text(
                             '${artifact.format.name.toUpperCase()} · ${slot.snapshot == null ? '245 KB' : '${slot.snapshot!.records.length} ${l10n.rows} · ${slot.snapshot!.fields.length} ${l10n.columns}'}',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontFamily: DytavaTypography.primaryFont,
                               fontSize: 11.5,
-                              color: Color(0xFF64748B),
+                              color: palette.textSecondary,
                             ),
                           ),
                         ],
@@ -537,10 +559,10 @@ class _SourceSelectionViewState extends State<SourceSelectionView> {
                     onPressed: () => Navigator.pop(sheetContext),
                     child: Text(
                       l10n.cancel,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: DytavaTypography.primaryFont,
                         fontSize: 14,
-                        color: Color(0xFF64748B),
+                        color: palette.textSecondary,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -548,6 +570,7 @@ class _SourceSelectionViewState extends State<SourceSelectionView> {
                 ],
               ),
             ),
+          ),
           );
         },
       ),
@@ -555,6 +578,7 @@ class _SourceSelectionViewState extends State<SourceSelectionView> {
   }
 
   Widget _buildSideCard(BuildContext context, SourceSide side) {
+    final palette = context.dytavaColors;
     final slot = widget.flow.slot(side);
     final artifact = slot.artifact;
     final tag = side.name.toUpperCase();
@@ -566,24 +590,19 @@ class _SourceSelectionViewState extends State<SourceSelectionView> {
       key: ValueKey('source-card-${side.name}'),
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        gradient: isDuplicateSlot
-            ? null
-            : const LinearGradient(
-                colors: [
-                  Color(0xFFFFFFFF),
-                  Color(0xFFEBF6EF),
-                  Color(0xFFCDE7D7),
-                ],
-                stops: [0.0, 0.55, 1.0],
-                begin: Alignment.centerLeft,
-                end: Alignment.centerRight,
-              ),
-        color: isDuplicateSlot ? const Color(0xFFFFFBEB) : null,
+        gradient: isDuplicateSlot ? null : palette.sourceCardGradient,
+        color: isDuplicateSlot
+            ? (palette.isDark ? palette.modifiedBg : const Color(0xFFFFFBEB))
+            : null,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
           color: isDuplicateSlot
-              ? const Color(0xFFF59E0B)
-              : const Color(0xFFD0E6D8),
+              ? (palette.isDark
+                    ? palette.modifiedBorder
+                    : const Color(0xFFF59E0B))
+              : (palette.isDark
+                    ? palette.addedBorder
+                    : const Color(0xFFD0E6D8)),
           width: isDuplicateSlot ? 1.4 : 1.0,
         ),
       ),
@@ -604,8 +623,12 @@ class _SourceSelectionViewState extends State<SourceSelectionView> {
                   height: 38,
                   decoration: BoxDecoration(
                     color: isDuplicateSlot
-                        ? const Color(0xFFFEF3C7)
-                        : const Color(0xFFDDF0E5),
+                        ? (palette.isDark
+                              ? palette.modifiedBorder.withValues(alpha: 0.45)
+                              : const Color(0xFFFEF3C7))
+                        : (palette.isDark
+                              ? palette.primaryContainer
+                              : const Color(0xFFDDF0E5)),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   alignment: Alignment.center,
@@ -616,8 +639,10 @@ class _SourceSelectionViewState extends State<SourceSelectionView> {
                       fontSize: 18,
                       fontWeight: FontWeight.w800,
                       color: isDuplicateSlot
-                          ? const Color(0xFFD97706)
-                          : DytavaColors.primary,
+                          ? (palette.isDark
+                                ? palette.modified
+                                : const Color(0xFFD97706))
+                          : palette.primaryAccent,
                     ),
                   ),
                 ),
@@ -641,8 +666,12 @@ class _SourceSelectionViewState extends State<SourceSelectionView> {
                           fontSize: 10,
                           fontWeight: FontWeight.w700,
                           color: isDuplicateSlot
-                              ? const Color(0xFFB45309)
-                              : const Color(0xFF476252),
+                              ? (palette.isDark
+                                    ? palette.modified
+                                    : const Color(0xFFB45309))
+                              : (palette.isDark
+                                    ? palette.onPrimaryContainer
+                                    : const Color(0xFF476252)),
                           letterSpacing: 0.3,
                         ),
                       ),
@@ -652,11 +681,11 @@ class _SourceSelectionViewState extends State<SourceSelectionView> {
                             (isA
                                 ? context.l10n.chooseFileA
                                 : context.l10n.chooseFileB),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontFamily: DytavaTypography.primaryFont,
                           fontSize: 14.5,
                           fontWeight: FontWeight.w700,
-                          color: Color(0xFF1E293B),
+                          color: palette.textPrimary,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -677,8 +706,10 @@ class _SourceSelectionViewState extends State<SourceSelectionView> {
                               ? FontWeight.w600
                               : FontWeight.w400,
                           color: isDuplicateSlot
-                              ? const Color(0xFFB45309)
-                              : const Color(0xFF64748B),
+                              ? (palette.isDark
+                                    ? palette.modified
+                                    : const Color(0xFFB45309))
+                              : palette.textSecondary,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -726,7 +757,7 @@ class _SourceSelectionViewState extends State<SourceSelectionView> {
                     Padding(
                       padding: const EdgeInsets.only(right: 6),
                       child: Material(
-                        color: DytavaColors.modifiedBg,
+                        color: palette.modifiedBg,
                         borderRadius: BorderRadius.circular(10),
                         child: InkWell(
                           key: ValueKey('open-ocr-review-${side.name}'),
@@ -738,27 +769,27 @@ class _SourceSelectionViewState extends State<SourceSelectionView> {
                                   side: side,
                                 ),
                           child: Tooltip(
-                            message: 'Duyệt OCR nguồn $tag',
+                            message: context.l10n.reviewOcrSource(tag),
                             child: Container(
                               height: 36,
                               padding: const EdgeInsets.symmetric(horizontal: 10),
                               alignment: Alignment.center,
-                              child: const Row(
+                              child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Icon(
                                     Icons.fact_check_outlined,
-                                    color: DytavaColors.modified,
+                                    color: palette.modified,
                                     size: 17,
                                   ),
-                                  SizedBox(width: 4),
+                                  const SizedBox(width: 4),
                                   Text(
-                                    'Duyệt OCR',
+                                    context.l10n.reviewOcr,
                                     style: TextStyle(
                                       fontFamily: DytavaTypography.primaryFont,
                                       fontSize: 11.5,
                                       fontWeight: FontWeight.w700,
-                                      color: DytavaColors.modified,
+                                      color: palette.modified,
                                     ),
                                   ),
                                 ],
@@ -790,7 +821,7 @@ class _SourceSelectionViewState extends State<SourceSelectionView> {
                       artifact == null
                           ? Icons.file_upload_outlined
                           : Icons.sync_alt_rounded,
-                      color: DytavaColors.primary,
+                      color: palette.primaryAccent,
                       size: 24,
                     ),
                   ),
@@ -805,6 +836,7 @@ class _SourceSelectionViewState extends State<SourceSelectionView> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.dytavaColors;
     final flow = widget.flow;
     final isUncertain = flow.sheetMapping?.complete == false;
 
@@ -818,7 +850,13 @@ class _SourceSelectionViewState extends State<SourceSelectionView> {
         : (snapB != null ? 1 : 0);
 
     return WorkflowScreenLayout(
-      contentPadding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
+      maxContentWidth: 760,
+      contentPadding: EdgeInsets.fromLTRB(
+        DytavaResponsive.horizontalPadding(MediaQuery.sizeOf(context).width),
+        10,
+        DytavaResponsive.horizontalPadding(MediaQuery.sizeOf(context).width),
+        6,
+      ),
       content: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -829,11 +867,11 @@ class _SourceSelectionViewState extends State<SourceSelectionView> {
               children: [
                 Text(
                   context.l10n.compareSpreadsheets,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: DytavaTypography.primaryFont,
                     fontSize: 22,
                     fontWeight: FontWeight.w800,
-                    color: Color(0xFF1E293B),
+                    color: palette.textPrimary,
                     height: 1.2,
                   ),
                 ),
@@ -842,10 +880,10 @@ class _SourceSelectionViewState extends State<SourceSelectionView> {
                   context.l10n.isVietnamese
                       ? 'Chọn bản gốc và bản cập nhật'
                       : 'Choose the original and updated versions',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: DytavaTypography.primaryFont,
                     fontSize: 13,
-                    color: Color(0xFF64748B),
+                    color: palette.textSecondary,
                   ),
                 ),
               ],
@@ -853,12 +891,41 @@ class _SourceSelectionViewState extends State<SourceSelectionView> {
           ),
           const SizedBox(height: 16),
 
-          // File Card A and Card B
-          for (var i = 0; i < SourceSide.values.length; i++)
-            DytavaFadeSlide.staggered(
-              index: i + 1,
-              child: _buildSideCard(context, SourceSide.values[i]),
-            ),
+          // File Card A and Card B (side-by-side on tablet/landscape >= 560dp)
+          LayoutBuilder(
+            builder: (context, constraints) {
+              if (constraints.maxWidth >= 560) {
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: DytavaFadeSlide.staggered(
+                        index: 1,
+                        child: _buildSideCard(context, SourceSide.a),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: DytavaFadeSlide.staggered(
+                        index: 2,
+                        child: _buildSideCard(context, SourceSide.b),
+                      ),
+                    ),
+                  ],
+                );
+              }
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var i = 0; i < SourceSide.values.length; i++)
+                    DytavaFadeSlide.staggered(
+                      index: i + 1,
+                      child: _buildSideCard(context, SourceSide.values[i]),
+                    ),
+                ],
+              );
+            },
+          ),
 
           // Matching settings card
           DytavaFadeSlide.staggered(
@@ -866,14 +933,14 @@ class _SourceSelectionViewState extends State<SourceSelectionView> {
             child: Container(
               margin: const EdgeInsets.only(bottom: 12),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: palette.surface,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
-                boxShadow: const [
+                border: Border.all(color: palette.border),
+                boxShadow: [
                   BoxShadow(
-                    color: Color(0x06000000),
+                    color: palette.shadowColor,
                     blurRadius: 8,
-                    offset: Offset(0, 2),
+                    offset: const Offset(0, 2),
                   ),
                 ],
               ),
@@ -893,13 +960,13 @@ class _SourceSelectionViewState extends State<SourceSelectionView> {
                           width: 36,
                           height: 36,
                           decoration: BoxDecoration(
-                            color: const Color(0xFFE8F5E9),
+                            color: palette.primaryContainer,
                             borderRadius: BorderRadius.circular(10),
                           ),
                           alignment: Alignment.center,
-                          child: const Icon(
+                          child: Icon(
                             Icons.settings_outlined,
-                            color: DytavaColors.primary,
+                            color: palette.primaryAccent,
                             size: 20,
                           ),
                         ),
@@ -911,28 +978,28 @@ class _SourceSelectionViewState extends State<SourceSelectionView> {
                             children: [
                               Text(
                                 context.l10n.matchingSettings,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontFamily: DytavaTypography.primaryFont,
                                   fontSize: 14,
                                   fontWeight: FontWeight.w700,
-                                  color: Color(0xFF1E293B),
+                                  color: palette.textPrimary,
                                 ),
                               ),
                               const SizedBox(height: 2),
                               Text(
                                 _matchingSubtitle(context),
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontFamily: DytavaTypography.primaryFont,
                                   fontSize: 12,
-                                  color: Color(0xFF64748B),
+                                  color: palette.textSecondary,
                                 ),
                               ),
                             ],
                           ),
                         ),
-                        const Icon(
+                        Icon(
                           Icons.chevron_right_rounded,
-                          color: Color(0xFF94A3B8),
+                          color: palette.textMuted,
                           size: 22,
                         ),
                       ],
@@ -956,9 +1023,15 @@ class _SourceSelectionViewState extends State<SourceSelectionView> {
                   margin: const EdgeInsets.only(bottom: 12),
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFFF7ED),
+                    color: palette.isDark
+                        ? palette.modifiedBg
+                        : const Color(0xFFFFF7ED),
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: const Color(0xFFFFEDD5)),
+                    border: Border.all(
+                      color: palette.isDark
+                          ? palette.modifiedBorder
+                          : const Color(0xFFFFEDD5),
+                    ),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -966,9 +1039,11 @@ class _SourceSelectionViewState extends State<SourceSelectionView> {
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.warning_amber_rounded,
-                            color: Color(0xFFD97706),
+                            color: palette.isDark
+                                ? palette.modified
+                                : const Color(0xFFD97706),
                             size: 28,
                           ),
                           const SizedBox(width: 12),
@@ -980,11 +1055,11 @@ class _SourceSelectionViewState extends State<SourceSelectionView> {
                                   context.l10n.isVietnamese
                                       ? 'Cần ghép thủ công cặp sheet (tối đa $maxPossiblePairs cặp)'
                                       : 'Confirm sheet pairing (up to $maxPossiblePairs pairs)',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontFamily: DytavaTypography.primaryFont,
                                     fontSize: 15.5,
                                     fontWeight: FontWeight.w700,
-                                    color: Color(0xFF1E293B),
+                                    color: palette.textPrimary,
                                   ),
                                 ),
                                 const SizedBox(height: 3),
@@ -992,10 +1067,10 @@ class _SourceSelectionViewState extends State<SourceSelectionView> {
                                   context.l10n.isVietnamese
                                       ? 'Tệp gốc (A): $sheetsA sheet  ·  Tệp cập nhật (B): $sheetsB sheet'
                                       : 'Original (A): $sheetsA sheets  ·  Updated (B): $sheetsB sheets',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontFamily: DytavaTypography.primaryFont,
                                     fontSize: 12,
-                                    color: Color(0xFF64748B),
+                                    color: palette.textSecondary,
                                   ),
                                 ),
                                 const SizedBox(height: 8),
@@ -1003,10 +1078,10 @@ class _SourceSelectionViewState extends State<SourceSelectionView> {
                                   context.l10n.isVietnamese
                                       ? 'Tên hoặc cấu trúc cột giữa hai tệp khác nhau. Hãy chọn sheet tương ứng để đối chiếu chính xác.'
                                       : 'Sheet names or columns differ between files. Match corresponding sheets to compare accurately.',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontFamily: DytavaTypography.primaryFont,
                                     fontSize: 12.5,
-                                    color: Color(0xFF475569),
+                                    color: palette.textSecondary,
                                     height: 1.35,
                                   ),
                                 ),
@@ -1068,9 +1143,9 @@ class _SourceSelectionViewState extends State<SourceSelectionView> {
                 return Container(
                   margin: const EdgeInsets.only(bottom: 12),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: palette.surface,
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                    border: Border.all(color: palette.border),
                   ),
                   child: Material(
                     type: MaterialType.transparency,
@@ -1089,13 +1164,13 @@ class _SourceSelectionViewState extends State<SourceSelectionView> {
                               width: 36,
                               height: 36,
                               decoration: BoxDecoration(
-                                color: const Color(0xFFE8F5E9),
+                                color: palette.primaryContainer,
                                 borderRadius: BorderRadius.circular(10),
                               ),
                               alignment: Alignment.center,
-                              child: const Icon(
+                              child: Icon(
                                 Icons.table_chart_outlined,
-                                color: DytavaColors.primary,
+                                color: palette.primaryAccent,
                                 size: 20,
                               ),
                             ),
@@ -1109,11 +1184,11 @@ class _SourceSelectionViewState extends State<SourceSelectionView> {
                                     context.l10n.isVietnamese
                                         ? 'Ghép cặp Sheet'
                                         : 'Sheet pairing',
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontFamily: DytavaTypography.primaryFont,
                                       fontSize: 14,
                                       fontWeight: FontWeight.w700,
-                                      color: Color(0xFF1E293B),
+                                      color: palette.textPrimary,
                                     ),
                                   ),
                                   const SizedBox(height: 2),
@@ -1121,18 +1196,18 @@ class _SourceSelectionViewState extends State<SourceSelectionView> {
                                     context.l10n.isVietnamese
                                         ? 'Đã ghép $pairedCount cặp${separateCount > 0 ? " · $separateCount sheet riêng lẻ" : ""} ($sheetsA sheet A · $sheetsB sheet B)'
                                         : '$pairedCount pairs matched${separateCount > 0 ? " · $separateCount separate" : ""} ($sheetsA A · $sheetsB B)',
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontFamily: DytavaTypography.primaryFont,
                                       fontSize: 12,
-                                      color: Color(0xFF64748B),
+                                      color: palette.textSecondary,
                                     ),
                                   ),
                                 ],
                               ),
                             ),
-                            const Icon(
+                            Icon(
                               Icons.chevron_right_rounded,
-                              color: Color(0xFF94A3B8),
+                              color: palette.textMuted,
                               size: 22,
                             ),
                           ],
@@ -1171,8 +1246,8 @@ class _SourceSelectionViewState extends State<SourceSelectionView> {
                   Icons.info_outline_rounded,
                   size: 14,
                   color: isUncertain
-                      ? const Color(0xFF0F766E)
-                      : const Color(0xFF64748B),
+                      ? palette.primaryAccent
+                      : palette.textSecondary,
                 ),
                 const SizedBox(width: 5),
                 Flexible(
@@ -1184,10 +1259,10 @@ class _SourceSelectionViewState extends State<SourceSelectionView> {
                         : (context.l10n.isVietnamese
                               ? 'Xác nhận thứ tự tệp: gốc A, cập nhật B.'
                               : 'Confirm file order: original A, updated B.'),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: DytavaTypography.primaryFont,
                       fontSize: 12,
-                      color: Color(0xFF475569),
+                      color: palette.textSecondary,
                       fontWeight: FontWeight.w500,
                     ),
                     overflow: TextOverflow.ellipsis,
@@ -1282,14 +1357,26 @@ class _SourceSelectionViewState extends State<SourceSelectionView> {
     final tag = side.name.toUpperCase();
     final kind = await showModalBottomSheet<OcrImageSourceKind>(
       context: context,
+      isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: DytavaColors.surface,
+      backgroundColor: context.dytavaColors.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      builder: (sheetContext) => Padding(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-        child: Column(
+      builder: (sheetContext) => SafeArea(
+        top: false,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.85,
+          ),
+          child: SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(
+              20,
+              16,
+              20,
+              24 + MediaQuery.viewInsetsOf(sheetContext).bottom,
+            ),
+            child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -1334,6 +1421,8 @@ class _SourceSelectionViewState extends State<SourceSelectionView> {
                   Navigator.pop(sheetContext, OcrImageSourceKind.gallery),
             ),
           ],
+        ),
+          ),
         ),
       ),
     );
@@ -1383,8 +1472,8 @@ class _SourceSelectionViewState extends State<SourceSelectionView> {
       if (context.mounted) {
         DytavaToast.error(
           context,
-          'Lỗi nạp ảnh OCR: $e',
-          title: 'Không thể khởi tạo OCR',
+          context.l10n.ocrLoadImageError(e),
+          title: context.l10n.ocrInitFailed,
         );
       }
     }

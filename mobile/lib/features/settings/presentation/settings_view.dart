@@ -107,6 +107,7 @@ class _WorkflowSettingsViewState extends State<WorkflowSettingsView> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final palette = context.dytavaColors;
     final storageLabel = _loadingStorage
         ? '…'
         : WorkflowController.formatStorageBytes(_storageBytes);
@@ -123,7 +124,7 @@ class _WorkflowSettingsViewState extends State<WorkflowSettingsView> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _label(l10n.sectionLanguage),
+              _label(context, l10n.sectionLanguage),
               _languageTile(context),
             ],
           ),
@@ -133,7 +134,7 @@ class _WorkflowSettingsViewState extends State<WorkflowSettingsView> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _label(l10n.sectionComparison),
+              _label(context, l10n.sectionComparison),
               _compareModeTile(context),
             ],
           ),
@@ -141,10 +142,14 @@ class _WorkflowSettingsViewState extends State<WorkflowSettingsView> {
         DytavaFadeSlide.staggered(
           index: 3,
           child: _actionTile(
+            context: context,
             key: const ValueKey('settings-comparison-rules-tile'),
             title: l10n.comparisonRulesSetting,
             subtitle: _activeComparisonRulesSummary(l10n),
-            trailing: buildSettingsCircleIconBadge(Icons.tune_rounded),
+            trailing: buildSettingsCircleIconBadge(
+              Icons.tune_rounded,
+              context: context,
+            ),
             onTap: () => showComparisonRulesBottomSheet(
               context: context,
               flow: flow,
@@ -154,10 +159,14 @@ class _WorkflowSettingsViewState extends State<WorkflowSettingsView> {
         DytavaFadeSlide.staggered(
           index: 4,
           child: _actionTile(
+            context: context,
             key: const ValueKey('settings-rule-presets-tile'),
             title: l10n.rulePresetsSetting,
             subtitle: l10n.rulePresetsDesc,
-            trailing: buildSettingsCircleIconBadge(Icons.tune_rounded),
+            trailing: buildSettingsCircleIconBadge(
+              Icons.tune_rounded,
+              context: context,
+            ),
             onTap: widget.onOpenPresets,
           ),
         ),
@@ -166,19 +175,30 @@ class _WorkflowSettingsViewState extends State<WorkflowSettingsView> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _label(l10n.sectionDeviceData),
+              _label(context, l10n.sectionAppearance),
+              _appearanceTile(context),
+            ],
+          ),
+        ),
+        DytavaFadeSlide.staggered(
+          index: 6,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _label(context, l10n.sectionDeviceData),
               _actionTile(
+                context: context,
                 key: const ValueKey('settings-local-storage-tile'),
                 title: l10n.localStorageSetting,
                 subtitle: l10n.localStorageDesc,
                 trailing: Text(
                   storageLabel,
                   key: const ValueKey('settings-local-storage-value'),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: DytavaTypography.primaryFont,
                     fontSize: 13.5,
                     fontWeight: FontWeight.w700,
-                    color: DytavaColors.primary,
+                    color: palette.primaryAccent,
                   ),
                 ),
                 onTap: () {
@@ -197,12 +217,16 @@ class _WorkflowSettingsViewState extends State<WorkflowSettingsView> {
           ),
         ),
         DytavaFadeSlide.staggered(
-          index: 6,
+          index: 7,
           child: _actionTile(
+            context: context,
             key: const ValueKey('settings-privacy-tile'),
             title: l10n.privacySetting,
             subtitle: l10n.privacyShortDesc,
-            trailing: buildSettingsCircleIconBadge(Icons.menu_book_rounded),
+            trailing: buildSettingsCircleIconBadge(
+              Icons.menu_book_rounded,
+              context: context,
+            ),
             onTap: () => showPrivacyBottomSheet(context),
           ),
         ),
@@ -213,6 +237,7 @@ class _WorkflowSettingsViewState extends State<WorkflowSettingsView> {
 
   Widget _buildBrandHeader(BuildContext context) {
     final l10n = context.l10n;
+    final palette = context.dytavaColors;
     return Padding(
       padding: const EdgeInsets.only(top: 4, bottom: 4),
       child: Column(
@@ -222,11 +247,15 @@ class _WorkflowSettingsViewState extends State<WorkflowSettingsView> {
             height: 82,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: const Color(0xFFE7F3EC),
+              color: palette.isDark
+                  ? const Color(0xFFE7F3EC)
+                  : const Color(0xFFE7F3EC),
               borderRadius: BorderRadius.circular(24),
               boxShadow: [
                 BoxShadow(
-                  color: const Color(0xFF14532D).withValues(alpha: 0.06),
+                  color: palette.isDark
+                      ? Colors.black.withValues(alpha: 0.25)
+                      : const Color(0xFF14532D).withValues(alpha: 0.06),
                   blurRadius: 16,
                   offset: const Offset(0, 6),
                 ),
@@ -239,13 +268,15 @@ class _WorkflowSettingsViewState extends State<WorkflowSettingsView> {
             ),
           ),
           const SizedBox(height: 12),
-          const Text(
+          Text(
             'Dytava',
             style: TextStyle(
               fontFamily: DytavaTypography.primaryFont,
               fontSize: 27,
               fontWeight: FontWeight.w800,
-              color: Color(0xFF165B33),
+              color: palette.isDark
+                  ? palette.textPrimary
+                  : const Color(0xFF165B33),
               letterSpacing: -0.5,
               height: 1.15,
             ),
@@ -253,11 +284,13 @@ class _WorkflowSettingsViewState extends State<WorkflowSettingsView> {
           const SizedBox(height: 4),
           Text(
             '${l10n.appSubtitle} · v0.1.0',
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: DytavaTypography.primaryFont,
               fontSize: 12.5,
               fontWeight: FontWeight.w600,
-              color: Color(0xFF2D6A4F),
+              color: palette.isDark
+                  ? palette.primaryAccent
+                  : const Color(0xFF2D6A4F),
             ),
           ),
           const SizedBox(height: 10),
@@ -283,19 +316,19 @@ class _WorkflowSettingsViewState extends State<WorkflowSettingsView> {
                         l10n.helpAndSupport,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontFamily: DytavaTypography.primaryFont,
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
-                          color: DytavaColors.primary,
+                          color: palette.primaryAccent,
                         ),
                       ),
                     ),
                     const SizedBox(width: 5),
-                    const Icon(
+                    Icon(
                       Icons.arrow_forward_rounded,
                       size: 15,
-                      color: DytavaColors.primary,
+                      color: palette.primaryAccent,
                     ),
                   ],
                 ),
@@ -309,15 +342,19 @@ class _WorkflowSettingsViewState extends State<WorkflowSettingsView> {
 
   Widget _languageTile(BuildContext context) {
     final l10n = context.l10n;
+    final palette = context.dytavaColors;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.only(bottom: 10),
       child: Container(
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: palette.surface,
           borderRadius: BorderRadius.circular(18),
+          border: palette.isDark
+              ? Border.all(color: palette.subtleBorder)
+              : null,
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.025),
+              color: palette.shadowColor,
               blurRadius: 10,
               offset: const Offset(0, 3),
             ),
@@ -329,27 +366,28 @@ class _WorkflowSettingsViewState extends State<WorkflowSettingsView> {
           children: [
             Text(
               l10n.languageTitle,
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: DytavaTypography.primaryFont,
                 fontSize: 15.5,
                 fontWeight: FontWeight.w700,
-                color: Color(0xFF1E293B),
+                color: palette.textPrimary,
               ),
             ),
             const SizedBox(height: 4),
             Text(
               l10n.languageSubtitle,
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: DytavaTypography.primaryFont,
                 fontSize: 12.5,
-                color: Color(0xFF64748B),
+                color: palette.textSecondary,
               ),
             ),
             const SizedBox(height: 12),
             Row(
               children: [
                 Expanded(
-                  child: _languagePillButton(
+                  child: _pillOptionButton(
+                    context: context,
                     key: const ValueKey('settings-language-en'),
                     label: 'English',
                     selected: !l10n.isVietnamese,
@@ -358,7 +396,8 @@ class _WorkflowSettingsViewState extends State<WorkflowSettingsView> {
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: _languagePillButton(
+                  child: _pillOptionButton(
+                    context: context,
                     key: const ValueKey('settings-language-vi'),
                     label: 'Tiếng Việt',
                     selected: l10n.isVietnamese,
@@ -373,22 +412,127 @@ class _WorkflowSettingsViewState extends State<WorkflowSettingsView> {
     );
   }
 
-  Widget _languagePillButton({
+  Widget _appearanceTile(BuildContext context) {
+    final l10n = context.l10n;
+    final palette = context.dytavaColors;
+    final currentMode = flow.themeMode;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Container(
+        key: const ValueKey('settings-appearance-card'),
+        decoration: BoxDecoration(
+          color: palette.surface,
+          borderRadius: BorderRadius.circular(18),
+          border: palette.isDark
+              ? Border.all(color: palette.subtleBorder)
+              : null,
+          boxShadow: [
+            BoxShadow(
+              color: palette.shadowColor,
+              blurRadius: 10,
+              offset: const Offset(0, 3),
+            ),
+          ],
+        ),
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              l10n.themeTitle,
+              style: TextStyle(
+                fontFamily: DytavaTypography.primaryFont,
+                fontSize: 15.5,
+                fontWeight: FontWeight.w700,
+                color: palette.textPrimary,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              l10n.themeSubtitle,
+              style: TextStyle(
+                fontFamily: DytavaTypography.primaryFont,
+                fontSize: 12.5,
+                color: palette.textSecondary,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: _pillOptionButton(
+                    context: context,
+                    key: const ValueKey('settings-theme-system'),
+                    label: l10n.themeSystem,
+                    icon: Icons.brightness_auto_rounded,
+                    selected: currentMode == ThemeMode.system,
+                    onTap: () => unawaited(flow.setThemeMode(ThemeMode.system)),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _pillOptionButton(
+                    context: context,
+                    key: const ValueKey('settings-theme-light'),
+                    label: l10n.themeLight,
+                    icon: Icons.light_mode_rounded,
+                    selected: currentMode == ThemeMode.light,
+                    onTap: () => unawaited(flow.setThemeMode(ThemeMode.light)),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _pillOptionButton(
+                    context: context,
+                    key: const ValueKey('settings-theme-dark'),
+                    label: l10n.themeDark,
+                    icon: Icons.dark_mode_rounded,
+                    selected: currentMode == ThemeMode.dark,
+                    onTap: () => unawaited(flow.setThemeMode(ThemeMode.dark)),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _pillOptionButton({
+    required BuildContext context,
     required Key key,
     required String label,
     required bool selected,
     required VoidCallback onTap,
+    IconData? icon,
   }) {
+    final palette = context.dytavaColors;
+    final selectedBg = palette.isDark
+        ? palette.primaryContainer
+        : const Color(0xFFE3F2E8);
+    final unselectedBg = palette.isDark ? palette.surfaceMuted : Colors.white;
+    final selectedBorder = palette.isDark
+        ? palette.primaryAccent.withValues(alpha: 0.55)
+        : const Color(0xFFC8E3D2);
+    final unselectedBorder = palette.isDark
+        ? palette.border
+        : const Color(0xFFE2E8F0);
+    final selectedFg = palette.isDark
+        ? palette.onPrimaryContainer
+        : const Color(0xFF166534);
+    final unselectedFg = palette.textSecondary;
+
     return AnimatedContainer(
       duration: const Duration(milliseconds: 220),
       curve: Curves.easeOutCubic,
       constraints: const BoxConstraints(minHeight: 44),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
       decoration: BoxDecoration(
-        color: selected ? const Color(0xFFE3F2E8) : Colors.white,
+        color: selected ? selectedBg : unselectedBg,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: selected ? const Color(0xFFC8E3D2) : const Color(0xFFE2E8F0),
+          color: selected ? selectedBorder : unselectedBorder,
           width: 1.1,
         ),
       ),
@@ -404,16 +548,27 @@ class _WorkflowSettingsViewState extends State<WorkflowSettingsView> {
           child: Center(
             child: FittedBox(
               fit: BoxFit.scaleDown,
-              child: Text(
-                label,
-                style: TextStyle(
-                  fontFamily: DytavaTypography.primaryFont,
-                  fontSize: 13,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-                  color: selected
-                      ? const Color(0xFF166534)
-                      : const Color(0xFF475569),
-                ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (icon != null) ...[
+                    Icon(
+                      icon,
+                      size: 14.5,
+                      color: selected ? selectedFg : unselectedFg,
+                    ),
+                    const SizedBox(width: 5),
+                  ],
+                  Text(
+                    label,
+                    style: TextStyle(
+                      fontFamily: DytavaTypography.primaryFont,
+                      fontSize: 13,
+                      fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                      color: selected ? selectedFg : unselectedFg,
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -424,15 +579,19 @@ class _WorkflowSettingsViewState extends State<WorkflowSettingsView> {
 
   Widget _compareModeTile(BuildContext context) {
     final l10n = context.l10n;
+    final palette = context.dytavaColors;
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Container(
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: palette.surface,
           borderRadius: BorderRadius.circular(18),
+          border: palette.isDark
+              ? Border.all(color: palette.subtleBorder)
+              : null,
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.025),
+              color: palette.shadowColor,
               blurRadius: 10,
               offset: const Offset(0, 3),
             ),
@@ -464,11 +623,11 @@ class _WorkflowSettingsViewState extends State<WorkflowSettingsView> {
                       Flexible(
                         child: Text(
                           l10n.compareModeSetting,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontFamily: DytavaTypography.primaryFont,
                             fontSize: 15.5,
                             fontWeight: FontWeight.w700,
-                            color: Color(0xFF1E293B),
+                            color: palette.textPrimary,
                           ),
                         ),
                       ),
@@ -479,25 +638,16 @@ class _WorkflowSettingsViewState extends State<WorkflowSettingsView> {
                           vertical: 5,
                         ),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFEDF7F0),
+                          color: palette.primaryContainer,
                           borderRadius: BorderRadius.circular(14),
-                          boxShadow: [
-                            BoxShadow(
-                              color: const Color(
-                                0xFF107C41,
-                              ).withValues(alpha: 0.06),
-                              blurRadius: 6,
-                              offset: const Offset(0, 2),
-                            ),
-                          ],
                         ),
                         child: Text(
                           _activeCompareModeBadge(l10n),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontFamily: DytavaTypography.primaryFont,
                             fontSize: 12.5,
                             fontWeight: FontWeight.w700,
-                            color: DytavaColors.primary,
+                            color: palette.primaryAccent,
                           ),
                         ),
                       ),
@@ -506,10 +656,10 @@ class _WorkflowSettingsViewState extends State<WorkflowSettingsView> {
                   const SizedBox(height: 5),
                   Text(
                     _activeCompareModeSubtitle(l10n),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: DytavaTypography.primaryFont,
                       fontSize: 12.5,
-                      color: Color(0xFF64748B),
+                      color: palette.textSecondary,
                     ),
                   ),
                 ],
@@ -521,12 +671,12 @@ class _WorkflowSettingsViewState extends State<WorkflowSettingsView> {
     );
   }
 
-  Widget _label(String text) => Padding(
-    padding: const EdgeInsets.only(top: 12, bottom: 10),
+  Widget _label(BuildContext context, String text) => Padding(
+    padding: const EdgeInsets.only(top: 10, bottom: 8),
     child: Text(
       text,
       style: DytavaTypography.labelSmall.copyWith(
-        color: DytavaColors.primary,
+        color: context.dytavaColors.primaryAccent,
         fontSize: 11.5,
         fontWeight: FontWeight.w800,
         letterSpacing: 0.3,
@@ -535,76 +685,83 @@ class _WorkflowSettingsViewState extends State<WorkflowSettingsView> {
   );
 
   Widget _actionTile({
+    required BuildContext context,
     Key? key,
     required String title,
     required String subtitle,
     required Widget trailing,
     VoidCallback? onTap,
-  }) => Padding(
-    padding: const EdgeInsets.only(bottom: 12),
-    child: Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.025),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
-      child: Material(
-        type: MaterialType.transparency,
-        child: InkWell(
-          key: key,
-          onTap: onTap == null
-              ? null
-              : () {
-                  DytavaAudioFeedback.playClick();
-                  onTap();
-                },
+  }) {
+    final palette = context.dytavaColors;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Container(
+        decoration: BoxDecoration(
+          color: palette.surface,
           borderRadius: BorderRadius.circular(18),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: const TextStyle(
-                          fontFamily: DytavaTypography.primaryFont,
-                          fontSize: 15.5,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFF1E293B),
+          border: palette.isDark
+              ? Border.all(color: palette.subtleBorder)
+              : null,
+          boxShadow: [
+            BoxShadow(
+              color: palette.shadowColor,
+              blurRadius: 10,
+              offset: const Offset(0, 3),
+            ),
+          ],
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            key: key,
+            onTap: onTap == null
+                ? null
+                : () {
+                    DytavaAudioFeedback.playClick();
+                    onTap();
+                  },
+            borderRadius: BorderRadius.circular(18),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          style: TextStyle(
+                            fontFamily: DytavaTypography.primaryFont,
+                            fontSize: 15.5,
+                            fontWeight: FontWeight.w700,
+                            color: palette.textPrimary,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 5),
-                      Text(
-                        subtitle,
-                        style: const TextStyle(
-                          fontFamily: DytavaTypography.primaryFont,
-                          fontSize: 12.5,
-                          color: Color(0xFF64748B),
+                        const SizedBox(height: 5),
+                        Text(
+                          subtitle,
+                          style: TextStyle(
+                            fontFamily: DytavaTypography.primaryFont,
+                            fontSize: 12.5,
+                            color: palette.textSecondary,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-                const SizedBox(width: 12),
-                Flexible(
-                  flex: 0,
-                  child: trailing,
-                ),
-              ],
+                  const SizedBox(width: 12),
+                  Flexible(
+                    flex: 0,
+                    child: trailing,
+                  ),
+                ],
+              ),
             ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }

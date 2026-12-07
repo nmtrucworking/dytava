@@ -119,17 +119,22 @@ void main() {
     await tap(tester, 'Confirm format and report scope');
     await tap(tester, 'Prepare report');
     expect(flow.receipt, isNotNull);
+    expect(find.byKey(const Key('export-timeline-popover')), findsOneWidget);
     expect(find.text('Report ready'), findsOneWidget);
+    expect(find.text('Preview report'), findsNothing);
 
-    // Switch to PDF format inside the kept-open Export modal and prepare PDF report
+    // Close the timeline popover to switch to PDF format in the Export Setup sheet
+    await tap(tester, 'Close');
     await tap(tester, 'PDF');
     await tap(tester, 'Confirm format and report scope');
     await tap(tester, 'Prepare report');
     expect(flow.receipt, isNotNull);
     expect(flow.receipt!.fileName, equals('dytava-report.pdf'));
     expect(flow.receipt!.fileBytes, isNotNull);
+    expect(find.byKey(const Key('export-timeline-popover')), findsOneWidget);
     expect(find.text('Report ready'), findsOneWidget);
 
+    await tap(tester, 'Close');
     await tap(tester, 'Cancel');
     expect(find.text('Comparison results'), findsOneWidget);
     await settleRecent(tester, flow);

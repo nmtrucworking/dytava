@@ -1,0 +1,6 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.example.dytava.storageprobe">
+    <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35" />
+    <application android:label="Dytava storage probe" android:testOnly="true" />
+    <instrumentation android:name="com.example.dytava.storageprobe.StorageProbe"
+        android:targetPackage="com.example.dytava" android:functionalTest="true" />
+</manifest>

@@ -129,37 +129,38 @@ class BrandIcon extends StatelessWidget {
 
   /// Phân giải màu ngữ nghĩa chuẩn DYTAVA — Precision Workspace cho các functional icons
   static Color defaultSemanticColor(String asset, BuildContext context) {
+    final palette = context.dytavaColors;
     final ambientColor = IconTheme.of(context).color;
     // Nếu đang nằm trong FilledButton nền đậm (chữ/icon trắng hoặc đen), ưu tiên màu ambient của nút
     if (ambientColor == Colors.white || ambientColor == DytavaColors.white) {
       return DytavaColors.white;
     }
-    if (ambientColor == DytavaColors.graphite) {
+    if (!palette.isDark && ambientColor == DytavaColors.graphite) {
       return DytavaColors.graphite;
     }
     if (asset.endsWith('/exact.svg') ||
         asset.endsWith('/success.svg') ||
         asset.endsWith('/added.svg') ||
         asset.endsWith('/shield.svg')) {
-      return DytavaColors.exact;
+      return palette.exact;
     }
     if (asset.endsWith('/different.svg') ||
         asset.endsWith('/error.svg') ||
         asset.endsWith('/delete.svg') ||
         asset.endsWith('/removed.svg') ||
         asset.endsWith('/differences.svg')) {
-      return DytavaColors.different;
+      return palette.different;
     }
     if (asset.endsWith('/unresolved.svg') ||
         asset.endsWith('/warning.svg') ||
         asset.endsWith('/duplicate.svg')) {
-      return DytavaColors.unresolved;
+      return palette.unresolved;
     }
     if (asset.endsWith('/equivalent.svg')) {
-      return DytavaColors.lime600;
+      return palette.equivalent;
     }
-    // Mặc định các icon chức năng mang màu Graphite chuẩn Data Instrument
-    return DytavaColors.graphite;
+    // Mặc định các icon chức năng mang màu văn bản chính theo chế độ Sáng / Tối
+    return palette.textPrimary;
   }
 
   @override

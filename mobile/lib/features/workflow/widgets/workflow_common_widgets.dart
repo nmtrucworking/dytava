@@ -12,13 +12,18 @@ abstract final class WorkflowUiHelpers {
   static String formatEnumName(Enum value, [AppLocalizations? l10n]) {
     final loc = l10n ?? AppLocalizations.current;
     return value == MatchingMode.orderedSequence
-        ? (loc.isVietnamese ? 'Căn chỉnh chuỗi (chèn/xóa)' : 'Sequence alignment (insert/delete)')
+        ? (loc.isVietnamese
+              ? 'Căn chỉnh chuỗi (chèn/xóa)'
+              : 'Sequence alignment (insert/delete)')
         : value.name
               .replaceAllMapped(RegExp('[A-Z]'), (m) => '_${m[0]}')
               .toUpperCase();
   }
 
-  static String remediationForIssue(WorkflowIssue issue, [AppLocalizations? l10n]) {
+  static String remediationForIssue(
+    WorkflowIssue issue, [
+    AppLocalizations? l10n,
+  ]) {
     final loc = l10n ?? AppLocalizations.current;
     final code = issue.code.toUpperCase();
     if (code.contains('KEY')) {
@@ -61,7 +66,7 @@ abstract final class WorkflowUiHelpers {
 class WorkflowSectionCard extends StatelessWidget {
   final List<Widget> children;
   final EdgeInsetsGeometry padding;
-  final Color color;
+  final Color? color;
   final Border? border;
   final EdgeInsetsGeometry? margin;
 
@@ -69,21 +74,31 @@ class WorkflowSectionCard extends StatelessWidget {
     super.key,
     required this.children,
     this.padding = const EdgeInsets.all(16),
-    this.color = DytavaColors.white,
+    this.color,
     this.border,
     this.margin,
   });
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.dytavaColors;
+    final resolvedColor = !palette.isDark
+        ? (color ?? palette.surface)
+        : switch (color) {
+            null || DytavaColors.white || DytavaColors.surface =>
+              palette.surface,
+            DytavaColors.primaryLight => palette.primaryContainer,
+            DytavaColors.modifiedBg => palette.modifiedBg,
+            DytavaColors.removedBg => palette.removedBg,
+            _ => color!,
+          };
     return Container(
       margin: margin ?? const EdgeInsets.only(bottom: 12),
       padding: padding,
       decoration: BoxDecoration(
-        color: color,
+        color: resolvedColor,
         borderRadius: BorderRadius.circular(16),
-        border:
-            border ?? Border.all(color: DytavaColors.subtleBorder, width: 1),
+        border: border ?? Border.all(color: palette.subtleBorder, width: 1),
       ),
       child: Material(
         type: MaterialType.transparency,
@@ -101,26 +116,44 @@ class WorkflowSectionCard extends StatelessWidget {
 class WorkflowInfoBanner extends StatelessWidget {
   final String text;
   final String iconAsset;
-  final Color color;
-  final Color bgColor;
+  final Color? color;
+  final Color? bgColor;
 
   const WorkflowInfoBanner({
     super.key,
     required this.text,
     this.iconAsset = DytavaIcons.info,
-    this.color = DytavaColors.secondary,
-    this.bgColor = DytavaColors.softBlue,
+    this.color,
+    this.bgColor,
   });
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.dytavaColors;
+    final resolvedColor = !palette.isDark
+        ? (color ?? DytavaColors.secondary)
+        : switch (color) {
+            null || DytavaColors.secondary => palette.info,
+            DytavaColors.unresolved => palette.unresolved,
+            DytavaColors.different => palette.different,
+            _ => color!,
+          };
+    final resolvedBg = !palette.isDark
+        ? (bgColor ?? DytavaColors.softBlue)
+        : switch (bgColor) {
+            null || DytavaColors.softBlue => palette.infoBg,
+            DytavaColors.softAmber => palette.modifiedBg,
+            DytavaColors.softRed => palette.removedBg,
+            _ => bgColor!,
+          };
+
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 6),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: bgColor,
+        color: resolvedBg,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: color.withValues(alpha: 0.3)),
+        border: Border.all(color: resolvedColor.withValues(alpha: 0.35)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -131,7 +164,7 @@ class WorkflowInfoBanner extends StatelessWidget {
             child: Text(
               text,
               style: DytavaTypography.bodyMedium.copyWith(
-                color: DytavaColors.textPrimary,
+                color: palette.textPrimary,
                 height: 1.4,
               ),
             ),
@@ -157,6 +190,7 @@ class WorkflowIssueList extends StatelessWidget {
   Widget build(BuildContext context) {
     final issueList = issues.toList();
     if (issueList.isEmpty) return const SizedBox.shrink();
+    final palette = context.dytavaColors;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -166,10 +200,10 @@ class WorkflowIssueList extends StatelessWidget {
             margin: const EdgeInsets.symmetric(vertical: 3),
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
             decoration: BoxDecoration(
-              color: DytavaColors.softRed,
+              color: palette.removedBg,
               borderRadius: BorderRadius.circular(10),
               border: Border.all(
-                color: DytavaColors.different.withValues(alpha: 0.35),
+                color: palette.different.withValues(alpha: 0.35),
               ),
             ),
             child: Row(
@@ -187,9 +221,12 @@ class WorkflowIssueList extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        issueList[i].message,
+                        context.l10n.localizedIssueMessage(
+                          issueList[i].code,
+                          issueList[i].message,
+                        ),
                         style: DytavaTypography.bodySmall.copyWith(
-                          color: DytavaColors.different,
+                          color: palette.different,
                           fontWeight: FontWeight.w700,
                           fontSize: 12.5,
                         ),
@@ -233,7 +270,7 @@ class WorkflowStatusPill extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (iconAsset != null) ...[
-            BrandIcon(iconAsset!, size: 13),
+            BrandIcon(iconAsset!, size: 13, color: color),
             const SizedBox(width: 4),
           ],
           Flexible(
@@ -260,46 +297,48 @@ class WorkflowInputStateBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final palette = context.dytavaColors;
     final (label, color, bg) = switch (state) {
       InputState.unselected => (
-        'Chưa chọn',
-        DytavaColors.textSecondary,
-        DytavaColors.background,
+        l10n.inputStateUnselected,
+        palette.textSecondary,
+        palette.background,
       ),
       InputState.selected => (
-        'Đã chọn',
-        DytavaColors.purple,
-        DytavaColors.softPurple,
+        l10n.inputStateSelected,
+        palette.softPurpleFg,
+        palette.softPurple,
       ),
       InputState.preflighting => (
-        'Kiểm tra...',
-        DytavaColors.secondary,
-        DytavaColors.softBlue,
+        l10n.inputStatePreflighting,
+        palette.info,
+        palette.infoBg,
       ),
       InputState.parsing => (
-        'Phân tích...',
-        DytavaColors.secondary,
-        DytavaColors.softBlue,
+        l10n.inputStateParsing,
+        palette.info,
+        palette.infoBg,
       ),
       InputState.needsReview => (
-        'Cần review',
-        DytavaColors.unresolved,
-        DytavaColors.softAmber,
+        l10n.inputStateNeedsReview,
+        palette.unresolved,
+        palette.modifiedBg,
       ),
       InputState.previewReady => (
-        'Hợp lệ',
-        DytavaColors.exact,
-        DytavaColors.softGreen,
+        l10n.inputStateReady,
+        palette.exact,
+        palette.addedBg,
       ),
       InputState.failed => (
-        'Lỗi đọc',
-        DytavaColors.different,
-        DytavaColors.softRed,
+        l10n.inputStateFailed,
+        palette.different,
+        palette.removedBg,
       ),
       InputState.cancelled => (
-        'Đã hủy',
-        DytavaColors.textMuted,
-        DytavaColors.background,
+        l10n.inputStateCancelled,
+        palette.textMuted,
+        palette.background,
       ),
     };
     return WorkflowStatusPill(
@@ -326,14 +365,15 @@ class WorkflowCheckTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.dytavaColors;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),
       child: Material(
-        color: checked ? DytavaColors.softBlue : DytavaColors.white,
+        color: checked ? palette.primaryContainer : palette.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(10),
           side: BorderSide(
-            color: checked ? DytavaColors.primary : DytavaColors.border,
+            color: checked ? palette.primaryAccent : palette.border,
             width: checked ? 1.5 : 1,
           ),
         ),
@@ -343,7 +383,7 @@ class WorkflowCheckTile extends StatelessWidget {
           title: Text(
             label,
             style: DytavaTypography.bodyMedium.copyWith(
-              color: DytavaColors.textPrimary,
+              color: palette.textPrimary,
               fontWeight: checked ? FontWeight.w600 : FontWeight.w400,
             ),
           ),
@@ -361,35 +401,43 @@ class WorkflowCheckTile extends StatelessWidget {
 class StickyBottomBar extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry? padding;
+  final double maxContentWidth;
 
   const StickyBottomBar({
     super.key,
     required this.child,
     this.padding,
+    this.maxContentWidth = DytavaResponsive.defaultContentMaxWidth,
   });
 
   @override
   Widget build(BuildContext context) {
-    final isCompact = MediaQuery.sizeOf(context).width < 350;
-    final horizontalPad = isCompact ? 16.0 : 24.0;
+    final palette = context.dytavaColors;
+    final width = MediaQuery.sizeOf(context).width;
+    final horizontalPad = DytavaResponsive.horizontalPadding(width);
     return Container(
       decoration: BoxDecoration(
-        color: DytavaColors.background,
-        border: const Border(
-          top: BorderSide(color: DytavaColors.subtleBorder, width: 1),
+        color: palette.background,
+        border: Border(
+          top: BorderSide(color: palette.subtleBorder, width: 1),
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
+            color: palette.shadowColor,
             blurRadius: 10,
             offset: const Offset(0, -3),
           ),
         ],
       ),
-      padding: padding ?? EdgeInsets.fromLTRB(horizontalPad, 8, horizontalPad, 8),
+      padding:
+          padding ?? EdgeInsets.fromLTRB(horizontalPad, 8, horizontalPad, 8),
       child: SafeArea(
         top: false,
-        child: child,
+        child: DytavaResponsiveContent(
+          maxWidth: maxContentWidth,
+          alignment: Alignment.center,
+          child: child,
+        ),
       ),
     );
   }
@@ -399,21 +447,30 @@ class StickyBottomBar extends StatelessWidget {
 class WorkflowScreenLayout extends StatelessWidget {
   final Widget content;
   final Widget? bottomBar;
-  final EdgeInsetsGeometry contentPadding;
+  final EdgeInsetsGeometry? contentPadding;
   final ScrollPhysics physics;
+  final double maxContentWidth;
 
   const WorkflowScreenLayout({
     super.key,
     required this.content,
     this.bottomBar,
-    this.contentPadding = const EdgeInsets.fromLTRB(20, 8, 20, 8),
+    this.contentPadding,
     this.physics = const ClampingScrollPhysics(),
+    this.maxContentWidth = DytavaResponsive.defaultContentMaxWidth,
   });
 
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
+        final hPad = DytavaResponsive.horizontalPadding(constraints.maxWidth);
+        final resolvedPadding =
+            contentPadding ?? EdgeInsets.fromLTRB(hPad, 8, hPad, 8);
+        final constrainedContent = DytavaResponsiveContent(
+          maxWidth: maxContentWidth,
+          child: content,
+        );
         if (constraints.hasBoundedHeight) {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -421,8 +478,8 @@ class WorkflowScreenLayout extends StatelessWidget {
               Expanded(
                 child: SingleChildScrollView(
                   physics: physics,
-                  padding: contentPadding,
-                  child: content,
+                  padding: resolvedPadding,
+                  child: constrainedContent,
                 ),
               ),
               ?bottomBar,
@@ -433,8 +490,8 @@ class WorkflowScreenLayout extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Padding(
-                padding: contentPadding,
-                child: content,
+                padding: resolvedPadding,
+                child: constrainedContent,
               ),
               ?bottomBar,
             ],
@@ -460,6 +517,7 @@ class WorkflowPrimaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.dytavaColors;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: SizedBox(
@@ -474,8 +532,8 @@ class WorkflowPrimaryButton extends StatelessWidget {
           style: FilledButton.styleFrom(
             backgroundColor: DytavaColors.primary,
             foregroundColor: Colors.white,
-            disabledBackgroundColor: const Color(0xFFE2E8F0),
-            disabledForegroundColor: const Color(0xFF64748B),
+            disabledBackgroundColor: palette.disabledBg,
+            disabledForegroundColor: palette.disabledFg,
             minimumSize: const Size(48, 52),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(16),
@@ -497,7 +555,7 @@ class WorkflowPrimaryButton extends StatelessWidget {
                   style: DytavaTypography.labelLarge.copyWith(
                     fontSize: 15,
                     color: onPressed == null
-                        ? DytavaColors.textSecondary
+                        ? palette.disabledFg
                         : Colors.white,
                     fontWeight: FontWeight.w600,
                   ),
@@ -508,9 +566,7 @@ class WorkflowPrimaryButton extends StatelessWidget {
                 BrandIcon(
                   iconAsset!,
                   size: 18,
-                  color: onPressed == null
-                      ? DytavaColors.textSecondary
-                      : Colors.white,
+                  color: onPressed == null ? palette.disabledFg : Colors.white,
                 ),
               ],
             ],
@@ -538,6 +594,7 @@ class WorkflowSecondaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.dytavaColors;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: SizedBox(
@@ -550,10 +607,10 @@ class WorkflowSecondaryButton extends StatelessWidget {
                   onPressed!();
                 },
           style: OutlinedButton.styleFrom(
-            backgroundColor: DytavaColors.surface,
-            foregroundColor: DytavaColors.textPrimary,
-            side: const BorderSide(
-              color: DytavaColors.subtleBorder,
+            backgroundColor: palette.surface,
+            foregroundColor: palette.textPrimary,
+            side: BorderSide(
+              color: palette.subtleBorder,
               width: 1.0,
             ),
             minimumSize: const Size(48, 48),
@@ -572,7 +629,7 @@ class WorkflowSecondaryButton extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (icon != null) ...[
-                Icon(icon, size: 18, color: DytavaColors.textPrimary),
+                Icon(icon, size: 18, color: palette.textPrimary),
                 const SizedBox(width: 8),
               ] else if (iconAsset != null) ...[
                 BrandIcon(iconAsset!, size: 18),
@@ -581,8 +638,8 @@ class WorkflowSecondaryButton extends StatelessWidget {
               Flexible(
                 child: Text(
                   label,
-                  style: const TextStyle(
-                    color: DytavaColors.textPrimary,
+                  style: TextStyle(
+                    color: palette.textPrimary,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -601,6 +658,7 @@ class DytavaGuidedStepHeader extends StatelessWidget {
   final WorkflowScreen screen;
   @override
   Widget build(BuildContext context) {
+    final palette = context.dytavaColors;
     final step = screen == WorkflowScreen.mapping ? 1 : 2;
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
@@ -616,8 +674,8 @@ class DytavaGuidedStepHeader extends StatelessWidget {
                     height: 4,
                     decoration: BoxDecoration(
                       color: i <= step
-                          ? DytavaColors.primary
-                          : DytavaColors.primaryLight,
+                          ? palette.primaryAccent
+                          : palette.primaryContainer,
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
@@ -629,7 +687,7 @@ class DytavaGuidedStepHeader extends StatelessWidget {
           Text(
             'ADVANCED COMPARE · STEP $step OF 2',
             style: DytavaTypography.labelSmall.copyWith(
-              color: DytavaColors.primary,
+              color: palette.primaryAccent,
               fontSize: 10,
             ),
           ),

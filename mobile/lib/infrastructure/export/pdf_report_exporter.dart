@@ -114,7 +114,7 @@ Future<PreparedExport> renderDytavaPdfReport(
       .where((c) => c.decision.status.name == 'unresolved')
       .length;
 
-  const int chunkSize = 150;
+  const int chunkSize = 40;
   final cellChunks = <List<CellDifference>>[];
   for (var i = 0; i < cells.length; i += chunkSize) {
     final end = (i + chunkSize < cells.length) ? i + chunkSize : cells.length;
@@ -122,8 +122,8 @@ Future<PreparedExport> renderDytavaPdfReport(
   }
 
   final dynamicMaxPages = math.max(
-    10000,
-    (cells.length ~/ 15) + (result.structural.length ~/ 25) + 50,
+    200,
+    (cells.length ~/ 8) + (result.structural.length ~/ 15) + 50,
   );
 
   doc.addPage(
@@ -234,57 +234,58 @@ Future<PreparedExport> renderDytavaPdfReport(
             style: const pw.TextStyle(fontSize: 9.5, color: PdfColors.grey700),
           )
         else
-          for (var cIdx = 0; cIdx < cellChunks.length; cIdx++)
-            pw.Padding(
-              padding: const pw.EdgeInsets.only(bottom: 8),
-              child: pw.TableHelper.fromTextArray(
-                headers: const [
-                  '#',
-                  'Status',
-                  'Field / Location',
-                  'Source A (Original)',
-                  'Source B (Updated)',
-                  'Rule',
-                ],
-                headerStyle: pw.TextStyle(
-                  fontSize: 8.5,
-                  fontWeight: pw.FontWeight.bold,
-                  color: PdfColors.white,
-                ),
-                headerDecoration: const pw.BoxDecoration(
-                  color: PdfColors.green800,
-                ),
-                cellStyle: const pw.TextStyle(fontSize: 8.2),
-                cellPadding: const pw.EdgeInsets.symmetric(
-                  horizontal: 5,
-                  vertical: 4,
-                ),
-                columnWidths: {
-                  0: const pw.FixedColumnWidth(26),
-                  1: const pw.FixedColumnWidth(54),
-                  2: const pw.FlexColumnWidth(1.4),
-                  3: const pw.FlexColumnWidth(2.0),
-                  4: const pw.FlexColumnWidth(2.0),
-                  5: const pw.FlexColumnWidth(1.1),
-                },
-                data: [
-                  for (var i = 0; i < cellChunks[cIdx].length; i++)
-                    () {
-                      final globalIdx = cIdx * chunkSize + i + 1;
-                      final c = cellChunks[cIdx][i];
-                      final loc = c.locationA ?? c.locationB ?? '${c.rowA}->${c.rowB}';
-                      return [
-                        '$globalIdx',
-                        c.decision.status.name.toUpperCase(),
-                        '${c.mapping.fieldA.isNotEmpty ? c.mapping.fieldA : c.mapping.fieldB}\n($loc)',
-                        c.a.rawLexeme ?? '',
-                        c.b.rawLexeme ?? '',
-                        c.decision.ruleId,
-                      ];
-                    }(),
-                ],
+          for (var cIdx = 0; cIdx < cellChunks.length; cIdx++) ...[
+            // Table must be a direct child of MultiPage (not wrapped in Padding)
+            // so SpanningWidget splits rows across pages in O(N) instead of looping.
+            pw.TableHelper.fromTextArray(
+              headers: const [
+                '#',
+                'Status',
+                'Field / Location',
+                'Source A (Original)',
+                'Source B (Updated)',
+                'Rule',
+              ],
+              headerStyle: pw.TextStyle(
+                fontSize: 8.5,
+                fontWeight: pw.FontWeight.bold,
+                color: PdfColors.white,
               ),
+              headerDecoration: const pw.BoxDecoration(
+                color: PdfColors.green800,
+              ),
+              cellStyle: const pw.TextStyle(fontSize: 8.2),
+              cellPadding: const pw.EdgeInsets.symmetric(
+                horizontal: 5,
+                vertical: 4,
+              ),
+              columnWidths: {
+                0: const pw.FixedColumnWidth(26),
+                1: const pw.FixedColumnWidth(54),
+                2: const pw.FlexColumnWidth(1.4),
+                3: const pw.FlexColumnWidth(2.0),
+                4: const pw.FlexColumnWidth(2.0),
+                5: const pw.FlexColumnWidth(1.1),
+              },
+              data: [
+                for (var i = 0; i < cellChunks[cIdx].length; i++)
+                  () {
+                    final globalIdx = cIdx * chunkSize + i + 1;
+                    final c = cellChunks[cIdx][i];
+                    final loc = c.locationA ?? c.locationB ?? '${c.rowA}->${c.rowB}';
+                    return [
+                      '$globalIdx',
+                      c.decision.status.name.toUpperCase(),
+                      '${c.mapping.fieldA.isNotEmpty ? c.mapping.fieldA : c.mapping.fieldB}\n($loc)',
+                      c.a.rawLexeme ?? '',
+                      c.b.rawLexeme ?? '',
+                      c.decision.ruleId,
+                    ];
+                  }(),
+              ],
             ),
+            pw.SizedBox(height: 8),
+          ],
         if (result.structural.isNotEmpty) ...[
           pw.SizedBox(height: 12),
           pw.Text(

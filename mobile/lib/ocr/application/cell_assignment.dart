@@ -144,6 +144,8 @@ abstract final class CellAssignmentEngine {
         ),
         risks: {
           if (ids.isEmpty) OcrRisk.blank,
+          if (ids.any((id) => tokens[id].alternatives.isNotEmpty))
+            OcrRisk.characterAmbiguity,
           if (ids.any(ambiguous.contains)) OcrRisk.spansColumns,
         },
       );
