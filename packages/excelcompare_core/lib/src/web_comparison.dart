@@ -149,12 +149,13 @@ final class WebCellEngine {
           ? (pb / Decimal.fromInt(100)).toDecimal(scaleOnInfinitePrecision: 18)
           : Decimal.tryParse(y.trim().replaceAll(',', '.'));
       if (na != null && nb != null) {
-        final eps = Decimal.parse('0.000001');
         final diff = (na - nb).abs();
+        final withinTol = diff <= resolvedTolerance;
+        final tolLabel = _decimalText(resolvedTolerance);
         return equal(
-            diff <= eps,
-            diff <= eps ? 'percentage/scaling' : 'percentage/difference',
-            'So sánh tỷ lệ sau chuẩn hóa.',
+            withinTol,
+            withinTol ? 'percentage/scaling' : 'percentage/difference',
+            'So sánh tỷ lệ sau chuẩn hóa, dung sai ±$tolLabel.',
             _decimalText(na),
             _decimalText(nb));
       }

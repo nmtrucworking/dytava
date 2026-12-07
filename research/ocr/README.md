@@ -57,9 +57,12 @@ an ARM64 API 35 emulator. Other mobile/Core/web suites were not rerun in this
 continuation. The [earlier baseline record](verification.json) retains its prior
 192-mobile/18-Core/4-evaluator run and APK hash as historical evidence.
 
-The latest default ARM64 APK is now **18.6 decimal MB**, reduced from 39.3 MB
-by compressed native packaging and separate Dart symbols. It retains identical
-third-party native binaries and asset content and passes the 30 MB target.
+The latest default ARM64 APK (`app.dytava.mobile`, `useLegacyPackaging=false`) is
+**35.546 decimal MB**, with **0.000 MB** extracted native libraries on disk and
+**37.454 MB** `app_bytes` (**37.888 MB** `total_bytes`) installed footprint. The
+earlier **18.605 decimal MB** build (`useLegacyPackaging=true` optional compact
+packaging) compressed `.so` files inside the APK but extracted **33.475 MB** onto
+disk during installation (`55.767 MB` total installed footprint).
 See [APK optimization](APK_SIZE_OPTIMIZATION.md) and its artifact/installation
 [evidence](apk-size-optimization.json). Earlier verification files keep their
 historical sizes/hashes from before compact packaging; their APK paths may now
@@ -68,8 +71,17 @@ contain the newer build.
 The opt-in candidate's historical uncompressed release measured 92.2 MB; see
 [candidate size evidence](paddle-apk-evidence.json). Compact packaging now also
 applies to future candidate builds, whose size must be measured again; that
-candidate is not the 18.6 MB default APK. A successful native forward pass is not
-an accuracy or physical-device acceptance result.
+candidate is not the default ARM64 APK. A successful native forward pass is not
+an accuracy or physical-device acceptance result. Similarly, the measured Release emulator cold start (`823 ms`) and startup
+`TOTAL PSS` (`~82.96 MB`) reflect idle/launch memory only. An additional Debug
+`integration_test` run on `emulator-5554` (`peak_ram_benchmark_test.dart`)
+measured stage-by-stage `ProcessInfo.currentRss` / `maxRss` deltas over a
+`410.15 MB` Debug harness baseline: ML Kit OCR (`+69.69 MB` RSS, peak
+`511.38 MB`), 50k×2 CSV import (`+22.38 MB` RSS), 50k-cell comparison
+(`+42.70 MB` RSS, peak `555.36 MB`), and 496.9 KB PDF export (`+11.55 MB` RSS,
+peak `615.31 MB`), with sampled `dumpsys meminfo` `TOTAL PSS` peaking at
+`465.60 MB` (`TOTAL RSS 592.36 MB`). Release-AOT peak RAM under heavy load,
+p50/p95 latency, and physical-device stress tests remain unmeasured.
 
 ## Reproducible checks
 

@@ -1,0 +1,23 @@
+00:00 +0: loading /Users/nguyenminhtruc-mac/Developer/Projects/active/excelcompare/mobile/integration_test/peak_ram_benchmark_test.dart
+Running Gradle task 'assembleDebug'...                          
+WARNING: A restricted method in java.lang.System has been called
+WARNING: java.lang.System::load has been called by net.rubygrapefruit.platform.internal.NativeLibraryLoader in an unnamed module (file:/Users/nguyenminhtruc-mac/.gradle/wrapper/dists/gradle-9.3.1-all/9ot9r568e8zfvvd4mn8rbu1j0/gradle-9.3.1/lib/native-platform-0.22-milestone-29.jar)
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+
+Running Gradle task 'assembleDebug'...                             12,5s
+✓ Built build/app/outputs/flutter-apk/app-debug.apk
+Installing build/app/outputs/flutter-apk/app-debug.apk...          343ms
+00:00 +0: (setUpAll)
+00:00 +0: Peak RAM benchmark across OCR, 50k-cell compare, and PDF export
+PEAK_RAM_BENCHMARK:{"stages":[{"stage":"baseline","duration_ms":0,"current_rss_bytes":410152960,"current_rss_mb":410.15,"max_rss_bytes":411951104,"max_rss_mb":411.95},{"stage":"after_ocr","duration_ms":2369,"current_rss_bytes":479842304,"current_rss_mb":479.84,"max_rss_bytes":511381504,"max_rss_mb":511.38},{"stage":"after_import_50k_x2","duration_ms":143,"current_rss_bytes":502218752,"current_rss_mb":502.22,"max_rss_bytes":511381504,"max_rss_mb":511.38},{"stage":"after_compare_50k","duration_ms":279,"current_rss_bytes":544915456,"current_rss_mb":544.92,"max_rss_bytes":555364352,"max_rss_mb":555.36},{"stage":"after_pdf_export","duration_ms":554,"current_rss_bytes":556470272,"current_rss_mb":556.47,"max_rss_bytes":615309312,"max_rss_mb":615.31,"pdf_bytes":496930}]}
+00:03 +1: (tearDownAll)
+00:05 +1: All tests passed!
+
+# DUMPSYS_MEMINFO_SAMPLES:
+TOTAL PSS:    37993            TOTAL RSS:   141164      TOTAL SWAP (KB):        0
+TOTAL PSS:   273806            TOTAL RSS:   390636      TOTAL SWAP (KB):        0
+TOTAL PSS:   305565            TOTAL RSS:   428920      TOTAL SWAP (KB):        0
+TOTAL PSS:   310209            TOTAL RSS:   433592      TOTAL SWAP (KB):        0
+TOTAL PSS:   465604            TOTAL RSS:   592364      TOTAL SWAP (KB):        0
+TOTAL PSS:   389702            TOTAL RSS:   516716      TOTAL SWAP (KB):        0

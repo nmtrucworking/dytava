@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:async';
 import 'dart:io';
 import 'dart:isolate';
+import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 import 'package:archive/archive.dart';
@@ -22,6 +23,15 @@ final class _StringSliceSink implements Sink<String> {
   const _StringSliceSink(this.onChunk);
   @override
   void add(String data) => onChunk(data);
+  @override
+  void close() {}
+}
+
+final class _ByteSliceSink implements Sink<List<int>> {
+  final void Function(List<int>) onChunk;
+  const _ByteSliceSink(this.onChunk);
+  @override
+  void add(List<int> data) => onChunk(data);
   @override
   void close() {}
 }
@@ -849,7 +859,11 @@ abstract final class MobileFileUploadService {
     return _ParsedTable(headers, rows, headerRow);
   }
 
-  static _ParsedFile _xlsx(String name, Uint8List bytes) {
+  static Archive _decodeAndVerifyXlsxZip(
+    Uint8List bytes, {
+    int maxSingleEntryBytes = maxZipSingleEntryBytes,
+    int maxTotalUncompressedBytes = maxZipTotalUncompressedBytes,
+  }) {
     final decoder = ZipDecoder();
     // Parse ZIP central directory ONLY without decompressing entry payloads yet.
     final archive = decoder.decodeBytes(bytes, verify: false);
@@ -863,13 +877,13 @@ abstract final class MobileFileUploadService {
     for (final zfh in decoder.directory.fileHeaders) {
       final uncomp = zfh.uncompressedSize ?? 0;
       final comp = zfh.compressedSize ?? 0;
-      if (uncomp < 0 || uncomp > maxZipSingleEntryBytes) {
+      if (uncomp < 0 || uncomp > maxSingleEntryBytes) {
         throw const FormatException(
           'INP-ERR-004: Workbook vượt giới hạn giải nén một mục.',
         );
       }
       declaredTotalUncompressed += uncomp;
-      if (declaredTotalUncompressed > maxZipTotalUncompressedBytes) {
+      if (declaredTotalUncompressed > maxTotalUncompressedBytes) {
         throw const FormatException(
           'INP-ERR-004: Workbook vượt giới hạn tổng dung lượng giải nén.',
         );
@@ -882,25 +896,110 @@ abstract final class MobileFileUploadService {
         );
       }
     }
-    // Only after pre-allocation header budgets pass, verify CRC32 and actual decompressed byte budgets.
+    // Decompress each entry with bounded chunked streaming so forged metadata
+    // cannot trigger an unbounded memory allocation before limits are enforced.
     var actualTotalDecompressed = 0;
     for (final zfh in decoder.directory.fileHeaders) {
       final zf = zfh.file;
-      if (zf == null) continue;
-      final contentBytes = zf.content;
+      if (zf == null || zf.filename.endsWith('/')) continue;
+      final contentBytes = _decompressZipEntryBounded(
+        zf,
+        maxSingleEntryBytes: maxSingleEntryBytes,
+        remainingTotalBudget:
+            maxTotalUncompressedBytes - actualTotalDecompressed,
+        expectedCrc32: zfh.crc32,
+      );
       actualTotalDecompressed += contentBytes.length;
-      if (contentBytes.length > maxZipSingleEntryBytes ||
-          actualTotalDecompressed > maxZipTotalUncompressedBytes) {
+    }
+    return archive;
+  }
+
+  static Uint8List _decompressZipEntryBounded(
+    ZipFile zf, {
+    required int maxSingleEntryBytes,
+    required int remainingTotalBudget,
+    required int? expectedCrc32,
+  }) {
+    final entryLimit = maxSingleEntryBytes < remainingTotalBudget
+        ? maxSingleEntryBytes
+        : remainingTotalBudget;
+    final method = zf.compressionMethod;
+    if (method == ZipFile.zipCompressionStore) {
+      final raw = zf.rawContent?.toUint8List() ?? Uint8List(0);
+      if (raw.length > entryLimit) {
         throw const FormatException(
           'INP-ERR-004: Workbook vượt giới hạn giải nén thực tế.',
         );
       }
-      if (zfh.crc32 != null && getCrc32(contentBytes) != zfh.crc32) {
+      if (expectedCrc32 != null && getCrc32(raw) != expectedCrc32) {
         throw const FormatException(
           'Tệp XLSX bị hỏng (lỗi kiểm tra toàn vẹn CRC32).',
         );
       }
+      return raw;
     }
+    if (method == ZipFile.zipCompressionDeflate) {
+      final compressed = zf.rawContent?.toUint8List() ?? Uint8List(0);
+      final builder = BytesBuilder(copy: false);
+      var entryBytes = 0;
+      var crc = 0;
+      final outSink = _ByteSliceSink((chunk) {
+        entryBytes += chunk.length;
+        if (entryBytes > entryLimit) {
+          throw const FormatException(
+            'INP-ERR-004: Workbook vượt giới hạn giải nén thực tế.',
+          );
+        }
+        crc = getCrc32(chunk, crc);
+        builder.add(chunk);
+      });
+      final inflater = ZLibCodec(raw: true).decoder.startChunkedConversion(
+        outSink,
+      );
+      const chunkSize = 65536;
+      for (var offset = 0; offset < compressed.length; offset += chunkSize) {
+        final end = offset + chunkSize < compressed.length
+            ? offset + chunkSize
+            : compressed.length;
+        inflater.add(Uint8List.sublistView(compressed, offset, end));
+      }
+      inflater.close();
+      if (expectedCrc32 != null && crc != expectedCrc32) {
+        throw const FormatException(
+          'Tệp XLSX bị hỏng (lỗi kiểm tra toàn vẹn CRC32).',
+        );
+      }
+      return builder.takeBytes();
+    }
+    final contentBytes = Uint8List.fromList(zf.content);
+    if (contentBytes.length > entryLimit) {
+      throw const FormatException(
+        'INP-ERR-004: Workbook vượt giới hạn giải nén thực tế.',
+      );
+    }
+    if (expectedCrc32 != null && getCrc32(contentBytes) != expectedCrc32) {
+      throw const FormatException(
+        'Tệp XLSX bị hỏng (lỗi kiểm tra toàn vẹn CRC32).',
+      );
+    }
+    return contentBytes;
+  }
+
+  @visibleForTesting
+  static void verifyZipArchiveBudgetsForTest(
+    Uint8List bytes, {
+    int maxSingleEntryBytes = maxZipSingleEntryBytes,
+    int maxTotalUncompressedBytes = maxZipTotalUncompressedBytes,
+  }) {
+    _decodeAndVerifyXlsxZip(
+      bytes,
+      maxSingleEntryBytes: maxSingleEntryBytes,
+      maxTotalUncompressedBytes: maxTotalUncompressedBytes,
+    );
+  }
+
+  static _ParsedFile _xlsx(String name, Uint8List bytes) {
+    final archive = _decodeAndVerifyXlsxZip(bytes);
     XmlDocument? doc(String path) {
       final file = archive.findFile(path);
       return file == null

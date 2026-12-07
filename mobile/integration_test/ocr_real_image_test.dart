@@ -212,6 +212,43 @@ void main() {
       expect(flow.result!.count(DecisionStatus.different), 0);
       expect(flow.result!.count(DecisionStatus.unresolved), 0);
       expect(flow.result!.cells.length, 77);
+
+      // Verify offline export (CSV, JSON, PDF) in the same end-to-end flow.
+      await flow.exportResult(
+        const ExportRequest(
+          ExportKind.csvDiff,
+          ExportSelection.fullComparison,
+        ),
+      );
+      expect(flow.exportState, ExportState.completed);
+      expect(flow.receipt?.fileName, endsWith('.csv'));
+      expect(flow.receipt?.previewText, isNotEmpty);
+
+      await flow.exportResult(
+        const ExportRequest(
+          ExportKind.jsonReport,
+          ExportSelection.fullComparison,
+        ),
+      );
+      expect(flow.exportState, ExportState.completed);
+      expect(flow.receipt?.fileName, endsWith('.json'));
+      final exportedJson = jsonDecode(flow.receipt!.previewText);
+      expect(exportedJson, isA<Map<String, dynamic>>());
+
+      await flow.exportResult(
+        const ExportRequest(
+          ExportKind.dytavaReportPdf,
+          ExportSelection.fullComparison,
+        ),
+      );
+      expect(flow.exportState, ExportState.completed);
+      expect(flow.receipt?.fileName, endsWith('.pdf'));
+      expect(flow.receipt?.fileBytes, isNotNull);
+      expect(flow.receipt!.fileBytes!.length, greaterThan(4));
+      expect(
+        utf8.decode(flow.receipt!.fileBytes!.sublist(0, 4)),
+        '%PDF',
+      );
     });
   }
 }

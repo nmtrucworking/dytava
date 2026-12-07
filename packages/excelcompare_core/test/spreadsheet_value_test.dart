@@ -68,4 +68,29 @@ void main() {
     expect(compareSpreadsheetValues(value, value).status,
         DecisionStatus.unresolved);
   });
+  test('percentage comparison respects zero and explicit tolerance', () {
+    const engine = WebCellEngine();
+    final exactPct = engine.compare(
+      const SourceCell(CellKind.text, rawLexeme: '10%'),
+      const SourceCell(CellKind.text, rawLexeme: '0.1'),
+    );
+    expect(exactPct.status, DecisionStatus.equivalent);
+    expect(exactPct.ruleId, 'percentage/scaling');
+
+    final tinyDiffZeroTol = engine.compare(
+      const SourceCell(CellKind.text, rawLexeme: '10%'),
+      const SourceCell(CellKind.text, rawLexeme: '10,00001%'),
+      toleranceText: '0',
+    );
+    expect(tinyDiffZeroTol.status, DecisionStatus.different);
+    expect(tinyDiffZeroTol.ruleId, 'percentage/difference');
+
+    final tinyDiffWithinTol = engine.compare(
+      const SourceCell(CellKind.text, rawLexeme: '10%'),
+      const SourceCell(CellKind.text, rawLexeme: '10,00001%'),
+      toleranceText: '0.000001',
+    );
+    expect(tinyDiffWithinTol.status, DecisionStatus.equivalent);
+    expect(tinyDiffWithinTol.ruleId, 'percentage/scaling');
+  });
 }

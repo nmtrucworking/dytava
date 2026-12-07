@@ -1,0 +1,23 @@
+# Commit: 74870502e4c99f8f920352a16d4b88c2ecbc1a81
+# Date: 2026-12-08T01:25:07+07:00
+00:00 +0: loading /Users/nguyenminhtruc-mac/Developer/Projects/active/excelcompare/mobile/integration_test/ocr_real_image_test.dart
+Running Gradle task 'assembleDebug'...                          
+WARNING: A restricted method in java.lang.System has been called
+WARNING: java.lang.System::load has been called by net.rubygrapefruit.platform.internal.NativeLibraryLoader in an unnamed module (file:/Users/nguyenminhtruc-mac/.gradle/wrapper/dists/gradle-9.3.1-all/9ot9r568e8zfvvd4mn8rbu1j0/gradle-9.3.1/lib/native-platform-0.22-milestone-29.jar)
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+
+Running Gradle task 'assembleDebug'...                             14,2s
+✓ Built build/app/outputs/flutter-apk/app-debug.apk
+Installing build/app/outputs/flutter-apk/app-debug.apk...        1.645ms
+00:00 +0: (setUpAll)
+00:00 +0: Real Coefficients crop retains blank cells and wrapped headers
+COEFFICIENTS_GRID:[["Model",null,"B","Std. Error","Beta","t","Sig.","Tolerance","VIF"],["1","(Constant)","829",".185",null,"4,475",",000",null,null],[null,"AN",",142",",046","171","3,098",",002",",598","1,673"],[null,"CS","172",",054",",192","3,161",",002",",489","2,047"],[null,"GC","121",",049",",148","2,448",",015","493","2,027"],[null,"NL","198","„050","235","3,956",",000",",512","1,954"],[null,"DV","148",",056",",175","2,635",",009",",413","2,423"],[null,"TN",",030",",046",",040",",643",",521",",477","2,095"]]
+00:10 +1: Real ML Kit image-to-XLSX workflow (2x)
+OCR_METRICS:{"scale":2,"correct":71,"total":77,"mismatches":[{"row":2,"column":8,"actual":"„00","expected":"0"},{"row":3,"column":3,"actual":"013","expected":"0.013"},{"row":5,"column":5,"actual":"10","expected":"0.1"},{"row":7,"column":6,"actual":"13","expected":"0.13"},{"row":7,"column":10,"actual":"„88","expected":"0.88"},{"row":7,"column":11,"actual":"38","expected":"0.38"}]}
+Export completion notification unavailable: PlatformException(permissionRequestInProgress, Another permission request is already in progress, null, null)
+Recent reminder unavailable: PlatformException(permissionRequestInProgress, Another permission request is already in progress, null, null)
+00:21 +2: (tearDownAll)
+00:21 +2: Real ML Kit image-to-XLSX workflow (2x)
+Export completion notification unavailable: PlatformException(permissionRequestInProgress, Another permission request is already in progress, null, null)
+00:21 +2: All tests passed!

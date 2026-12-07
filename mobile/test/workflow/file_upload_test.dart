@@ -268,6 +268,32 @@ NV003,Lê Hoàng Nam,Kinh Doanh,12000000''';
         ),
         throwsA(isA<FormatException>().having((e) => e.message, 'msg', contains('INP-ERR-004'))),
       );
+
+      // 3. Forged Central Directory declaring tiny uncompressed size (16 B) while actual deflate stream expands beyond budget aborts mid-stream
+      final deceptivePayload = Uint8List(512 * 1024); // 512 KB of zeros
+      final deceptiveArchive = Archive()
+        ..addFile(ArchiveFile('xl/worksheets/sheet1.xml', deceptivePayload.length, deceptivePayload));
+      final deceptiveZip = Uint8List.fromList(ZipEncoder().encode(deceptiveArchive)!);
+      var deceptiveCdOffset = -1;
+      for (var i = 0; i <= deceptiveZip.length - 4; i++) {
+        if (deceptiveZip[i] == 0x50 &&
+            deceptiveZip[i + 1] == 0x4B &&
+            deceptiveZip[i + 2] == 0x01 &&
+            deceptiveZip[i + 3] == 0x02) {
+          deceptiveCdOffset = i;
+          break;
+        }
+      }
+      expect(deceptiveCdOffset, greaterThanOrEqualTo(0));
+      ByteData.sublistView(deceptiveZip).setUint32(deceptiveCdOffset + 24, 16, Endian.little);
+      expect(
+        () => MobileFileUploadService.verifyZipArchiveBudgetsForTest(
+          deceptiveZip,
+          maxSingleEntryBytes: 65536,
+          maxTotalUncompressedBytes: 131072,
+        ),
+        throwsA(isA<FormatException>().having((e) => e.message, 'msg', contains('INP-ERR-004'))),
+      );
     });
   });
 }
