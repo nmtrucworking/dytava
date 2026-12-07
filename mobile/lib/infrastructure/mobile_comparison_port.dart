@@ -551,11 +551,17 @@ ComparisonResult compareMobileTables(
           ),
         );
         var decision = rule.webAuto
-            ? engine.compare(
-                left,
-                right,
-                toleranceText: rule.tolerance,
-              )
+            ? (left.kind == CellKind.number && right.kind == CellKind.number
+                  ? compareSpreadsheetValues(
+                      left,
+                      right,
+                      toleranceAbs: rule.tolerance,
+                    )
+                  : engine.compare(
+                      left,
+                      right,
+                      toleranceText: rule.tolerance,
+                    ))
             : (rule.type == SemanticType.identifier ||
                   rule.type == SemanticType.freeText)
             ? explicitEngine.compare(

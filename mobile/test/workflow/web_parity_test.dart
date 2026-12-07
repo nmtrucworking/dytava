@@ -649,4 +649,34 @@ void main() {
       expect(row1Name.contains('\uFFFD'), isFalse);
     },
   );
+
+  test('XLSX typed numeric cells absorb IEEE-754 float artifacts instead of unresolved', () {
+    InputSnapshot numTable(String side, List<String> vals) => InputSnapshot(
+      id: side,
+      binding: ImportBinding(side, 1, 1, 1),
+      fields: const [TableField('ID', 'ID'), TableField('Val', 'Val')],
+      fullValidation: true,
+      ocrReviewed: false,
+      records: [
+        for (var i = 0; i < vals.length; i++)
+          TableRecord(
+            '$side-$i',
+            i,
+            {
+              'ID': SourceCell(CellKind.text, rawLexeme: '${i + 1}'),
+              'Val': SourceCell(CellKind.number, rawLexeme: vals[i]),
+            },
+            {'ID': '$side!A${i + 2}', 'Val': '$side!L${i + 7}'},
+          ),
+      ],
+    );
+    final p = plan(
+      numTable('A', ['13.076', '19.143', '23.554']),
+      numTable('B', ['13.076000000000001', '19.143000000000001', '23.553999999999998']),
+    );
+    final r = compare(p);
+    expect(r.count(DecisionStatus.unresolved), 0);
+    expect(r.count(DecisionStatus.different), 0);
+    expect(r.count(DecisionStatus.equivalent), 3);
+  });
 }
