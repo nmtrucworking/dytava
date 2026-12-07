@@ -793,11 +793,19 @@ class _ResultsScreenViewState extends State<ResultsScreenView> {
       ),
     ];
 
+    final hasPrivacyRedactedCells = visibleItems.any(
+      (item) =>
+          item is CellDifferenceItem &&
+          (item.cell.a.contentIssue == 'PRIVACY_REDACTED' ||
+              item.cell.b.contentIssue == 'PRIVACY_REDACTED'),
+    );
     final headerWidget = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (flow.duplicateSourceFiles)
           _buildDuplicateFilesBanner(l10n, palette),
+        if (hasPrivacyRedactedCells)
+          _buildPrivacyRedactedBanner(l10n, palette),
         _buildResultsOverview(
           l10n: l10n,
           palette: palette,
@@ -1094,6 +1102,42 @@ class _ResultsScreenViewState extends State<ResultsScreenView> {
         ],
       ),
     };
+  }
+
+  Widget _buildPrivacyRedactedBanner(
+    AppLocalizations l10n,
+    DytavaPalette palette,
+  ) {
+    final isVi = l10n.isVietnamese;
+    return Container(
+      key: const ValueKey('results-privacy-redacted-banner'),
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: palette.infoBg,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: palette.infoBorder),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.lock_outline_rounded, color: palette.info, size: 18),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              isVi
+                  ? 'Phiên lịch sử này ẩn giá trị ô gốc theo mặc định bảo mật. Bật lưu dữ liệu ô trong Cài đặt nếu muốn xem lại.'
+                  : 'This saved session hides raw cell values by default for privacy. Enable raw cell storage in Settings to keep them.',
+              style: TextStyle(
+                fontFamily: DytavaTypography.primaryFont,
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+                color: palette.textPrimary,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   Widget _buildDuplicateFilesBanner(
@@ -2460,6 +2504,13 @@ class _ResultsScreenViewState extends State<ResultsScreenView> {
         cell.b.imageBytes != null &&
         cell.b.imageBytes!.isNotEmpty;
 
+    String displayValue(SourceCell cell, {String fallback = '—'}) {
+      if (cell.contentIssue == 'PRIVACY_REDACTED') {
+        return l10n.isVietnamese ? '[Đã ẩn theo bảo mật]' : '[Hidden for privacy]';
+      }
+      return cell.rawLexeme ?? fallback;
+    }
+
     if (category == DiffCategory.added) {
       return buildSingleResultValueBox(
         label: l10n.isVietnamese ? 'Cập nhật' : 'Updated',
@@ -2468,7 +2519,7 @@ class _ResultsScreenViewState extends State<ResultsScreenView> {
         child: isBImage
             ? buildRenderedCellImage(cell.b, height: 68)
             : Text(
-                cell.b.rawLexeme ?? '',
+                displayValue(cell.b, fallback: ''),
                 maxLines: 3,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
@@ -2487,7 +2538,7 @@ class _ResultsScreenViewState extends State<ResultsScreenView> {
           Expanded(
             child: buildResultValueBox(
               l10n.isVietnamese ? 'Gốc' : 'Original',
-              cell.a.rawLexeme ?? '—',
+              displayValue(cell.a),
               origBg,
               palette.textPrimary,
               sourceCell: cell.a,

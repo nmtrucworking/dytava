@@ -158,8 +158,8 @@ void main() {
     expect(find.text('7 saved comparisons'), findsOneWidget);
     expect(find.text('Clear all'), findsOneWidget);
 
-    // Page 1 should show 5 items with unified diff summary and paired File B label
-    expect(find.text('No differences'), findsNWidgets(5));
+    // Page 1 should show 5 items with unified icon diff summary and paired File B label
+    expect(find.byIcon(Icons.check_circle_outline_rounded), findsNWidgets(5));
     expect(find.text('Updated 7'), findsOneWidget);
 
     // Pagination bar should show page 1 and page 2
@@ -174,7 +174,7 @@ void main() {
     await tester.pump();
 
     // Now page 2 should show the remaining 2 items
-    expect(find.text('No differences'), findsNWidgets(2));
+    expect(find.byIcon(Icons.check_circle_outline_rounded), findsNWidgets(2));
   });
 
   testWidgets('Deleting a single session via trash button removes it with confirmation', (tester) async {
@@ -458,7 +458,7 @@ void main() {
       expect(find.text('Gantt Chart v2.xlsx'), findsOneWidget);
       expect(find.text('Research_Timeline_Planner.xlsx'), findsOneWidget);
       expect(find.text('Research_Timeline_Planner_v2.xlsx'), findsOneWidget);
-      expect(find.text('No differences'), findsNWidgets(2));
+      expect(find.byIcon(Icons.check_circle_outline_rounded), findsNWidgets(2));
     },
   );
 }

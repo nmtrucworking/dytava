@@ -375,19 +375,6 @@ class _WorkflowSessionHistoryViewState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.only(bottom: 12),
-          child: Text(
-            context.l10n.isVietnamese
-                ? 'Lưu 7 ngày · Báo trước 6 giờ\nVuốt sang phải để giữ thêm 4 ngày'
-                : 'Kept for 7 days · 6-hour warning\nSwipe right to keep for 4 more days',
-            style: TextStyle(
-              fontSize: 12,
-              height: 1.5,
-              color: palette.textSecondary,
-            ),
-          ),
-        ),
         if (_latestDeletion != null) _deletionNote(context),
         Padding(
           padding: const EdgeInsets.only(bottom: 12, top: 2),
@@ -395,14 +382,41 @@ class _WorkflowSessionHistoryViewState
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Expanded(
-                child: Text(
-                  context.l10n.savedComparisonsCount(_totalCount),
-                  style: TextStyle(
-                    fontFamily: DytavaTypography.primaryFont,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: palette.textSecondary,
-                  ),
+                child: Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        context.l10n.savedComparisonsCount(_totalCount),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontFamily: DytavaTypography.primaryFont,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: palette.textSecondary,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    IconButton(
+                      key: const Key('history-retention-help'),
+                      visualDensity: VisualDensity.compact,
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(
+                        minWidth: 28,
+                        minHeight: 28,
+                      ),
+                      tooltip: context.l10n.isVietnamese
+                          ? 'Thông tin lưu trữ'
+                          : 'Retention policy',
+                      icon: Icon(
+                        Icons.help_outline_rounded,
+                        size: 16,
+                        color: palette.textSecondary,
+                      ),
+                      onPressed: () => _showRetentionHelpDialog(context),
+                    ),
+                  ],
                 ),
               ),
               InkWell(
@@ -593,6 +607,31 @@ class _WorkflowSessionHistoryViewState
             ),
           ),
       ],
+    );
+  }
+
+  Future<void> _showRetentionHelpDialog(BuildContext context) async {
+    final isVi = context.l10n.isVietnamese;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(isVi ? 'Chính sách lưu lịch sử' : 'History retention'),
+        content: Text(
+          isVi
+              ? '• Phiên đối chiếu được lưu tối đa 7 ngày trên máy.\n'
+                '• Ứng dụng nhắc trước 6 giờ khi phiên sắp hết hạn.\n'
+                '• Thao tác gia hạn (+4 ngày) chỉ khả dụng khi phiên đến gần hạn.'
+              : '• Saved sessions are kept for 7 days on your device.\n'
+                '• You will receive a 6-hour warning before expiration.\n'
+                '• Extend (+4 days) is available only when a session nears expiry.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: Text(isVi ? 'Đã hiểu' : 'Got it'),
+          ),
+        ],
+      ),
     );
   }
 }

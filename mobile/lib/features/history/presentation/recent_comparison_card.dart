@@ -97,7 +97,7 @@ class RecentComparisonCard extends StatelessWidget {
 
     final canExtend = session.canExtend(DateTime.now()) && onExtend != null;
     final card = Padding(
-      padding: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.only(bottom: 8),
       child: Row(
         children: [
           const _WorkbookMark(),
@@ -118,10 +118,10 @@ class RecentComparisonCard extends StatelessWidget {
                   onTap: onTap,
                   child: Padding(
                     padding: EdgeInsets.fromLTRB(
-                      14,
-                      10,
-                      onDelete != null ? 8 : 12,
-                      10,
+                      12,
+                      8,
+                      onDelete != null ? 6 : 10,
+                      8,
                     ),
                     child: Row(
                       children: [
@@ -170,43 +170,71 @@ class RecentComparisonCard extends StatelessWidget {
                               ],
                               const SizedBox(height: 4),
                               Wrap(
-                                spacing: 8,
-                                runSpacing: 3,
+                                spacing: 10,
+                                runSpacing: 4,
+                                crossAxisAlignment: WrapCrossAlignment.center,
                                 children: [
-                                  Text(
-                                    formatRecentSessionDate(
-                                      session.createdAt,
-                                      isVietnamese: isVi,
-                                    ),
-                                    style: TextStyle(
-                                      fontFamily: DytavaTypography.primaryFont,
-                                      fontSize: 11.5,
-                                      color: palette.textSecondary,
-                                    ),
+                                  Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        Icons.schedule_rounded,
+                                        size: 12,
+                                        color: palette.textSecondary,
+                                      ),
+                                      const SizedBox(width: 3),
+                                      Flexible(
+                                        child: Text(
+                                          formatRecentSessionDate(
+                                            session.createdAt,
+                                            isVietnamese: isVi,
+                                          ),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontFamily:
+                                                DytavaTypography.primaryFont,
+                                            fontSize: 11.5,
+                                            color: palette.textSecondary,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
                                   ),
-                                  Text(
-                                    formatRecentSessionDiffLabel(
-                                      session,
-                                      isVietnamese: isVi,
-                                    ),
-                                    style: TextStyle(
-                                      fontFamily: DytavaTypography.primaryFont,
-                                      fontSize: 11.5,
-                                      fontWeight: FontWeight.w600,
-                                      color: diffColor,
-                                    ),
+                                  Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        diffTotal > 0
+                                            ? Icons.difference_outlined
+                                            : Icons
+                                                  .check_circle_outline_rounded,
+                                        size: 12,
+                                        color: diffColor,
+                                      ),
+                                      const SizedBox(width: 3),
+                                      Text(
+                                        '$diffTotal',
+                                        style: TextStyle(
+                                          fontFamily:
+                                              DytavaTypography.primaryFont,
+                                          fontSize: 11.5,
+                                          fontWeight: FontWeight.w700,
+                                          color: diffColor,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  RecentRetentionStatus(
+                                    session: session,
+                                    onExtend: canExtend
+                                        ? () => extendRecentWithFeedback(
+                                            context,
+                                            onExtend!,
+                                          )
+                                        : null,
                                   ),
                                 ],
-                              ),
-                              const SizedBox(height: 7),
-                              RecentRetentionStatus(
-                                session: session,
-                                onExtend: canExtend
-                                    ? () => extendRecentWithFeedback(
-                                        context,
-                                        onExtend!,
-                                      )
-                                    : null,
                               ),
                             ],
                           ),

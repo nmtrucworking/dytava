@@ -125,7 +125,7 @@ void main() {
     FlutterError.onError = (details) {
       errors.add(details.exceptionAsString().split('\n').first);
     };
-    addTearDown(() => FlutterError.onError = oldHandler);
+    try {
 
     final flow = createDemoWorkflow();
     addTearDown(flow.dispose);
@@ -215,6 +215,9 @@ void main() {
       await settle();
 
       await tester.pumpWidget(const SizedBox());
+    }
+    } finally {
+      FlutterError.onError = oldHandler;
     }
 
     tester.view.resetPhysicalSize();

@@ -672,6 +672,10 @@ class _WorkflowPageState extends State<WorkflowPage>
                   child: Center(
                     child: _MoreSessionPopoverButton(
                       flow: flow,
+                      onNewComparison: () async {
+                        await flow.closeSession();
+                        if (mounted) _go(WorkflowScreen.sources);
+                      },
                       onGoHome: () => _go(WorkflowScreen.home),
                       onExitApp: () async {
                         await flow.closeSession();
@@ -743,92 +747,25 @@ class _WorkflowPageState extends State<WorkflowPage>
             ],
           ),
           bottomNavigationBar: isRootHome
-              ? DecoratedBox(
-                  key: const Key('home-compare-bottom-bar'),
-                  decoration: BoxDecoration(
-                    color: palette.warmSurface,
-                    border: Border(
-                      top: BorderSide(color: palette.subtleBorder, width: 1),
+              ? SafeArea(
+                  top: false,
+                  child: Padding(
+                    key: const Key('home-compare-bottom-bar'),
+                    padding: EdgeInsets.fromLTRB(
+                      horizontalPad,
+                      8,
+                      horizontalPad,
+                      12,
                     ),
-                  ),
-                  child: SafeArea(
-                    top: false,
-                    child: Padding(
-                      padding: EdgeInsets.fromLTRB(
-                        horizontalPad,
-                        10,
-                        horizontalPad,
-                        10,
-                      ),
-                      child: DytavaResponsiveContent(
-                        alignment: Alignment.center,
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.end,
-                          crossAxisAlignment: CrossAxisAlignment.center,
-                          children: [
-                          Flexible(
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              crossAxisAlignment: CrossAxisAlignment.end,
-                              children: [
-                                Text(
-                                  context.l10n.isVietnamese
-                                      ? 'Chạm để đối chiếu'
-                                      : 'Tap to compare',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: DytavaTypography.titleLarge.copyWith(
-                                    fontSize: 14.5,
-                                    fontWeight: FontWeight.w700,
-                                    color: palette.textPrimary,
-                                  ),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  context.l10n.isVietnamese
-                                      ? 'Chọn hai tệp để bắt đầu'
-                                      : 'Select two files to begin',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: DytavaTypography.bodySmall.copyWith(
-                                    fontSize: 11,
-                                    color: palette.textSecondary,
-                                  ),
-                                ),
-                                const SizedBox(height: 3),
-                                SvgPicture.asset(
-                                  'assets/dytava/figma/home-underline.svg',
-                                  width: 88,
-                                  height: 4,
-                                  colorFilter: palette.isDark
-                                      ? ColorFilter.mode(
-                                          palette.primaryAccent,
-                                          BlendMode.srcIn,
-                                        )
-                                      : null,
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 14),
-                          SizedBox(
-                            width: 56,
-                            height: 56,
-                            child: FloatingActionButton(
-                              heroTag: 'compare-files',
-                              tooltip: context.l10n.compareFiles,
-                              onPressed: () => _go(WorkflowScreen.sources),
-                              backgroundColor: DytavaColors.primary,
-                              shape: const CircleBorder(),
-                              elevation: 3,
-                              child: SvgPicture.asset(
-                                'assets/dytava/figma/compare-action.svg',
-                                width: 26,
-                                height: 26,
-                              ),
-                            ),
-                          ),
-                        ],
+                    child: DytavaResponsiveContent(
+                      alignment: Alignment.center,
+                      child: Tooltip(
+                        message: context.l10n.compareFiles,
+                        child: WorkflowPrimaryButton(
+                          key: const ValueKey('home-compare-cta'),
+                          label: context.l10n.compareFiles,
+                          iconAsset: 'assets/dytava/figma/compare-action.svg',
+                          onPressed: () => _go(WorkflowScreen.sources),
                         ),
                       ),
                     ),
@@ -1296,11 +1233,13 @@ class _WorkflowPageState extends State<WorkflowPage>
 ///   lần lượt xuất hiện theo đường tròn từ trên xuống dưới.
 class _MoreSessionPopoverButton extends StatefulWidget {
   final WorkflowController flow;
+  final Future<void> Function() onNewComparison;
   final VoidCallback onGoHome;
   final Future<void> Function() onExitApp;
 
   const _MoreSessionPopoverButton({
     required this.flow,
+    required this.onNewComparison,
     required this.onGoHome,
     required this.onExitApp,
   });
@@ -1342,6 +1281,10 @@ class _MoreSessionPopoverButtonState extends State<_MoreSessionPopoverButton> {
               anchor: anchor,
               animation: animation,
               onDismiss: () => Navigator.of(routeContext).pop(),
+              onNewComparison: () async {
+                Navigator.of(routeContext).pop();
+                await widget.onNewComparison();
+              },
               onGoHome: () {
                 Navigator.of(routeContext).pop();
                 widget.onGoHome();
@@ -1421,6 +1364,7 @@ class _RadialMorePopoverOverlay extends StatelessWidget {
   final Offset anchor;
   final Animation<double> animation;
   final VoidCallback onDismiss;
+  final Future<void> Function() onNewComparison;
   final VoidCallback onGoHome;
   final Future<void> Function() onExitApp;
 
@@ -1429,6 +1373,7 @@ class _RadialMorePopoverOverlay extends StatelessWidget {
     required this.anchor,
     required this.animation,
     required this.onDismiss,
+    required this.onNewComparison,
     required this.onGoHome,
     required this.onExitApp,
   });
@@ -1723,10 +1668,12 @@ class _RadialMorePopoverOverlay extends StatelessWidget {
                                             borderRadius: BorderRadius.circular(
                                               15,
                                             ),
-                                            onTap: () {
-                                              DytavaAudioFeedback.playClick();
-                                              onDismiss();
-                                            },
+                                            onTap: !flow.busy
+                                                ? () {
+                                                    DytavaAudioFeedback.playClick();
+                                                    unawaited(onNewComparison());
+                                                  }
+                                                : null,
                                             child: Center(
                                               child: _PlusGlyph(
                                                 color: glyphColor,
