@@ -1056,8 +1056,8 @@ final class WorkflowController extends ChangeNotifier {
           })
           .catchError((Object err) {
             final msg = l10n.isVietnamese
-                ? 'Không thể lưu phiên đối chiếu vào SQLite cục bộ: $err'
-                : 'Could not save comparison session to local SQLite: $err';
+                ? 'Không thể lưu phiên đối chiếu vào bộ nhớ máy: $err'
+                : 'Could not save comparison session to device storage: $err';
             ComparisonDatabase.instance.lastPersistenceWarning = msg;
             storagePersistenceWarning = msg;
             _emit();

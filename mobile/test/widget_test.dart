@@ -52,7 +52,7 @@ void main() {
       await tester.ensureVisible(find.text('So sánh'));
       await tester.tap(find.text('So sánh'));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('Khác biệt trong chuỗi'));
+      await tester.ensureVisible(find.text('Điểm khác nhau'));
       await tester.pumpAndSettle();
       expect(find.text('Trạng thái: DIFFERENT'), findsOneWidget);
       expect(find.textContaining('ký tự Unicode thứ 11'), findsOneWidget);

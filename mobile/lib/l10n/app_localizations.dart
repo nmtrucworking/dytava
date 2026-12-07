@@ -96,8 +96,8 @@ class AppLocalizations {
       ? 'Báo cáo PDF đầy đủ, giữ nguyên dấu tiếng Việt'
       : 'Full PDF comparison report';
   String get mergedPdfSubtitle => isVietnamese
-      ? 'Bảng hợp nhất A/B song song (Merged Diff PDF)'
-      : 'Side-by-side merged A/B table diff PDF';
+      ? 'Bảng hợp nhất A/B song song'
+      : 'Side-by-side merged A/B table PDF';
   String get save => isVietnamese ? 'Lưu' : 'Save';
   String get delete => isVietnamese ? 'Xóa' : 'Delete';
   String get clearAll => isVietnamese ? 'Xóa tất cả' : 'Clear all';
