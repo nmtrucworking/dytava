@@ -61,6 +61,7 @@ final class ResultsViewSessionState {
   String searchQuery = '';
   double scrollOffset = 0.0;
   int visibleBatchLimit = batchSize;
+  int currentPage = 0;
 
   List<CellDifference> cachedDiskCells = const [];
   int? cachedDiskTotalCount;
@@ -82,6 +83,7 @@ final class ResultsViewSessionState {
     searchQuery = '';
     scrollOffset = 0.0;
     visibleBatchLimit = batchSize;
+    currentPage = 0;
     cachedDiskCells = const [];
     cachedDiskTotalCount = null;
     cachedQuerySignature = null;
@@ -93,6 +95,7 @@ final class ResultsViewSessionState {
     searchQuery = '';
     scrollOffset = 0.0;
     visibleBatchLimit = batchSize;
+    currentPage = 0;
     cachedDiskCells = const [];
     cachedDiskTotalCount = null;
     cachedQuerySignature = null;

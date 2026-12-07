@@ -63,9 +63,11 @@ class ResultsScreenView extends StatefulWidget {
 
 class _ResultsScreenViewState extends State<ResultsScreenView> {
   static const int _batchSize = ResultsViewSessionState.batchSize;
+  static const int _pageSize = 25;
   static const double _maxListContentWidth = 720.0;
 
   bool? _noticesExpandedOverride;
+  bool _showQuickScrollTop = false;
   late final TextEditingController _searchController;
   late final ScrollController _scrollController;
 
@@ -151,27 +153,68 @@ class _ResultsScreenViewState extends State<ResultsScreenView> {
     if (!_scrollController.hasClients) return;
     final position = _scrollController.position;
     _viewState.scrollOffset = position.pixels;
-    if (position.pixels >= position.maxScrollExtent - 320) {
-      _maybeLoadNextBatch();
+    final shouldShowQuickTop = position.pixels > 220;
+    if (shouldShowQuickTop != _showQuickScrollTop && mounted) {
+      setState(() {
+        _showQuickScrollTop = shouldShowQuickTop;
+      });
     }
   }
 
-  void _maybeLoadNextBatch() {
-    if (_isDiskBacked) {
-      if (_loadingDiskBatch || _filter.diskCellCategory == null) return;
-      if (_diskCells.length >= _diskTotalCellCount) return;
-      unawaited(_loadNextDiskBatch());
-    } else {
-      final totalInMemory = _currentInMemoryFilteredCount;
-      if (_viewState.visibleBatchLimit < totalInMemory) {
-        setState(() {
-          _viewState.visibleBatchLimit += _batchSize;
-        });
-      }
+  Future<void> _goToPage(int page, int totalPages) async {
+    final int target = page.clamp(0, math.max(0, totalPages - 1)).toInt();
+    final int neededEnd = (target + 1) * _pageSize;
+    if (_isDiskBacked &&
+        _filter.diskCellCategory != null &&
+        neededEnd > _diskCells.length &&
+        _diskCells.length < _diskTotalCellCount) {
+      await _ensureDiskCellsUpTo(neededEnd);
+    }
+    if (!mounted) return;
+    setState(() {
+      _viewState.currentPage = target;
+      _viewState.scrollOffset = 0.0;
+      _showQuickScrollTop = false;
+    });
+    if (_scrollController.hasClients) {
+      _scrollController.jumpTo(0);
     }
   }
 
-  int _currentInMemoryFilteredCount = 0;
+  Future<void> _ensureDiskCellsUpTo(int targetCount) async {
+    final sessionId = flow.activeDiskBackedSessionId;
+    final category = _filter.diskCellCategory;
+    if (sessionId == null || category == null || _loadingDiskBatch) return;
+    final cappedTarget = math.min(targetCount, _diskTotalCellCount);
+    if (_diskCells.length >= cappedTarget) return;
+
+    final gen = _queryGeneration;
+    setState(() {
+      _loadingDiskBatch = true;
+    });
+
+    final needed = math.max(_batchSize, cappedTarget - _diskCells.length);
+    final nextBatch = await flow.queryDiskBackedCellsPage(
+      sessionId: sessionId,
+      sheetPairId: flow.selectedSheetPairId,
+      categoryFilter: category,
+      searchQuery: _viewState.searchQuery,
+      offset: _diskCells.length,
+      limit: needed,
+    );
+
+    if (!mounted || gen != _queryGeneration) return;
+    final combined = <CellDifference>[..._diskCells, ...nextBatch];
+    setState(() {
+      _diskCells = combined;
+      _loadingDiskBatch = false;
+      _viewState.visibleBatchLimit = math.max(
+        _batchSize,
+        combined.length,
+      );
+      _viewState.cachedDiskCells = List<CellDifference>.unmodifiable(combined);
+    });
+  }
 
   Future<void> _reloadDiskBatches() async {
     final sessionId = flow.activeDiskBackedSessionId;
@@ -229,45 +272,14 @@ class _ResultsScreenViewState extends State<ResultsScreenView> {
     });
   }
 
-  Future<void> _loadNextDiskBatch() async {
-    final sessionId = flow.activeDiskBackedSessionId;
-    final category = _filter.diskCellCategory;
-    if (sessionId == null || category == null || _loadingDiskBatch) return;
-    if (_diskCells.length >= _diskTotalCellCount) return;
-
-    final gen = _queryGeneration;
-    setState(() {
-      _loadingDiskBatch = true;
-    });
-
-    final nextBatch = await flow.queryDiskBackedCellsPage(
-      sessionId: sessionId,
-      sheetPairId: flow.selectedSheetPairId,
-      categoryFilter: category,
-      searchQuery: _viewState.searchQuery,
-      offset: _diskCells.length,
-      limit: _batchSize,
-    );
-
-    if (!mounted || gen != _queryGeneration) return;
-    final combined = <CellDifference>[..._diskCells, ...nextBatch];
-    setState(() {
-      _diskCells = combined;
-      _loadingDiskBatch = false;
-      _viewState.visibleBatchLimit = math.max(
-        _batchSize,
-        combined.length,
-      );
-      _viewState.cachedDiskCells = List<CellDifference>.unmodifiable(combined);
-    });
-  }
-
   void _select(ResultsChangeFilter value) {
     if (_filter == value) return;
     setState(() {
       _viewState.filter = value;
       _viewState.visibleBatchLimit = _batchSize;
+      _viewState.currentPage = 0;
       _viewState.scrollOffset = 0.0;
+      _showQuickScrollTop = false;
     });
     flow.filterResults(switch (value) {
       ResultsChangeFilter.modified ||
@@ -287,7 +299,9 @@ class _ResultsScreenViewState extends State<ResultsScreenView> {
     setState(() {
       _viewState.searchQuery = raw;
       _viewState.visibleBatchLimit = _batchSize;
+      _viewState.currentPage = 0;
       _viewState.scrollOffset = 0.0;
+      _showQuickScrollTop = false;
     });
     if (_isDiskBacked) {
       unawaited(_reloadDiskBatches());
@@ -554,7 +568,6 @@ class _ResultsScreenViewState extends State<ResultsScreenView> {
 
     late final List<DifferenceDisplayItem> visibleItems;
     late final int totalMatchingItems;
-    late final bool hasMoreBatches;
 
     if (_isDiskBacked && _filter.diskCellCategory != null) {
       final diskDisplayItems = [
@@ -571,14 +584,21 @@ class _ResultsScreenViewState extends State<ResultsScreenView> {
               ...filteredUnresolvedRecords,
             ]
           : const <DifferenceDisplayItem>[];
-      final moreDiskCells = _diskCells.length < _diskTotalCellCount;
-      visibleItems = [
+      final allLoadedDiskItems = <DifferenceDisplayItem>[
         ...diskDisplayItems,
-        if (!moreDiskCells) ...trailingNonCellItems,
+        if (_diskCells.length >= _diskTotalCellCount) ...trailingNonCellItems,
       ];
       totalMatchingItems = _diskTotalCellCount + trailingNonCellItems.length;
-      hasMoreBatches = moreDiskCells;
-      _currentInMemoryFilteredCount = totalMatchingItems;
+      final totalPages = math.max(1, (totalMatchingItems / _pageSize).ceil());
+      final safePage = _viewState.currentPage.clamp(0, totalPages - 1);
+      final pageStart = safePage * _pageSize;
+      final pageEnd = math.min(totalMatchingItems, pageStart + _pageSize);
+      visibleItems = pageStart < allLoadedDiskItems.length
+          ? allLoadedDiskItems.sublist(
+              pageStart,
+              math.min(pageEnd, allLoadedDiskItems.length),
+            )
+          : const <DifferenceDisplayItem>[];
     } else {
       final List<DifferenceDisplayItem> fullInMemoryList = switch (_filter) {
         ResultsChangeFilter.all => [
@@ -653,11 +673,18 @@ class _ResultsScreenViewState extends State<ResultsScreenView> {
       };
 
       totalMatchingItems = fullInMemoryList.length;
-      _currentInMemoryFilteredCount = totalMatchingItems;
-      final cap = _viewState.visibleBatchLimit.clamp(0, totalMatchingItems);
-      visibleItems = fullInMemoryList.sublist(0, cap);
-      hasMoreBatches = cap < totalMatchingItems;
+      final totalPages = math.max(1, (totalMatchingItems / _pageSize).ceil());
+      final safePage = _viewState.currentPage.clamp(0, totalPages - 1);
+      final pageStart = safePage * _pageSize;
+      final pageEnd = math.min(totalMatchingItems, pageStart + _pageSize);
+      visibleItems = totalMatchingItems == 0
+          ? const <DifferenceDisplayItem>[]
+          : fullInMemoryList.sublist(pageStart, pageEnd);
     }
+    final totalPages = math.max(1, (totalMatchingItems / _pageSize).ceil());
+    final currentPage = _viewState.currentPage.clamp(0, totalPages - 1);
+    final pageStart = totalMatchingItems == 0 ? 0 : currentPage * _pageSize;
+    final pageEnd = math.min(totalMatchingItems, pageStart + visibleItems.length);
 
     final sheets = flow.result!.sheetResults;
     final displayedWarnings = flow.selectedSheetPairId == null
@@ -795,8 +822,41 @@ class _ResultsScreenViewState extends State<ResultsScreenView> {
           isTableView: false,
           activeTableSheet: activeTableSheet,
         ),
-        const SizedBox(height: 6),
-        _buildSearchBar(l10n, palette),
+        if (hasActiveSearch) ...[
+          const SizedBox(height: 6),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: InputChip(
+              avatar: Icon(
+                Icons.search_rounded,
+                size: 16,
+                color: palette.primaryAccent,
+              ),
+              label: Text(
+                '${isVi ? 'Tìm' : 'Search'}: "${_viewState.searchQuery.trim()}"',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontFamily: DytavaTypography.primaryFont,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: palette.textPrimary,
+                ),
+              ),
+              deleteIcon: Icon(
+                Icons.close_rounded,
+                key: const ValueKey('results-search-clear'),
+                size: 16,
+                color: palette.textSecondary,
+              ),
+              onPressed: () => _openSearchModal(l10n, palette),
+              onDeleted: _clearSearch,
+              backgroundColor: palette.surface,
+              side: BorderSide(color: palette.subtleBorder),
+              visualDensity: VisualDensity.compact,
+            ),
+          ),
+        ],
         const SizedBox(height: 6),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
@@ -886,12 +946,14 @@ class _ResultsScreenViewState extends State<ResultsScreenView> {
             ),
           )
         else
-          _buildBatchStatusFooter(
+          _buildPaginationFooter(
             l10n: l10n,
             palette: palette,
-            loadedCount: visibleItems.length,
+            currentPage: currentPage,
+            totalPages: totalPages,
+            pageStart: pageStart,
+            pageEnd: pageEnd,
             totalCount: totalMatchingItems,
-            hasMoreBatches: hasMoreBatches,
           ),
         if (displayedWarnings.isNotEmpty)
           _buildWorkbookNoticesSection(
@@ -942,11 +1004,43 @@ class _ResultsScreenViewState extends State<ResultsScreenView> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Expanded(
-                child: CustomScrollView(
-                  key: const ValueKey('results-lazy-scroll-view'),
-                  controller: _scrollController,
-                  physics: const ClampingScrollPhysics(),
-                  slivers: slivers,
+                child: Stack(
+                  children: [
+                    CustomScrollView(
+                      key: const ValueKey('results-lazy-scroll-view'),
+                      controller: _scrollController,
+                      physics: const ClampingScrollPhysics(),
+                      slivers: slivers,
+                    ),
+                    if (_showQuickScrollTop)
+                      Positioned(
+                        right: 16,
+                        bottom: 14,
+                        child: Material(
+                          key: const ValueKey('results-quick-scroll-top'),
+                          color: DytavaColors.primary,
+                          elevation: 4,
+                          shape: const CircleBorder(),
+                          child: InkWell(
+                            customBorder: const CircleBorder(),
+                            onTap: () => _scrollController.animateTo(
+                              0,
+                              duration: const Duration(milliseconds: 300),
+                              curve: Curves.easeOutCubic,
+                            ),
+                            child: const SizedBox(
+                              width: 42,
+                              height: 42,
+                              child: Icon(
+                                Icons.arrow_upward_rounded,
+                                color: Colors.white,
+                                size: 22,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
               ),
               bottomBar,
@@ -1070,7 +1164,6 @@ class _ResultsScreenViewState extends State<ResultsScreenView> {
     final textScale = MediaQuery.textScalerOf(context).scale(1.0);
     final screenWidth = MediaQuery.sizeOf(context).width;
     final stackCompact = screenWidth < 360 || textScale > 1.35;
-    final sideBySideSecondary = screenWidth >= 560 && textScale <= 1.35;
 
     Widget buildPairOrStack(Widget first, Widget second) {
       if (stackCompact) {
@@ -1087,168 +1180,6 @@ class _ResultsScreenViewState extends State<ResultsScreenView> {
         ],
       );
     }
-
-    final structuralCard = Container(
-      key: const ValueKey('overview-structural-card'),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        color: palette.surface,
-        borderRadius: BorderRadius.circular(13),
-        border: Border.all(color: palette.subtleBorder),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            l10n.structuralChangesTitle,
-            style: TextStyle(
-              fontFamily: DytavaTypography.primaryFont,
-              fontSize: 11.5,
-              fontWeight: FontWeight.w700,
-              color: palette.textSecondary,
-            ),
-          ),
-          const SizedBox(height: 6),
-          buildPairOrStack(
-            _buildUnitStatTile(
-              key: const ValueKey('overview-rows-added-tile'),
-              palette: palette,
-              label: l10n.rowsAddedLabel,
-              value: _formatInteger(addedRowCount, isVietnamese: isVi),
-              valueColor: addedRowCount > 0
-                  ? (palette.isDark ? palette.added : const Color(0xFF0E7A3E))
-                  : palette.textPrimary,
-              onTap: addedRowCount > 0
-                  ? () => _select(ResultsChangeFilter.rowsAdded)
-                  : null,
-            ),
-            _buildUnitStatTile(
-              key: const ValueKey('overview-rows-removed-tile'),
-              palette: palette,
-              label: l10n.rowsRemovedLabel,
-              value: _formatInteger(removedRowCount, isVietnamese: isVi),
-              valueColor: removedRowCount > 0
-                  ? (palette.isDark ? palette.removed : const Color(0xFFB93829))
-                  : palette.textPrimary,
-              onTap: removedRowCount > 0
-                  ? () => _select(ResultsChangeFilter.rowsRemoved)
-                  : null,
-            ),
-          ),
-          if (addedColCount > 0 || removedColCount > 0) ...[
-            const SizedBox(height: 6),
-            buildPairOrStack(
-              _buildUnitStatTile(
-                key: const ValueKey('overview-cols-added-tile'),
-                palette: palette,
-                label: l10n.columnsAddedLabel,
-                value: _formatInteger(addedColCount, isVietnamese: isVi),
-                valueColor: addedColCount > 0
-                    ? (palette.isDark ? palette.added : const Color(0xFF0E7A3E))
-                    : palette.textPrimary,
-                onTap: addedColCount > 0
-                    ? () => _select(ResultsChangeFilter.rowsAdded)
-                    : null,
-              ),
-              _buildUnitStatTile(
-                key: const ValueKey('overview-cols-removed-tile'),
-                palette: palette,
-                label: l10n.columnsRemovedLabel,
-                value: _formatInteger(removedColCount, isVietnamese: isVi),
-                valueColor: removedColCount > 0
-                    ? (palette.isDark
-                          ? palette.removed
-                          : const Color(0xFFB93829))
-                    : palette.textPrimary,
-                onTap: removedColCount > 0
-                    ? () => _select(ResultsChangeFilter.rowsRemoved)
-                    : null,
-              ),
-            ),
-          ],
-          if (addedSheetCount > 0 || removedSheetCount > 0) ...[
-            const SizedBox(height: 6),
-            buildPairOrStack(
-              _buildUnitStatTile(
-                key: const ValueKey('overview-sheets-added-tile'),
-                palette: palette,
-                label: l10n.sheetsAddedLabel,
-                value: _formatInteger(addedSheetCount, isVietnamese: isVi),
-                valueColor: palette.added,
-                onTap: addedSheetCount > 0
-                    ? () => _select(ResultsChangeFilter.rowsAdded)
-                    : null,
-              ),
-              _buildUnitStatTile(
-                key: const ValueKey('overview-sheets-removed-tile'),
-                palette: palette,
-                label: l10n.sheetsRemovedLabel,
-                value: _formatInteger(removedSheetCount, isVietnamese: isVi),
-                valueColor: palette.removed,
-                onTap: removedSheetCount > 0
-                    ? () => _select(ResultsChangeFilter.rowsRemoved)
-                    : null,
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-
-    final verificationCard = Container(
-      key: const ValueKey('overview-verification-card'),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        color: palette.surface,
-        borderRadius: BorderRadius.circular(13),
-        border: Border.all(color: palette.subtleBorder),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            l10n.needsVerificationTitle,
-            style: TextStyle(
-              fontFamily: DytavaTypography.primaryFont,
-              fontSize: 11.5,
-              fontWeight: FontWeight.w700,
-              color: palette.textSecondary,
-            ),
-          ),
-          const SizedBox(height: 6),
-          _buildUnitStatTile(
-            key: const ValueKey('overview-unresolved-records-tile'),
-            palette: palette,
-            label: l10n.unresolvedRecordGroupsLabel,
-            value: _formatInteger(
-              unresolvedRecordGroupCount,
-              isVietnamese: isVi,
-            ),
-            valueColor: unresolvedRecordGroupCount > 0
-                ? (palette.isDark
-                      ? palette.unresolved
-                      : const Color(0xFF92400E))
-                : palette.textPrimary,
-            onTap: unresolvedRecordGroupCount > 0
-                ? () => _select(ResultsChangeFilter.unresolvedRecords)
-                : null,
-          ),
-          if (unresolvedCellCount > 0) ...[
-            const SizedBox(height: 6),
-            _buildUnitStatTile(
-              key: const ValueKey('overview-unresolved-cells-tile'),
-              palette: palette,
-              label: l10n.unresolvedCellsLabel,
-              value: _formatInteger(unresolvedCellCount, isVietnamese: isVi),
-              valueColor: palette.isDark
-                  ? palette.unresolved
-                  : const Color(0xFF92400E),
-              onTap: () => _select(ResultsChangeFilter.unresolved),
-            ),
-          ],
-        ],
-      ),
-    );
 
     return Column(
       key: const ValueKey('results-overview-section'),
@@ -1441,7 +1372,7 @@ class _ResultsScreenViewState extends State<ResultsScreenView> {
                       ),
                     ],
                   ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 6),
                 buildPairOrStack(
                   _buildHeroCellStatTile(
                     key: const ValueKey('overview-compared-cells-tile'),
@@ -1467,23 +1398,161 @@ class _ResultsScreenViewState extends State<ResultsScreenView> {
             ),
           ),
         ),
-        const SizedBox(height: 8),
-        // 2. THAY ĐỔI CẤU TRÚC & 3. CẦN XÁC MINH
-        if (sideBySideSecondary)
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(child: structuralCard),
-              const SizedBox(width: 8),
-              Expanded(child: verificationCard),
-            ],
-          )
-        else ...[
-          structuralCard,
-          const SizedBox(height: 8),
-          verificationCard,
-        ],
+        const SizedBox(height: 6),
+        // Compact 1-strip secondary stats (replaces two stacked cards to keep stats ~1/3 screen)
+        Wrap(
+          key: const ValueKey('overview-compact-secondary-strip'),
+          spacing: 6,
+          runSpacing: 6,
+          children: [
+            _buildCompactStatPill(
+              key: const ValueKey('overview-rows-added-tile'),
+              palette: palette,
+              label: isVi ? 'Dòng thêm' : 'Rows +',
+              value: _formatInteger(addedRowCount, isVietnamese: isVi),
+              valueColor: addedRowCount > 0
+                  ? (palette.isDark ? palette.added : const Color(0xFF0E7A3E))
+                  : palette.textPrimary,
+              onTap: addedRowCount > 0
+                  ? () => _select(ResultsChangeFilter.rowsAdded)
+                  : null,
+            ),
+            _buildCompactStatPill(
+              key: const ValueKey('overview-rows-removed-tile'),
+              palette: palette,
+              label: isVi ? 'Dòng xóa' : 'Rows -',
+              value: _formatInteger(removedRowCount, isVietnamese: isVi),
+              valueColor: removedRowCount > 0
+                  ? (palette.isDark ? palette.removed : const Color(0xFFB93829))
+                  : palette.textPrimary,
+              onTap: removedRowCount > 0
+                  ? () => _select(ResultsChangeFilter.rowsRemoved)
+                  : null,
+            ),
+            _buildCompactStatPill(
+              key: const ValueKey('overview-unresolved-records-tile'),
+              palette: palette,
+              label: isVi ? 'Chưa xác định' : 'Unresolved',
+              value: _formatInteger(
+                unresolvedRecordGroupCount,
+                isVietnamese: isVi,
+              ),
+              valueColor: unresolvedRecordGroupCount > 0
+                  ? (palette.isDark
+                        ? palette.unresolved
+                        : const Color(0xFF92400E))
+                  : palette.textPrimary,
+              onTap: unresolvedRecordGroupCount > 0
+                  ? () => _select(ResultsChangeFilter.unresolvedRecords)
+                  : null,
+            ),
+            if (addedColCount > 0)
+              _buildCompactStatPill(
+                key: const ValueKey('overview-cols-added-tile'),
+                palette: palette,
+                label: l10n.columnsAddedLabel,
+                value: _formatInteger(addedColCount, isVietnamese: isVi),
+                valueColor: palette.isDark
+                    ? palette.added
+                    : const Color(0xFF0E7A3E),
+                onTap: () => _select(ResultsChangeFilter.rowsAdded),
+              ),
+            if (removedColCount > 0)
+              _buildCompactStatPill(
+                key: const ValueKey('overview-cols-removed-tile'),
+                palette: palette,
+                label: l10n.columnsRemovedLabel,
+                value: _formatInteger(removedColCount, isVietnamese: isVi),
+                valueColor: palette.isDark
+                    ? palette.removed
+                    : const Color(0xFFB93829),
+                onTap: () => _select(ResultsChangeFilter.rowsRemoved),
+              ),
+            if (addedSheetCount > 0)
+              _buildCompactStatPill(
+                key: const ValueKey('overview-sheets-added-tile'),
+                palette: palette,
+                label: l10n.sheetsAddedLabel,
+                value: _formatInteger(addedSheetCount, isVietnamese: isVi),
+                valueColor: palette.added,
+                onTap: () => _select(ResultsChangeFilter.rowsAdded),
+              ),
+            if (removedSheetCount > 0)
+              _buildCompactStatPill(
+                key: const ValueKey('overview-sheets-removed-tile'),
+                palette: palette,
+                label: l10n.sheetsRemovedLabel,
+                value: _formatInteger(removedSheetCount, isVietnamese: isVi),
+                valueColor: palette.removed,
+                onTap: () => _select(ResultsChangeFilter.rowsRemoved),
+              ),
+            if (unresolvedCellCount > 0)
+              _buildCompactStatPill(
+                key: const ValueKey('overview-unresolved-cells-tile'),
+                palette: palette,
+                label: l10n.unresolvedCellsLabel,
+                value: _formatInteger(unresolvedCellCount, isVietnamese: isVi),
+                valueColor: palette.isDark
+                    ? palette.unresolved
+                    : const Color(0xFF92400E),
+                onTap: () => _select(ResultsChangeFilter.unresolved),
+              ),
+          ],
+        ),
       ],
+    );
+  }
+
+  Widget _buildCompactStatPill({
+    required Key key,
+    required DytavaPalette palette,
+    required String label,
+    required String value,
+    required Color valueColor,
+    VoidCallback? onTap,
+  }) {
+    return Material(
+      color: palette.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(10),
+        side: BorderSide(color: palette.subtleBorder),
+      ),
+      child: InkWell(
+        key: key,
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(10),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: DytavaTypography.primaryFont,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w500,
+                    color: palette.textSecondary,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Text(
+                value,
+                style: TextStyle(
+                  fontFamily: DytavaTypography.primaryFont,
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w800,
+                  color: valueColor,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
@@ -1550,65 +1619,6 @@ class _ResultsScreenViewState extends State<ResultsScreenView> {
     );
   }
 
-  Widget _buildUnitStatTile({
-    required Key key,
-    required DytavaPalette palette,
-    required String label,
-    required String value,
-    required Color valueColor,
-    VoidCallback? onTap,
-  }) {
-    return Material(
-      type: MaterialType.transparency,
-      child: InkWell(
-        key: key,
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(9),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          decoration: BoxDecoration(
-            color: palette.surfaceMuted,
-            borderRadius: BorderRadius.circular(9),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Text(
-                  label,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontFamily: DytavaTypography.primaryFont,
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w500,
-                    color: palette.textPrimary,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Flexible(
-                flex: 0,
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    value,
-                    style: TextStyle(
-                      fontFamily: DytavaTypography.primaryFont,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w800,
-                      color: valueColor,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
   Widget _buildSheetAndViewToggleRow({
     required AppLocalizations l10n,
     required DytavaPalette palette,
@@ -1617,12 +1627,13 @@ class _ResultsScreenViewState extends State<ResultsScreenView> {
     required ComparisonResult activeTableSheet,
   }) {
     return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Flexible(
+        Expanded(
           child: sheets.isEmpty
               ? Text(
                   l10n.allSheetsCount(1),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: DytavaTypography.titleMedium,
                 )
               : ConstrainedBox(
@@ -1673,6 +1684,38 @@ class _ResultsScreenViewState extends State<ResultsScreenView> {
                   ),
                 ),
         ),
+        if (!isTableView)
+          IconButton(
+            key: const ValueKey('results-search-button'),
+            tooltip: l10n.searchDifferencesHint,
+            visualDensity: VisualDensity.compact,
+            icon: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Icon(
+                  Icons.search_rounded,
+                  size: 21,
+                  color: _viewState.searchQuery.isNotEmpty
+                      ? DytavaColors.primary
+                      : palette.textSecondary,
+                ),
+                if (_viewState.searchQuery.isNotEmpty)
+                  Positioned(
+                    right: -2,
+                    top: -2,
+                    child: Container(
+                      width: 7,
+                      height: 7,
+                      decoration: const BoxDecoration(
+                        color: DytavaColors.primary,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            onPressed: () => _openSearchModal(l10n, palette),
+          ),
         Flexible(
           child: TextButton(
             onPressed: () {
@@ -1702,6 +1745,8 @@ class _ResultsScreenViewState extends State<ResultsScreenView> {
             },
             child: Text(
               isTableView ? l10n.listViewToggle : l10n.tableViewToggle,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontSize: 12.5,
                 color: palette.textSecondary,
@@ -1714,80 +1759,149 @@ class _ResultsScreenViewState extends State<ResultsScreenView> {
     );
   }
 
-  Widget _buildSearchBar(AppLocalizations l10n, DytavaPalette palette) {
-    final hasQuery = _viewState.searchQuery.isNotEmpty;
-    return TextField(
-      key: const ValueKey('results-search-field'),
-      controller: _searchController,
-      onChanged: _onSearchChanged,
-      textInputAction: TextInputAction.search,
-      style: TextStyle(
-        fontFamily: DytavaTypography.primaryFont,
-        fontSize: 13.5,
-        color: palette.textPrimary,
+  Future<void> _openSearchModal(
+    AppLocalizations l10n,
+    DytavaPalette palette,
+  ) async {
+    final isVi = l10n.isVietnamese;
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: palette.surfaceElevated,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      decoration: InputDecoration(
-        isDense: true,
-        filled: true,
-        fillColor: palette.surface,
-        hintText: l10n.searchDifferencesHint,
-        hintStyle: TextStyle(
-          fontFamily: DytavaTypography.primaryFont,
-          fontSize: 13,
-          color: palette.textSecondary,
-        ),
-        prefixIcon: Icon(
-          Icons.search_rounded,
-          size: 19,
-          color: palette.textSecondary,
-        ),
-        suffixIcon: hasQuery
-            ? IconButton(
-                key: const ValueKey('results-search-clear'),
-                tooltip: l10n.clearSearchTooltip,
-                visualDensity: VisualDensity.compact,
-                icon: Icon(
-                  Icons.close_rounded,
-                  size: 18,
-                  color: palette.textSecondary,
-                ),
-                onPressed: _clearSearch,
-              )
-            : null,
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 12,
-          vertical: 11,
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(13),
-          borderSide: BorderSide(color: palette.subtleBorder),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(13),
-          borderSide: const BorderSide(
-            color: DytavaColors.primary,
-            width: 1.4,
-          ),
-        ),
-      ),
+      builder: (sheetCtx) {
+        final bottomInset = MediaQuery.viewInsetsOf(sheetCtx).bottom;
+        return StatefulBuilder(
+          builder: (ctx, setModalState) {
+            final hasQuery = _searchController.text.isNotEmpty;
+            return Padding(
+              padding: EdgeInsets.fromLTRB(16, 14, 16, bottomInset + 16),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        isVi ? 'Tìm kiếm sai khác' : 'Search differences',
+                        style: DytavaTypography.titleMedium,
+                      ),
+                      IconButton(
+                        visualDensity: VisualDensity.compact,
+                        icon: const Icon(Icons.close_rounded, size: 20),
+                        onPressed: () => Navigator.of(sheetCtx).pop(),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  TextField(
+                    key: const ValueKey('results-search-field'),
+                    controller: _searchController,
+                    autofocus: true,
+                    onChanged: (value) {
+                      setModalState(() {});
+                      _onSearchChanged(value);
+                    },
+                    onSubmitted: (_) => Navigator.of(sheetCtx).pop(),
+                    textInputAction: TextInputAction.search,
+                    style: TextStyle(
+                      fontFamily: DytavaTypography.primaryFont,
+                      fontSize: 14,
+                      color: palette.textPrimary,
+                    ),
+                    decoration: InputDecoration(
+                      isDense: true,
+                      filled: true,
+                      fillColor: palette.surface,
+                      hintText: l10n.searchDifferencesHint,
+                      hintStyle: TextStyle(
+                        fontFamily: DytavaTypography.primaryFont,
+                        fontSize: 13,
+                        color: palette.textSecondary,
+                      ),
+                      prefixIcon: Icon(
+                        Icons.search_rounded,
+                        size: 19,
+                        color: palette.textSecondary,
+                      ),
+                      suffixIcon: hasQuery
+                          ? IconButton(
+                              key: const ValueKey('results-search-modal-clear'),
+                              tooltip: l10n.clearSearchTooltip,
+                              visualDensity: VisualDensity.compact,
+                              icon: Icon(
+                                Icons.close_rounded,
+                                size: 18,
+                                color: palette.textSecondary,
+                              ),
+                              onPressed: () {
+                                setModalState(() {});
+                                _clearSearch();
+                              },
+                            )
+                          : null,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 12,
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(13),
+                        borderSide: BorderSide(color: palette.subtleBorder),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(13),
+                        borderSide: const BorderSide(
+                          color: DytavaColors.primary,
+                          width: 1.4,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: DytavaColors.primary,
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    onPressed: () => Navigator.of(sheetCtx).pop(),
+                    child: Text(isVi ? 'Áp dụng' : 'Done'),
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
     );
   }
 
-  Widget _buildBatchStatusFooter({
+  Widget _buildPaginationFooter({
     required AppLocalizations l10n,
     required DytavaPalette palette,
-    required int loadedCount,
+    required int currentPage,
+    required int totalPages,
+    required int pageStart,
+    required int pageEnd,
     required int totalCount,
-    required bool hasMoreBatches,
   }) {
-    final remaining = math.max(0, totalCount - loadedCount);
-    final nextCount = math.min(_batchSize, remaining);
+    final isVi = l10n.isVietnamese;
+    final canPrev = currentPage > 0 && !_loadingDiskBatch;
+    final canNext = currentPage + 1 < totalPages && !_loadingDiskBatch;
+    final summaryText = isVi
+        ? 'Trang ${currentPage + 1} / $totalPages · ${pageStart + 1}–$pageEnd / $totalCount mục'
+        : 'Page ${currentPage + 1} / $totalPages · ${pageStart + 1}–$pageEnd of $totalCount';
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 10),
       child: Column(
         children: [
           Text(
-            l10n.showingLoadedBatchSummary(loadedCount, totalCount),
+            summaryText,
             key: const ValueKey('results-batch-summary'),
             style: TextStyle(
               fontFamily: DytavaTypography.primaryFont,
@@ -1803,13 +1917,40 @@ class _ResultsScreenViewState extends State<ResultsScreenView> {
               height: 20,
               child: CircularProgressIndicator(strokeWidth: 2.2),
             ),
-          ] else if (hasMoreBatches && nextCount > 0) ...[
-            const SizedBox(height: 6),
-            TextButton.icon(
-              key: const ValueKey('results-load-more-batch'),
-              onPressed: _maybeLoadNextBatch,
-              icon: const Icon(Icons.expand_more_rounded, size: 18),
-              label: Text(l10n.loadMoreBatchLabel(nextCount)),
+          ] else if (totalPages > 1) ...[
+            const SizedBox(height: 8),
+            Wrap(
+              alignment: WrapAlignment.center,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 10,
+              runSpacing: 6,
+              children: [
+                OutlinedButton.icon(
+                  key: const ValueKey('results-page-prev'),
+                  onPressed: canPrev
+                      ? () => _goToPage(currentPage - 1, totalPages)
+                      : null,
+                  icon: const Icon(Icons.chevron_left_rounded, size: 18),
+                  label: Text(isVi ? 'Trước' : 'Prev'),
+                ),
+                Text(
+                  '${currentPage + 1} / $totalPages',
+                  style: TextStyle(
+                    fontFamily: DytavaTypography.primaryFont,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    color: palette.textPrimary,
+                  ),
+                ),
+                OutlinedButton.icon(
+                  key: const ValueKey('results-page-next'),
+                  onPressed: canNext
+                      ? () => _goToPage(currentPage + 1, totalPages)
+                      : null,
+                  icon: const Icon(Icons.chevron_right_rounded, size: 18),
+                  label: Text(isVi ? 'Sau' : 'Next'),
+                ),
+              ],
             ),
           ],
         ],

@@ -355,16 +355,15 @@ void main() {
       expect(find.text('Đã xóa 14'), findsOneWidget);
       expect(find.text('Đã xóa 18'), findsNothing);
 
-      // 2. Structural Changes section (12 rows added, 4 rows removed)
-      expect(find.text('Thay đổi cấu trúc'), findsOneWidget);
-      expect(find.text('Dòng được thêm'), findsOneWidget);
+      // 2. Compact secondary strip (12 rows added, 4 rows removed, 3 unresolved record groups)
+      expect(find.byKey(const ValueKey('overview-compact-secondary-strip')), findsOneWidget);
+      expect(find.text('Dòng thêm'), findsOneWidget);
       expect(find.text('12'), findsOneWidget);
-      expect(find.text('Dòng bị xóa'), findsOneWidget);
+      expect(find.text('Dòng xóa'), findsOneWidget);
       expect(find.text('4'), findsOneWidget);
 
-      // 3. Needs Verification section (3 unresolved record groups, not mixed with cells)
-      expect(find.text('Cần xác minh'), findsOneWidget);
-      expect(find.text('Nhóm bản ghi chưa xác định'), findsOneWidget);
+      // 3. Unresolved record groups pill (not mixed with cells)
+      expect(find.text('Chưa xác định'), findsOneWidget);
       expect(find.text('3'), findsOneWidget);
     },
   );
@@ -527,7 +526,9 @@ void main() {
           .length;
       expect(inflatedCards, lessThan(40));
 
-      // 2. Search across SQLite by cell address (B77 -> row 77, col B = 'task', which is mod-75: 'Milestone_Target_75')
+      // 2. Open search modal via icon button and search across SQLite by cell address
+      await tester.tap(find.byKey(const ValueKey('results-search-button')));
+      await tester.pumpAndSettle();
       final searchField = find.byKey(const ValueKey('results-search-field'));
       await tester.enterText(searchField, 'ResearchSheet · B77');
       await _settleDiskUi(tester, flow);
@@ -556,16 +557,20 @@ void main() {
       await _settleDiskUi(tester, flow);
       expect(flow.resultsViewState.cachedDiskTotalCount, 366);
 
-      // Clear search
+      // Close modal and clear search via active query chip
+      await tester.tap(find.text('Áp dụng'));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('results-search-clear')));
       await _settleDiskUi(tester, flow);
       expect(flow.resultsViewState.cachedDiskTotalCount, 7866);
 
-      // 3. Select 'Modified' filter, scroll down to trigger SQLite Batch 2 (50 -> 100 items),
-      // open Detail view on item mod-55 (which is beyond maxInMemoryCells=25!), and return!
+      // 3. Select 'Modified' filter, verify quick-scroll-top appears only after scrolling,
+      // paginate to Page 3 (items 50..74) to load SQLite Batch 2 (50 -> 100 items),
+      // open Detail view on item mod-55, and return!
       await _tapChip(tester, flow, const ValueKey('results-filter-modified'));
       expect(flow.resultsViewState.filter, ResultsChangeFilter.modified);
       expect(flow.resultsViewState.cachedDiskCells.length, 50);
+      expect(find.byKey(const ValueKey('results-quick-scroll-top')), findsNothing);
 
       final scrollableFinder = find
           .descendant(
@@ -574,24 +579,44 @@ void main() {
           )
           .first;
 
-      // Scroll down until batch 2 loads from SQLite and 'change-mod-55' becomes visible
-      for (var step = 0; step < 30; step++) {
+      // Navigate to Page 2 (items 25..49) then Page 3 (items 50..74) using pagination controls
+      for (var p = 0; p < 2; p++) {
+        for (var s = 0; s < 20; s++) {
+          if (find.byKey(const ValueKey('results-page-next')).evaluate().isNotEmpty) {
+            break;
+          }
+          await tester.drag(
+            find.byKey(const ValueKey('results-lazy-scroll-view')),
+            const Offset(0, -600),
+          );
+          await _settleDiskUi(tester, flow);
+        }
+        await tester.ensureVisible(find.byKey(const ValueKey('results-page-next')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('results-page-next')));
+        await _settleDiskUi(tester, flow);
+      }
+
+      expect(flow.resultsViewState.currentPage, 2);
+      expect(flow.resultsViewState.cachedDiskCells.length, greaterThanOrEqualTo(100));
+
+      // Scroll down on Page 3 until 'change-mod-55' is visible and quick-scroll-top appears
+      for (var step = 0; step < 15; step++) {
         if (find.byKey(const ValueKey('change-mod-55')).evaluate().isNotEmpty) {
           break;
         }
         await tester.drag(
           find.byKey(const ValueKey('results-lazy-scroll-view')),
-          const Offset(0, -450),
+          const Offset(0, -400),
         );
         await _settleDiskUi(tester, flow);
       }
-
-      expect(flow.resultsViewState.cachedDiskCells.length, greaterThanOrEqualTo(100));
       expect(find.byKey(const ValueKey('change-mod-55')), findsOneWidget);
+      expect(find.byKey(const ValueKey('results-quick-scroll-top')), findsOneWidget);
 
       final scrollStateBefore = tester.state<ScrollableState>(scrollableFinder);
       final savedOffsetBeforeDetail = scrollStateBefore.position.pixels;
-      expect(savedOffsetBeforeDetail, greaterThan(1000));
+      expect(savedOffsetBeforeDetail, greaterThan(220));
 
       // Tap mod-55 to navigate to DifferenceDetailScreenView (unmounting ResultsScreenView)
       await tester.tap(find.byKey(const ValueKey('change-mod-55')));
@@ -604,8 +629,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(flow.screen, WorkflowScreen.results);
 
-      // Verify filter, loaded batch count, scroll offset, and visible card mod-55 are preserved!
+      // Verify filter, page, scroll offset, and visible card mod-55 are preserved!
       expect(flow.resultsViewState.filter, ResultsChangeFilter.modified);
+      expect(flow.resultsViewState.currentPage, 2);
       final scrollStateAfter = tester.state<ScrollableState>(scrollableFinder);
       expect(
         scrollStateAfter.position.pixels,
