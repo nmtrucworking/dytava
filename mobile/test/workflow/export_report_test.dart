@@ -420,4 +420,67 @@ void main() {
     expect(flow.exportState, ExportState.failed);
     expect(flow.issue?.code, 'EXPORT_RAW_VALUES_NOT_PERSISTED');
   });
+
+  test('dytavaReportPdf splits oversized >2500-char cells without TooManyPagesException', () async {
+    final longText = List.generate(60, (i) => 'Line ${i + 1}: Dữ liệu mô tả chi tiết dài để kiểm tra ngắt trang PDF').join('\n');
+    final plan = FrozenPlan(
+      'long-cell-pdf',
+      1,
+      InputSnapshot(
+        id: 'A',
+        binding: const ImportBinding('A', 1, 1, 1),
+        fields: const [TableField('Notes', 'Notes')],
+        fullValidation: true,
+        ocrReviewed: false,
+        records: [
+          TableRecord('r1', 0, {'Notes': SourceCell(CellKind.text, rawLexeme: longText)}, {'Notes': 'A!A2'}),
+        ],
+      ),
+      InputSnapshot(
+        id: 'B',
+        binding: const ImportBinding('B', 1, 1, 1),
+        fields: const [TableField('Notes', 'Notes')],
+        fullValidation: true,
+        ocrReviewed: false,
+        records: [
+          TableRecord('r1', 0, {'Notes': const SourceCell(CellKind.text, rawLexeme: 'Short')}, {'Notes': 'B!A2'}),
+        ],
+      ),
+      ComparisonConfiguration(
+        mappings: const [FieldMapping('Notes', 'Notes')],
+        rules: const {'Notes': FieldRule(type: SemanticType.freeText, webAuto: true)},
+        mode: MatchingMode.positional,
+      ),
+    );
+    final result = ComparisonResult(
+      id: 'long-cell-result',
+      plan: plan,
+      matchedRecords: 1,
+      cells: [
+        CellDifference(
+          id: 'c1',
+          rowA: 'r1',
+          rowB: 'r1',
+          mapping: const FieldMapping('Notes', 'Notes'),
+          a: SourceCell(CellKind.text, rawLexeme: longText),
+          b: const SourceCell(CellKind.text, rawLexeme: 'Short'),
+          locationA: 'A!A2',
+          locationB: 'B!A2',
+          decision: const ComparisonDecision(
+            status: DecisionStatus.different,
+            ruleId: 'text/lexical_diff',
+            explanation: 'Different',
+          ),
+        ),
+      ],
+      structural: const [],
+      unresolvedRecords: const [],
+    );
+    final exported = await renderMobileReportAsync(
+      result,
+      const ExportRequest(ExportKind.dytavaReportPdf, ExportSelection.fullComparison),
+    );
+    expect(exported.fileName, 'dytava-report.pdf');
+    expect(exported.fileBytes, isNotEmpty);
+  });
 }

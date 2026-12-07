@@ -138,7 +138,7 @@ Future<PreparedExport> renderMergedDiffPdfReport(
     0,
     (acc, s) => acc + math.max(s.alignedRows.length, s.cells.length),
   );
-  final dynamicMaxPages = math.max(200, (totalAlignedRows ~/ 8) + 80);
+  final dynamicMaxPages = math.max(500, totalAlignedRows + 100);
 
   doc.addPage(
     pw.MultiPage(

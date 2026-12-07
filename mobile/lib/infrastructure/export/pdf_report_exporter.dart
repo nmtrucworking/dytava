@@ -122,8 +122,8 @@ Future<PreparedExport> renderDytavaPdfReport(
   }
 
   final dynamicMaxPages = math.max(
-    200,
-    (cells.length ~/ 8) + (result.structural.length ~/ 15) + 50,
+    500,
+    cells.length + result.structural.length + result.unresolvedRecords.length + 100,
   );
 
   doc.addPage(
@@ -269,19 +269,10 @@ Future<PreparedExport> renderDytavaPdfReport(
               },
               data: [
                 for (var i = 0; i < cellChunks[cIdx].length; i++)
-                  () {
-                    final globalIdx = cIdx * chunkSize + i + 1;
-                    final c = cellChunks[cIdx][i];
-                    final loc = c.locationA ?? c.locationB ?? '${c.rowA}->${c.rowB}';
-                    return [
-                      '$globalIdx',
-                      c.decision.status.name.toUpperCase(),
-                      '${c.mapping.fieldA.isNotEmpty ? c.mapping.fieldA : c.mapping.fieldB}\n($loc)',
-                      c.a.rawLexeme ?? '',
-                      c.b.rawLexeme ?? '',
-                      c.decision.ruleId,
-                    ];
-                  }(),
+                  ..._formatCellRowsForPdf(
+                    globalIdx: cIdx * chunkSize + i + 1,
+                    cell: cellChunks[cIdx][i],
+                  ),
               ],
             ),
             pw.SizedBox(height: 8),
@@ -345,4 +336,63 @@ Future<PreparedExport> renderDytavaPdfReport(
     fileName: 'dytava-report.pdf',
     fileBytes: pdfBytes,
   );
+}
+
+List<String> _splitPdfCellText(String text, {int maxChars = 600, int maxLines = 14}) {
+  if (text.isEmpty) return const [''];
+  final lines = text.split('\n');
+  final chunks = <String>[];
+  final current = StringBuffer();
+  var currentLines = 0;
+
+  void flush() {
+    if (current.isNotEmpty) {
+      chunks.add(current.toString());
+      current.clear();
+      currentLines = 0;
+    }
+  }
+
+  for (var i = 0; i < lines.length; i++) {
+    var line = lines[i];
+    while (line.length > maxChars) {
+      if (current.isNotEmpty) flush();
+      chunks.add(line.substring(0, maxChars));
+      line = line.substring(maxChars);
+    }
+    final addedLen = (current.isEmpty ? 0 : 1) + line.length;
+    if (current.isNotEmpty &&
+        (current.length + addedLen > maxChars || currentLines + 1 > maxLines)) {
+      flush();
+    }
+    if (current.isNotEmpty) current.write('\n');
+    current.write(line);
+    currentLines++;
+  }
+  flush();
+  return chunks.isEmpty ? const [''] : chunks;
+}
+
+List<List<String>> _formatCellRowsForPdf({
+  required int globalIdx,
+  required CellDifference cell,
+}) {
+  final loc = cell.locationA ?? cell.locationB ?? '${cell.rowA}->${cell.rowB}';
+  final fieldLabel = cell.mapping.fieldA.isNotEmpty
+      ? cell.mapping.fieldA
+      : cell.mapping.fieldB;
+  final aSlices = _splitPdfCellText(cell.a.rawLexeme ?? '');
+  final bSlices = _splitPdfCellText(cell.b.rawLexeme ?? '');
+  final count = math.max(aSlices.length, bSlices.length);
+  return [
+    for (var k = 0; k < count; k++)
+      [
+        k == 0 ? '$globalIdx' : '',
+        k == 0 ? cell.decision.status.name.toUpperCase() : 'CONT.',
+        k == 0 ? '$fieldLabel\n($loc)' : '($loc)',
+        k < aSlices.length ? aSlices[k] : '',
+        k < bSlices.length ? bSlices[k] : '',
+        k == 0 ? cell.decision.ruleId : '',
+      ],
+  ];
 }
