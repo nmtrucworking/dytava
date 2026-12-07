@@ -169,16 +169,19 @@ class DifferenceDetailScreenView extends StatelessWidget {
                   '${flow.slot(SourceSide.b).artifact?.label ?? (context.l10n.isVietnamese ? "Tệp B" : "File B")} · ${formatCellLocation(flow, cell, SourceSide.b)}',
                   palette,
                 ),
-                _techRow(
-                  context.l10n.originalNormalized,
-                  cell.decision.left?.label ?? '—',
-                  palette,
-                ),
-                _techRow(
-                  context.l10n.updatedNormalized,
-                  cell.decision.right?.label ?? '—',
-                  palette,
-                ),
+                if (cell.a.kind != CellKind.image &&
+                    cell.b.kind != CellKind.image) ...[
+                  _techRow(
+                    context.l10n.originalNormalized,
+                    cell.decision.left?.label ?? '—',
+                    palette,
+                  ),
+                  _techRow(
+                    context.l10n.updatedNormalized,
+                    cell.decision.right?.label ?? '—',
+                    palette,
+                  ),
+                ],
                 if (cell.a.rawLexeme != null &&
                     cell.b.rawLexeme != null &&
                     cell.a.rawLexeme != cell.b.rawLexeme &&
@@ -214,6 +217,7 @@ class DifferenceDetailScreenView extends StatelessWidget {
   }
 
   Widget _sideValueBox({
+    required AppLocalizations l10n,
     required DytavaPalette palette,
     required String label,
     required SourceCell cell,
@@ -252,20 +256,24 @@ class DifferenceDetailScreenView extends StatelessWidget {
             buildRenderedCellImage(
               cell,
               height: 110,
-              showTechnicalDigest: true,
+              showTechnicalDigest: false,
             ),
             const SizedBox(height: 6),
           ],
           SelectableText(
-            cell.rawLexeme ?? '—',
+            cell.kind == CellKind.image
+                ? (cell.imagePlacement == 'drawingAnchor'
+                      ? l10n.placeOverCellsBadge
+                      : l10n.placeInCellBadge)
+                : (cell.rawLexeme ?? '—'),
             style: TextStyle(
-              fontSize: cell.kind == CellKind.image ? 12 : 24,
+              fontSize: cell.kind == CellKind.image ? 13 : 24,
               fontWeight: FontWeight.w800,
               color: palette.textPrimary,
               height: 1.15,
             ),
           ),
-          if (showNorm) ...[
+          if (showNorm && cell.kind != CellKind.image) ...[
             const SizedBox(height: 8),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
@@ -275,7 +283,7 @@ class DifferenceDetailScreenView extends StatelessWidget {
                 border: Border.all(color: borderColor),
               ),
               child: Text(
-                'Norm: $norm',
+                '${l10n.isVietnamese ? "Chuẩn hóa" : "Compared"}: $norm',
                 style: TextStyle(
                   fontSize: 11,
                   fontFamily: 'IBM Plex Mono',
@@ -472,6 +480,7 @@ class DifferenceDetailScreenView extends StatelessWidget {
                       constraints.maxWidth < 300 ||
                       MediaQuery.textScalerOf(context).scale(1.0) > 1.35;
                   final boxA = _sideValueBox(
+                    l10n: context.l10n,
                     palette: palette,
                     label: '${context.l10n.isVietnamese ? "GỐC" : "ORIGINAL"} · A',
                     cell: cell.a,
@@ -481,6 +490,7 @@ class DifferenceDetailScreenView extends StatelessWidget {
                     borderColor: palette.border,
                   );
                   final boxB = _sideValueBox(
+                    l10n: context.l10n,
                     palette: palette,
                     label: '${context.l10n.isVietnamese ? "CẬP NHẬT" : "UPDATED"} · B',
                     cell: cell.b,

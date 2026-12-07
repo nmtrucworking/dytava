@@ -627,7 +627,7 @@ void main() {
       expect(find.text('Floating image'), findsOneWidget);
       expect(
         find.text(
-          'Có 1 biểu đồ trên mặt bảng (gần ô A43) — chỉ so sánh bảng số liệu gốc, không so sánh hình biểu đồ.',
+          'Floating chart (near A43): only underlying table values are compared.',
         ),
         findsOneWidget,
       );

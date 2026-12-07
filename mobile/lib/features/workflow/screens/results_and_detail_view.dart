@@ -2262,10 +2262,10 @@ class _ResultsScreenViewState extends State<ResultsScreenView> {
 
     final colonIndex = warning.indexOf(':');
     final String title;
-    final String description;
+    final String rawDescription;
     if (colonIndex != -1) {
       title = warning.substring(0, colonIndex).trim();
-      description = warning.substring(colonIndex + 1).trim();
+      rawDescription = warning.substring(colonIndex + 1).trim();
     } else {
       title = isChartNotice
           ? l10n.chartFloatingBadge
@@ -2274,8 +2274,30 @@ class _ResultsScreenViewState extends State<ResultsScreenView> {
           : isImageNotice
           ? l10n.placeOverCellsBadge
           : (l10n.isVietnamese ? 'Lưu ý' : 'Notice');
-      description = warning;
+      rawDescription = warning;
     }
+
+    String localizeWarningDescription(String raw) {
+      if (l10n.isVietnamese) return raw;
+      if (isMergedNotice) {
+        return 'Merged cells keep the top-left cell value without auto-filling.';
+      }
+      final anchorMatch = RegExp(r'\(([^)]+)\)').firstMatch(raw);
+      final anchorText = anchorMatch?.group(1)?.replaceAll('gần ô ', 'near ');
+      final where = anchorText != null ? ' ($anchorText)' : '';
+      if (isChartNotice) {
+        return 'Floating chart$where: only underlying table values are compared.';
+      }
+      if (isShapeNotice) {
+        return 'Floating shapes or text boxes$where are not compared.';
+      }
+      if (isImageNotice) {
+        return 'Floating image$where: matched by nearest cell, not fixed inside a cell.';
+      }
+      return raw;
+    }
+
+    final description = localizeWarningDescription(rawDescription);
 
     final (IconData icon, String badgeLabel, Color badgeFg, Color badgeBg) =
         isChartNotice

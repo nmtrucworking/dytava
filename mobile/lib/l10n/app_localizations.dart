@@ -387,13 +387,13 @@ class AppLocalizations {
       ? 'Không tô vùng khác biệt: chuỗi vượt giới hạn hiển thị của màn hình thử nghiệm. Kết luận so sánh được giữ nguyên.'
       : 'Difference highlighting disabled: string exceeds the preview limit. Comparison conclusion remains unchanged.';
   String similarityRatio(String pct) => isVietnamese ? 'Độ tương đồng: $pct%' : 'Similarity: $pct%';
-  String get differenceInString => isVietnamese ? 'Khác biệt trong chuỗi' : 'Differences in string';
+  String get differenceInString => isVietnamese ? 'Điểm khác nhau' : 'What changed';
   String get diffPositionNote => isVietnamese
-      ? 'Vị trí tính trên chuỗi sau chuẩn hóa; vùng khác nằm trong ⟦ ⟧.'
-      : 'Position calculated on normalized string; difference region enclosed in ⟦ ⟧.';
+      ? 'Phần khác nhau được đánh dấu trong ⟦ ⟧.'
+      : 'Changed text is highlighted inside ⟦ ⟧.';
   String get diffLegend => isVietnamese
-      ? '␠ dấu cách · ⇥ tab · ↵ xuống dòng · ␍ về đầu dòng · ⍽ dấu cách không ngắt · ∅ đoạn trống'
-      : '␠ space · ⇥ tab · ↵ newline · ␍ carriage return · ⍽ non-breaking space · ∅ empty';
+      ? '␠ dấu cách · ⇥ tab · ↵ xuống dòng · ∅ trống'
+      : '␠ space · ⇥ tab · ↵ newline · ∅ empty';
   String get placeInCellBadge => isVietnamese
       ? 'Ảnh nằm trong ô'
       : 'Placed in cell';
@@ -614,8 +614,8 @@ class AppLocalizations {
   String get unpairedRow => isVietnamese ? 'Dòng chưa ghép' : 'Unpaired row';
   String get originalImagePlacement => isVietnamese ? 'Vị trí ảnh gốc' : 'Original image placement';
   String get updatedImagePlacement => isVietnamese ? 'Vị trí ảnh cập nhật' : 'Updated image placement';
-  String get originalNormalized => isVietnamese ? 'Gốc (đã chuẩn hóa)' : 'Original normalized';
-  String get updatedNormalized => isVietnamese ? 'Cập nhật (đã chuẩn hóa)' : 'Updated normalized';
+  String get originalNormalized => isVietnamese ? 'Giá trị so sánh (A)' : 'Compared value (A)';
+  String get updatedNormalized => isVietnamese ? 'Giá trị so sánh (B)' : 'Compared value (B)';
 
   // ===========================================================================
   // Settings & History
