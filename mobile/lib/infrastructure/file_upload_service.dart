@@ -581,9 +581,21 @@ abstract final class MobileFileUploadService {
             r,
             {
               for (var c = 0; c < t.headers.length; c++)
-                t.headers[c]:
-                    t.specialCells['$r,$c'] ??
-                    SourceCell(CellKind.text, rawLexeme: t.rows[r][c]),
+                t.headers[c]: () {
+                  final special = t.specialCells['$r,$c'];
+                  if (special != null) return special;
+                  final raw = t.rows[r][c];
+                  if (t.worksheetCells != null && r < t.sourceRows.length) {
+                    final addr = '${_columnLetters(c + 1)}${t.sourceRows[r]}';
+                    final wsValue = t.worksheetCells![addr]?.value;
+                    if (wsValue != null &&
+                        wsValue.kind == CellKind.number &&
+                        wsValue.rawLexeme == raw) {
+                      return SourceCell(CellKind.number, rawLexeme: raw);
+                    }
+                  }
+                  return SourceCell(CellKind.text, rawLexeme: raw);
+                }(),
             },
             {
               for (var c = 0; c < t.headers.length; c++)

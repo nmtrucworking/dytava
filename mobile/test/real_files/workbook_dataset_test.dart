@@ -65,7 +65,11 @@ void main() {
       Directory(root)
           .listSync(recursive: true)
           .whereType<File>()
-          .where((f) => f.path.toLowerCase().endsWith('.xlsx'))
+          .where((f) {
+            final name = f.uri.pathSegments.last;
+            return name.toLowerCase().endsWith('.xlsx') &&
+                !name.startsWith('~\$');
+          })
           .toList()
         ..sort((a, b) => a.path.compareTo(b.path));
   final store = ComparisonDatabase.instance;

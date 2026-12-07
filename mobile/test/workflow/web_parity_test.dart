@@ -679,4 +679,40 @@ void main() {
     expect(r.count(DecisionStatus.different), 0);
     expect(r.count(DecisionStatus.equivalent), 3);
   });
+
+  test('Dytava_Event_Complex_7Sheets real XLSX workflow resolves L7-L9 float artifacts as equivalent', () async {
+    final flow = createMobileWorkflow();
+    addTearDown(flow.dispose);
+    addTearDown(MobileFileUploadService.clear);
+    final a = MobileFileUploadService.processFileBytes(
+      side: SourceSide.a,
+      fileName: 'Dytava_Event_Complex_7Sheets.xlsx',
+      bytes: File('../test-results/Dytava_Event_Complex_7Sheets/Dytava_Event_Complex_7Sheets.xlsx').readAsBytesSync(),
+    );
+    final b = MobileFileUploadService.processFileBytes(
+      side: SourceSide.b,
+      fileName: 'v2-Dytava_Event_Complex_7Sheets.xlsx',
+      bytes: File('../test-results/Dytava_Event_Complex_7Sheets/v2-Dytava_Event_Complex_7Sheets.xlsx').readAsBytesSync(),
+    );
+    await flow.selectSource(SourceSide.a, a.format, a.privateRef, a.fileName);
+    await flow.importSource(SourceSide.a);
+    await flow.selectSource(SourceSide.b, b.format, b.privateRef, b.fileName);
+    await flow.importSource(SourceSide.b);
+    flow.analyzeAndPropose();
+    flow.applyProposal();
+    flow.configure(flow.config.copyWith(
+      mappingConfirmed: true,
+      modeConfirmed: true,
+      policyConfirmed: true,
+      directionConfirmed: true,
+    ));
+    await flow.runComparison();
+    for (final addr in ['03 Thiết bị!L7', '03 Thiết bị!L8', '03 Thiết bị!L9']) {
+      final matches = flow.result!.cells.where((c) => c.locationA == addr || c.locationB == addr).toList();
+      expect(matches, isNotEmpty, reason: 'Expected $addr in comparison result');
+      for (final m in matches) {
+        expect(m.decision.status, DecisionStatus.equivalent, reason: '$addr got ${m.decision.status} (${m.decision.ruleId})');
+      }
+    }
+  });
 }
