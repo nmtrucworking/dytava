@@ -1,25 +1,25 @@
-# Commit: 74870502e4c99f8f920352a16d4b88c2ecbc1a81
-# Date: 2026-12-08T01:21:38+07:00
+# Commit: 1801ad95b6e3f225b927cc47728348e25c9771ba
+# Date: 2026-12-08T01:58:37+07:00
 Analyzing excelcompare_core...
 No issues found!
 00:00 +0: loading test/sheet_mapping_test.dart
 00:00 +0: test/sheet_mapping_test.dart: meaningful names win despite schema changes, generic labels require structure
 00:00 +1: test/semantic_poc_test.dart: 8.5 number vs 8,5 CSV string equivalent with strict source profiles
-00:00 +2: test/spreadsheet_value_test.dart: numeric spelling and scientific notation compare as stored decimals
+00:00 +2: test/semantic_poc_test.dart: 8.5 number vs 8,5 CSV string equivalent with strict source profiles
 00:00 +3: test/spreadsheet_value_test.dart: numeric spelling and scientific notation compare as stored decimals
-00:00 +4: test/sheet_mapping_test.dart: binary content comparison precedes text/number policy and verifies bytes after hash
-00:00 +5: test/sheet_mapping_test.dart: binary content comparison precedes text/number policy and verifies bytes after hash
-00:00 +6: test/spreadsheet_value_test.dart: relative tolerance is exact at the decimal boundary
-00:00 +7: test/spreadsheet_value_test.dart: relative tolerance is exact at the decimal boundary
-00:00 +8: test/semantic_poc_test.dart: boolean aliases must be explicit
-00:00 +9: test/semantic_poc_test.dart: boolean aliases must be explicit
-00:00 +10: test/spreadsheet_value_test.dart: number, text, boolean, error and missing stay distinct
-00:00 +11: test/semantic_poc_test.dart: 10% equals 0.1 with approved scaling
-00:00 +12: test/semantic_poc_test.dart: 10% equals 0.1 with approved scaling
-00:00 +13: test/spreadsheet_value_test.dart: missing formula cache remains unresolved even against itself
-00:00 +14: test/semantic_poc_test.dart: decimal without explicit locale is unresolved
-00:00 +15: test/spreadsheet_value_test.dart: percentage comparison respects zero and explicit tolerance
-00:00 +16: test/spreadsheet_value_test.dart: percentage comparison respects zero and explicit tolerance
-00:00 +17: test/spreadsheet_value_test.dart: percentage comparison respects zero and explicit tolerance
+00:00 +4: test/spreadsheet_value_test.dart: numeric spelling and scientific notation compare as stored decimals
+00:00 +5: test/spreadsheet_value_test.dart: numeric spelling and scientific notation compare as stored decimals
+00:00 +6: test/spreadsheet_value_test.dart: numeric spelling and scientific notation compare as stored decimals
+00:00 +7: test/spreadsheet_value_test.dart: numeric spelling and scientific notation compare as stored decimals
+00:00 +8: test/spreadsheet_value_test.dart: numeric spelling and scientific notation compare as stored decimals
+00:00 +9: test/spreadsheet_value_test.dart: numeric spelling and scientific notation compare as stored decimals
+00:00 +10: test/spreadsheet_value_test.dart: numeric spelling and scientific notation compare as stored decimals
+00:00 +11: test/spreadsheet_value_test.dart: numeric spelling and scientific notation compare as stored decimals
+00:00 +12: test/spreadsheet_value_test.dart: numeric spelling and scientific notation compare as stored decimals
+00:00 +13: test/spreadsheet_value_test.dart: relative tolerance is exact at the decimal boundary
+00:00 +14: test/spreadsheet_value_test.dart: no double rounding for long integers when tolerance is zero
+00:00 +15: test/spreadsheet_value_test.dart: number, text, boolean, error and missing stay distinct
+00:00 +16: test/spreadsheet_value_test.dart: text respects trim and case without numeric coercion
+00:00 +17: test/spreadsheet_value_test.dart: missing formula cache remains unresolved even against itself
 00:00 +18: test/spreadsheet_value_test.dart: percentage comparison respects zero and explicit tolerance
 00:00 +19: All tests passed!

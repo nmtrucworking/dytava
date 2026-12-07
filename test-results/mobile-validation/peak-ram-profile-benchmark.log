@@ -1,0 +1,256 @@
+Resolving dependencies...
+Downloading packages...
+  android_file_picker 2.2.1 (2.3.0 available)
+  archive 3.6.1 (4.7.1 available)
+  cli_util 0.6.1 (0.6.2 available)
+  code_assets 1.2.1 (2.2.0 available)
+  cross_file 0.3.5+5 (0.4.0 available)
+  csv 8.0.0 (8.0.2 available)
+  dbus 0.7.15 (0.8.1 available)
+  decimal 3.2.6 (3.2.7 available)
+  equatable 2.1.0 (3.0.0 available)
+  file_picker 13.4.1 (13.5.0 available)
+  file_picker_darwin 2.5.2 (2.6.0 available)
+  file_picker_linux 2.0.5 (2.0.6 available)
+  file_picker_platform_interface 4.3.0 (4.4.0 available)
+  file_picker_web 4.2.2 (4.2.3 available)
+  flutter_local_notifications 19.5.0 (23.0.4 available)
+  flutter_local_notifications_linux 6.0.0 (9.0.0 available)
+  flutter_local_notifications_platform_interface 9.1.0 (13.0.0 available)
+  flutter_local_notifications_windows 1.0.3 (4.0.1 available)
+  flutter_svg 2.5.0 (2.5.1 available)
+  hooks 2.0.2 (2.2.0 available)
+  image 4.3.0 (4.13.1 available)
+  material_color_utilities 0.13.0 (0.13.1 available)
+  meta 1.18.3 (1.19.0 available)
+  native_toolchain_c 0.19.2 (0.19.6 available)
+  objective_c 9.5.0 (9.6.4 available)
+  pdf 3.12.0 (3.13.1 available)
+  petitparser 7.0.2 (7.3.0 available)
+  qr 3.0.3 (4.0.1 available)
+  rational 2.2.3 (2.3.0 available)
+  record_use 0.6.0 (1.1.1 available)
+  sqlite3 3.5.2 (3.9.3 available)
+  sync_http 0.3.1 (0.3.2 available)
+  test_api 0.7.12 (0.7.15 available)
+  timezone 0.10.1 (0.11.2 available)
+  vector_graphics 1.3.1 (1.3.2 available)
+  vector_graphics_compiler 1.3.6 (1.3.8 available)
+  vector_math 2.4.0 (2.4.4 available)
+  windows_file_picker 2.0.2 (2.1.0 available)
+  xml 6.6.1 (7.2.0 available)
+Got dependencies!
+39 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+Running Gradle task 'assembleProfile'...                        
+WARNING: A restricted method in java.lang.System has been called
+WARNING: java.lang.System::load has been called by net.rubygrapefruit.platform.internal.NativeLibraryLoader in an unnamed module (file:/Users/nguyenminhtruc-mac/.gradle/wrapper/dists/gradle-9.3.1-all/9ot9r568e8zfvvd4mn8rbu1j0/gradle-9.3.1/lib/native-platform-0.22-milestone-29.jar)
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+
+Running Gradle task 'assembleProfile'...                           28,9s
+✓ Built build/app/outputs/flutter-apk/app-profile.apk (62.4MB)
+Installing build/app/outputs/flutter-apk/app-profile.apk...      1.031ms
+Error: ADB exited with exit code 1
+Performing Streamed Install
+
+adb: failed to install /Users/nguyenminhtruc-mac/Developer/Projects/active/excelcompare/mobile/build/app/outputs/flutter-apk/app-profile.apk: Failure [INSTALL_FAILED_VERSION_DOWNGRADE: Downgrade detected: Update version code 1 is older than current 2001]
+Uninstalling old version...
+Installing build/app/outputs/flutter-apk/app-profile.apk...      1.778ms
+W/HWUI    ( 4248): Failed to choose config with EGL_SWAP_BEHAVIOR_PRESERVED, retrying without...
+W/HWUI    ( 4248): Failed to initialize 101010-2 format, error = EGL_SUCCESS
+I/p.dytava.mobile( 4248): Explicit concurrent mark compact GC freed 417KB AllocSpace bytes, 1(20KB) LOS objects, 49% free, 2680KB/5360KB, paused 334us,1.164ms total 90.682ms
+I/p.dytava.mobile( 4248): Compiler allocated 5250KB to compile void android.view.ViewRootImpl.performTraversals()
+I/Choreographer( 4248): Skipped 61 frames!  The application may be doing too much work on its main thread.
+I/p.dytava.mobile( 4248): Explicit concurrent mark compact GC freed 228KB AllocSpace bytes, 1(20KB) LOS objects, 49% free, 2948KB/5896KB, paused 333us,1.489ms total 26.166ms
+VMServiceFlutterDriver: Connecting to Flutter application at http://127.0.0.1:64132/P9CWYc8dV7k=/
+VMServiceFlutterDriver: Isolate found with number: 3990335748860587
+VMServiceFlutterDriver: Isolate 3990335748860587 is runnable.
+VMServiceFlutterDriver: Isolate is paused at start.
+VMServiceFlutterDriver: Attempting to resume isolate
+I/flutter ( 4248): 00:00 +0: (setUpAll)
+VMServiceFlutterDriver: Connected to Flutter application.
+I/flutter ( 4248): 00:00 +1: Peak RAM benchmark across OCR, 50k-cell compare, and PDF export
+I/p.dytava.mobile( 4248): Explicit concurrent mark compact GC freed 429KB AllocSpace bytes, 1(20KB) LOS objects, 49% free, 3257KB/6514KB, paused 407us,1.557ms total 20.760ms
+I/p.dytava.mobile( 4248): Explicit concurrent mark compact GC freed 260KB AllocSpace bytes, 1(20KB) LOS objects, 49% free, 3253KB/6506KB, paused 53us,1.383ms total 19.566ms
+I/p.dytava.mobile( 4248): Explicit concurrent mark compact GC freed 172KB AllocSpace bytes, 1(20KB) LOS objects, 49% free, 3249KB/6498KB, paused 39us,666us total 12.664ms
+I/p.dytava.mobile( 4248): Explicit concurrent mark compact GC freed 168KB AllocSpace bytes, 1(20KB) LOS objects, 49% free, 3249KB/6498KB, paused 112us,1.156ms total 30.246ms
+I/p.dytava.mobile( 4248): Explicit concurrent mark compact GC freed 168KB AllocSpace bytes, 1(20KB) LOS objects, 49% free, 3249KB/6498KB, paused 48us,2.382ms total 16.767ms
+D/ProfileInstaller( 4248): Installing profile for app.dytava.mobile
+I/p.dytava.mobile( 4248): Explicit concurrent mark compact GC freed 252KB AllocSpace bytes, 1(20KB) LOS objects, 49% free, 3261KB/6522KB, paused 87us,1.777ms total 16.892ms
+I/p.dytava.mobile( 4248): Explicit concurrent mark compact GC freed 172KB AllocSpace bytes, 1(20KB) LOS objects, 49% free, 3257KB/6514KB, paused 92us,1.158ms total 16.225ms
+I/p.dytava.mobile( 4248): Explicit concurrent mark compact GC freed 168KB AllocSpace bytes, 1(20KB) LOS objects, 49% free, 3257KB/6514KB, paused 61us,2.055ms total 17.177ms
+I/p.dytava.mobile( 4248): Explicit concurrent mark compact GC freed 168KB AllocSpace bytes, 1(20KB) LOS objects, 49% free, 3257KB/6514KB, paused 245us,2.660ms total 25.637ms
+I/p.dytava.mobile( 4248): Explicit concurrent mark compact GC freed 168KB AllocSpace bytes, 1(20KB) LOS objects, 49% free, 3257KB/6514KB, paused 38us,2.626ms total 14.555ms
+I/p.dytava.mobile( 4248): Explicit concurrent mark compact GC freed 168KB AllocSpace bytes, 1(20KB) LOS objects, 49% free, 3257KB/6514KB, paused 136us,2.499ms total 21.175ms
+I/p.dytava.mobile( 4248): Explicit concurrent mark compact GC freed 168KB AllocSpace bytes, 1(20KB) LOS objects, 49% free, 3257KB/6514KB, paused 37us,2.274ms total 17.974ms
+I/p.dytava.mobile( 4248): Explicit concurrent mark compact GC freed 168KB AllocSpace bytes, 1(20KB) LOS objects, 49% free, 3257KB/6514KB, paused 54us,897us total 10.631ms
+I/p.dytava.mobile( 4248): Explicit concurrent mark compact GC freed 168KB AllocSpace bytes, 1(20KB) LOS objects, 49% free, 3257KB/6514KB, paused 195us,2.228ms total 13.967ms
+I/p.dytava.mobile( 4248): Explicit concurrent mark compact GC freed 168KB AllocSpace bytes, 1(20KB) LOS objects, 49% free, 3257KB/6514KB, paused 65us,1.447ms total 13.703ms
+I/p.dytava.mobile( 4248): Explicit concurrent mark compact GC freed 168KB AllocSpace bytes, 1(20KB) LOS objects, 49% free, 3257KB/6514KB, paused 103us,2.043ms total 14.211ms
+I/p.dytava.mobile( 4248): Explicit concurrent mark compact GC freed 168KB AllocSpace bytes, 1(20KB) LOS objects, 49% free, 3257KB/6514KB, paused 138us,2.137ms total 22.551ms
+I/p.dytava.mobile( 4248): Explicit concurrent mark compact GC freed 168KB AllocSpace bytes, 1(20KB) LOS objects, 49% free, 3257KB/6514KB, paused 113us,1.945ms total 16.441ms
+I/p.dytava.mobile( 4248): Explicit concurrent mark compact GC freed 168KB AllocSpace bytes, 1(20KB) LOS objects, 49% free, 3257KB/6514KB, paused 53us,1.440ms total 17.747ms
+I/p.dytava.mobile( 4248): Explicit concurrent mark compact GC freed 168KB AllocSpace bytes, 1(20KB) LOS objects, 49% free, 3257KB/6514KB, paused 39us,1.136ms total 9.908ms
+I/p.dytava.mobile( 4248): Explicit concurrent mark compact GC freed 188KB AllocSpace bytes, 1(20KB) LOS objects, 49% free, 3289KB/6578KB, paused 105us,1.152ms total 8.873ms
+D/DecoupledTextDelegate( 4248): Start loading thick OCR module.
+I/DynamiteModule( 4248): Considering local module com.google.mlkit.dynamite.text.latin:10000 and remote module com.google.mlkit.dynamite.text.latin:0
+I/DynamiteModule( 4248): Selected local version of com.google.mlkit.dynamite.text.latin
+D/TransportRuntime.SQLiteEventStore( 4248): Storing event with priority=VERY_LOW, name=FIREBASE_ML_SDK for destination cct
+D/TransportRuntime.JobInfoScheduler( 4248): Scheduling upload for context TransportContext(cct, VERY_LOW, MSRodHRwczovL2ZpcmViYXNlbG9nZ2luZy5nb29nbGVhcGlzLmNvbS92MGNjL2xvZy9iYXRjaD9mb3JtYXQ9anNvbl9wcm90bzNc) with jobId=-638573563 in 86400000ms(Backend next call timestamp 0). Attempt 1
+D/nativeloader( 4248): Load /data/app/~~Wh63kU2wdc9GTdOGb--JyQ==/app.dytava.mobile-0MLjeEPcsPc-4xgFjMCSgA==/base.apk!/lib/arm64-v8a/libmlkit_google_ocr_pipeline.so using ns clns-7 from class loader (caller=/data/app/~~Wh63kU2wdc9GTdOGb--JyQ==/app.dytava.mobile-0MLjeEPcsPc-4xgFjMCSgA==/base.apk!classes16.dex): ok
+D/TransportRuntime.SQLiteEventStore( 4248): Storing event with priority=DEFAULT, name=FIREBASE_ML_SDK for destination cct
+I/native  ( 4248): I0000 00:00:1796669882.762460    4456 asset_manager_util.cc:61] Created global reference to asset manager.
+D/TransportRuntime.JobInfoScheduler( 4248): Scheduling upload for context TransportContext(cct, DEFAULT, MSRodHRwczovL2ZpcmViYXNlbG9nZ2luZy5nb29nbGVhcGlzLmNvbS92MGNjL2xvZy9iYXRjaD9mb3JtYXQ9anNvbl9wcm90bzNc) with jobId=-643554300 in 30000ms(Backend next call timestamp 0). Attempt 1
+D/TransportRuntime.SQLiteEventStore( 4248): Storing event with priority=VERY_LOW, name=FIREBASE_ML_SDK for destination cct
+D/TransportRuntime.JobInfoScheduler( 4248): Upload for context TransportContext(cct, VERY_LOW, MSRodHRwczovL2ZpcmViYXNlbG9nZ2luZy5nb29nbGVhcGlzLmNvbS92MGNjL2xvZy9iYXRjaD9mb3JtYXQ9anNvbl9wcm90bzNc) is already scheduled. Returning...
+I/Manager ( 4248): DeviceManager::DeviceManager
+W/ServerFlag( 4248): Failed to parse result of GetServerConfigurableFlag, errno=34
+I/Manager ( 4248): findAvailableDevices
+W/p.dytava.mobile( 4248): AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. This might not be intended. AIBinder_DeathRecipient_setOnUnlinked should be called first.
+W/p.dytava.mobile( 4248): AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. This might not be intended. AIBinder_DeathRecipient_setOnUnlinked should be called first.
+I/Manager ( 4248): Found interface nnapi-sample_all (version = JUST_AN_EXAMPLE)
+I/Manager ( 4248): Found interface nnapi-sample_quant (version = JUST_AN_EXAMPLE)
+I/Manager ( 4248): Found interface nnapi-sample_sl_shim (version = JUST_AN_EXAMPLE)
+W/libc    ( 4248): Access denied finding property "ro.hardware.chipname"
+I/native  ( 4248): I0000 00:00:1796669882.858917    4458 resource_manager.cc:23] Number of optimal threads: 4
+I/native  ( 4248): I0000 00:00:1796669882.859192    4458 text_detector_thread_pool_context.cc:38] Compute manager max in flight region detector overwrite: 1
+I/native  ( 4248): I0000 00:00:1796669882.859426    4458 common_util.h:41] Resizing Thread Pool: ocr_det_0 to 3
+I/native  ( 4248): I0000 00:00:1796669882.859577    4459 text_classifier.cc:32] Creating classifier TfliteTextClassifier
+I/native  ( 4248): I0000 00:00:1796669882.860465    4459 common_util.h:41] Resizing Thread Pool: ocr_segm to 3
+I/native  ( 4248): I0000 00:00:1796669882.861556    4458 tflite_detector_client_with_shape_cache.cc:76] Interpreter threads: 4
+I/tflite  ( 4248): Initialized TensorFlow Lite runtime.
+I/native  ( 4248): I0000 00:00:1796669882.867127    4459 tflite_lstm_client_base.cc:371] Resizing interpreter pool to 4
+I/native  ( 4248): I0000 00:00:1796669882.870624    4459 multi_pass_line_recognition_mutator.cc:342] Preloading recognizers.
+I/tflite  ( 4248): Created TensorFlow Lite XNNPACK delegate for CPU.
+I/tflite  ( 4248): Replacing 44 out of 46 node(s) with delegate (TfLiteXNNPackDelegate) node, yielding 3 partitions for the whole graph.
+I/native  ( 4248): I0000 00:00:1796669882.874018    4469 tflite_model_pooled_runner.cc:625] Loading mlkit-google-ocr-models/gocr/gocr_models/line_recognition_legacy_mobile/Latn_ctc/optical/conv_model.fb
+I/native  ( 4248): I0000 00:00:1796669882.874756    4458 tflite_detector_client_with_shape_cache.cc:105] Caching size: 10
+I/native  ( 4248): I0000 00:00:1796669882.874909    4469 tflite_model_pooled_runner.cc:636] Loading mlkit-google-ocr-models/gocr/gocr_models/line_recognition_legacy_mobile/Latn_ctc/optical/lstm_model.fb
+I/native  ( 4248): I0000 00:00:1796669882.877747    4458 tflite_model_pooled_runner.cc:625] Loading mlkit-google-ocr-models/gocr/layout/line_splitting_custom_ops/model.tflite
+I/native  ( 4248): I0000 00:00:1796669882.878163    4458 tflite_model_pooled_runner.cc:836] Resizing interpreter pool to 1
+I/native  ( 4248): I0000 00:00:1796669882.878497    4458 tflite_model_pooled_runner.cc:625] Loading mlkit-google-ocr-models/gocr/layout/line_clustering_custom_ops/model.tflite
+I/native  ( 4248): I0000 00:00:1796669882.878911    4458 tflite_model_pooled_runner.cc:836] Resizing interpreter pool to 1
+I/native  ( 4248): I0000 00:00:1796669882.881629    4469 tflite_model_pooled_runner.cc:836] Resizing interpreter pool to 4
+I/native  ( 4248): I0000 00:00:1796669882.884039    4469 mobile_langid_v2.cc:58] MobileLangID V2 initialized.
+I/native  ( 4248): I0000 00:00:1796669882.884132    4469 multi_pass_line_recognition_mutator.cc:364] Finished preloading a recognizer for "Latn"
+I/native  ( 4248): I0000 00:00:1796669882.884470    4459 multi_pass_line_recognition_mutator.cc:398] Finished preloading recognizers.
+D/PipelineManager( 4248): Start process bitmap
+I/native  ( 4248): I0000 00:00:1796669882.888236    4456 scheduler.cc:693] ImageMetadata: 2358x700
+I/tflite  ( 4248): Replacing 44 out of 46 node(s) with delegate (TfLiteXNNPackDelegate) node, yielding 3 partitions for the whole graph.
+I/tflite  ( 4248): Replacing 44 out of 46 node(s) with delegate (TfLiteXNNPackDelegate) node, yielding 3 partitions for the whole graph.
+I/tflite  ( 4248): Replacing 44 out of 46 node(s) with delegate (TfLiteXNNPackDelegate) node, yielding 3 partitions for the whole graph.
+I/tflite  ( 4248): Replacing 44 out of 46 node(s) with delegate (TfLiteXNNPackDelegate) node, yielding 3 partitions for the whole graph.
+I/tflite  ( 4248): Replacing 44 out of 46 node(s) with delegate (TfLiteXNNPackDelegate) node, yielding 3 partitions for the whole graph.
+I/tflite  ( 4248): Replacing 44 out of 46 node(s) with delegate (TfLiteXNNPackDelegate) node, yielding 3 partitions for the whole graph.
+D/PipelineManager( 4248): OCR process succeeded via visionkit pipeline.
+D/TransportRuntime.SQLiteEventStore( 4248): Storing event with priority=VERY_LOW, name=FIREBASE_ML_SDK for destination cct
+D/TransportRuntime.JobInfoScheduler( 4248): Upload for context TransportContext(cct, VERY_LOW, MSRodHRwczovL2ZpcmViYXNlbG9nZ2luZy5nb29nbGVhcGlzLmNvbS92MGNjL2xvZy9iYXRjaD9mb3JtYXQ9anNvbl9wcm90bzNc) is already scheduled. Returning...
+D/TransportRuntime.SQLiteEventStore( 4248): Storing event with priority=VERY_LOW, name=FIREBASE_ML_SDK for destination cct
+D/TransportRuntime.JobInfoScheduler( 4248): Upload for context TransportContext(cct, VERY_LOW, MSRodHRwczovL2ZpcmViYXNlbG9nZ2luZy5nb29nbGVhcGlzLmNvbS92MGNjL2xvZy9iYXRjaD9mb3JtYXQ9anNvbl9wcm90bzNc) is already scheduled. Returning...
+I/p.dytava.mobile( 4248): Explicit concurrent mark compact GC freed 1964KB AllocSpace bytes, 6(584KB) LOS objects, 49% free, 4137KB/8274KB, paused 67us,1.072ms total 18.074ms
+I/p.dytava.mobile( 4248): Explicit concurrent mark compact GC freed 176KB AllocSpace bytes, 1(20KB) LOS objects, 49% free, 4129KB/8258KB, paused 70us,747us total 11.514ms
+I/p.dytava.mobile( 4248): Explicit concurrent mark compact GC freed 264KB AllocSpace bytes, 1(20KB) LOS objects, 49% free, 4129KB/8258KB, paused 96us,2.056ms total 13.678ms
+I/p.dytava.mobile( 4248): Explicit concurrent mark compact GC freed 260KB AllocSpace bytes, 1(20KB) LOS objects, 49% free, 4917KB/9834KB, paused 92us,10.368ms total 37.282ms
+I/flutter ( 4248): PEAK_RAM_BENCHMARK:{"stages":[{"stage":"baseline","duration_ms":0,"current_rss_bytes":225890304,"current_rss_mb":225.89,"max_rss_bytes":229191680,"max_rss_mb":229.19},{"stage":"after_ocr","duration_ms":13219,"current_rss_bytes":280592384,"current_rss_mb":280.59,"max_rss_bytes":329592832,"max_rss_mb":329.59},{"stage":"after_import_50k_x2","duration_ms":334,"current_rss_bytes":298754048,"current_rss_mb":298.75,"max_rss_bytes":329592832,"max_rss_mb":329.59},{"stage":"after_compare_50k","duration_ms":598,"current_rss_bytes":342614016,"current_rss_mb":342.61,"max_rss_bytes":349323264,"max_rss_mb":349.32},{"stage":"after_pdf_export","duration_ms":1155,"current_rss_bytes":385224704,"current_rss_mb":385.22,"max_rss_bytes":420573184,"max_rss_mb":420.57,"pdf_bytes":496930}]}
+I/flutter ( 4248): 00:15 +2: (tearDownAll)
+I/p.dytava.mobile( 4248): Waiting for a blocking GC Explicit
+I/p.dytava.mobile( 4248): Explicit concurrent mark compact GC freed 224KB AllocSpace bytes, 0(0B) LOS objects, 49% free, 5477KB/10MB, paused 464us,2.148ms total 38.640ms
+I/p.dytava.mobile( 4248): Explicit concurrent mark compact GC freed 3160KB AllocSpace bytes, 0(0B) LOS objects, 49% free, 5409KB/10MB, paused 147us,1.624ms total 22.533ms
+I/p.dytava.mobile( 4248): Explicit concurrent mark compact GC freed 3444KB AllocSpace bytes, 0(0B) LOS objects, 49% free, 5441KB/10MB, paused 70us,1.047ms total 15.727ms
+I/p.dytava.mobile( 4248): Explicit concurrent mark compact GC freed 276KB AllocSpace bytes, 0(0B) LOS objects, 49% free, 5417KB/10MB, paused 93us,1.414ms total 17.953ms
+I/p.dytava.mobile( 4248): Explicit concurrent mark compact GC freed 3124KB AllocSpace bytes, 0(0B) LOS objects, 49% free, 5417KB/10MB, paused 231us,1.803ms total 21.062ms
+I/p.dytava.mobile( 4248): Explicit concurrent mark compact GC freed 568KB AllocSpace bytes, 0(0B) LOS objects, 49% free, 5605KB/10MB, paused 78us,798us total 14.082ms
+I/p.dytava.mobile( 4248): Explicit concurrent mark compact GC freed 3352KB AllocSpace bytes, 0(0B) LOS objects, 49% free, 5381KB/10MB, paused 187us,1.802ms total 20.499ms
+I/p.dytava.mobile( 4248): Waiting for a blocking GC Explicit
+I/p.dytava.mobile( 4248): WaitForGcToComplete blocked Explicit on Background for 41.783ms
+I/p.dytava.mobile( 4248): Explicit concurrent mark compact GC freed 160KB AllocSpace bytes, 0(0B) LOS objects, 49% free, 5413KB/10MB, paused 68us,1.853ms total 24.164ms
+I/p.dytava.mobile( 4248): Explicit concurrent mark compact GC freed 3000KB AllocSpace bytes, 0(0B) LOS objects, 49% free, 5445KB/10MB, paused 245us,2.766ms total 25.328ms
+I/p.dytava.mobile( 4248): Explicit concurrent mark compact GC freed 4656KB AllocSpace bytes, 0(0B) LOS objects, 49% free, 4717KB/9434KB, paused 98us,2.898ms total 19.138ms
+I/p.dytava.mobile( 4248): Explicit concurrent mark compact GC freed 1588KB AllocSpace bytes, 0(0B) LOS objects, 49% free, 5245KB/10MB, paused 113us,1.338ms total 16.838ms
+I/flutter ( 4248): 00:22 +3: All tests passed!
+All tests passed.
+
+# DUMPSYS_MEMINFO_SAMPLES:
+TOTAL PSS:    82603            TOTAL RSS:   211424      TOTAL SWAP (KB):        0
+TOTAL PSS:    82603            TOTAL RSS:   211424      TOTAL SWAP (KB):        0
+TOTAL PSS:    82603            TOTAL RSS:   211424      TOTAL SWAP (KB):        0
+TOTAL PSS:    82603            TOTAL RSS:   211424      TOTAL SWAP (KB):        0
+TOTAL PSS:    82603            TOTAL RSS:   211424      TOTAL SWAP (KB):        0
+TOTAL PSS:    82599            TOTAL RSS:   211420      TOTAL SWAP (KB):        0
+TOTAL PSS:    82599            TOTAL RSS:   211420      TOTAL SWAP (KB):        0
+TOTAL PSS:    82599            TOTAL RSS:   211420      TOTAL SWAP (KB):        0
+TOTAL PSS:    82599            TOTAL RSS:   211420      TOTAL SWAP (KB):        0
+TOTAL PSS:    82599            TOTAL RSS:   211420      TOTAL SWAP (KB):        0
+TOTAL PSS:    82599            TOTAL RSS:   211420      TOTAL SWAP (KB):        0
+TOTAL PSS:    82599            TOTAL RSS:   211420      TOTAL SWAP (KB):        0
+TOTAL PSS:    82599            TOTAL RSS:   211420      TOTAL SWAP (KB):        0
+TOTAL PSS:    82599            TOTAL RSS:   211420      TOTAL SWAP (KB):        0
+TOTAL PSS:    82599            TOTAL RSS:   211420      TOTAL SWAP (KB):        0
+TOTAL PSS:    82599            TOTAL RSS:   211420      TOTAL SWAP (KB):        0
+TOTAL PSS:    82599            TOTAL RSS:   211420      TOTAL SWAP (KB):        0
+TOTAL PSS:    82599            TOTAL RSS:   211420      TOTAL SWAP (KB):        0
+TOTAL PSS:    82599            TOTAL RSS:   211420      TOTAL SWAP (KB):        0
+TOTAL PSS:    82599            TOTAL RSS:   211420      TOTAL SWAP (KB):        0
+TOTAL PSS:    82599            TOTAL RSS:   211420      TOTAL SWAP (KB):        0
+TOTAL PSS:    82599            TOTAL RSS:   211420      TOTAL SWAP (KB):        0
+TOTAL PSS:    82599            TOTAL RSS:   211420      TOTAL SWAP (KB):        0
+TOTAL PSS:    82599            TOTAL RSS:   211420      TOTAL SWAP (KB):        0
+TOTAL PSS:    82599            TOTAL RSS:   211420      TOTAL SWAP (KB):        0
+TOTAL PSS:    82599            TOTAL RSS:   211420      TOTAL SWAP (KB):        0
+TOTAL PSS:    82599            TOTAL RSS:   211420      TOTAL SWAP (KB):        0
+TOTAL PSS:    82599            TOTAL RSS:   211420      TOTAL SWAP (KB):        0
+TOTAL PSS:    82599            TOTAL RSS:   211420      TOTAL SWAP (KB):        0
+TOTAL PSS:    82599            TOTAL RSS:   211420      TOTAL SWAP (KB):        0
+TOTAL PSS:    82599            TOTAL RSS:   211420      TOTAL SWAP (KB):        0
+TOTAL PSS:    82599            TOTAL RSS:   211420      TOTAL SWAP (KB):        0
+TOTAL PSS:    82599            TOTAL RSS:   211420      TOTAL SWAP (KB):        0
+TOTAL PSS:    82599            TOTAL RSS:   211420      TOTAL SWAP (KB):        0
+TOTAL PSS:    82599            TOTAL RSS:   211420      TOTAL SWAP (KB):        0
+TOTAL PSS:    82599            TOTAL RSS:   211420      TOTAL SWAP (KB):        0
+TOTAL PSS:    82599            TOTAL RSS:   211420      TOTAL SWAP (KB):        0
+TOTAL PSS:    82599            TOTAL RSS:   211420      TOTAL SWAP (KB):        0
+TOTAL PSS:    82599            TOTAL RSS:   211420      TOTAL SWAP (KB):        0
+TOTAL PSS:    82599            TOTAL RSS:   211420      TOTAL SWAP (KB):        0
+TOTAL PSS:    82599            TOTAL RSS:   211420      TOTAL SWAP (KB):        0
+TOTAL PSS:    82599            TOTAL RSS:   211420      TOTAL SWAP (KB):        0
+TOTAL PSS:    30074            TOTAL RSS:   123116      TOTAL SWAP (KB):        0
+TOTAL PSS:    90123            TOTAL RSS:   197660      TOTAL SWAP (KB):        0
+TOTAL PSS:    98904            TOTAL RSS:   213100      TOTAL SWAP (KB):        0
+TOTAL PSS:   104689            TOTAL RSS:   221932      TOTAL SWAP (KB):        0
+TOTAL PSS:   118542            TOTAL RSS:   239080      TOTAL SWAP (KB):        0
+TOTAL PSS:   129949            TOTAL RSS:   251780      TOTAL SWAP (KB):        0
+TOTAL PSS:   129059            TOTAL RSS:   250892      TOTAL SWAP (KB):        0
+TOTAL PSS:   130939            TOTAL RSS:   252772      TOTAL SWAP (KB):        0
+TOTAL PSS:   125385            TOTAL RSS:   247220      TOTAL SWAP (KB):        0
+TOTAL PSS:   125653            TOTAL RSS:   247500      TOTAL SWAP (KB):        0
+TOTAL PSS:   126761            TOTAL RSS:   248608      TOTAL SWAP (KB):        0
+TOTAL PSS:   127429            TOTAL RSS:   249168      TOTAL SWAP (KB):        0
+TOTAL PSS:   127637            TOTAL RSS:   249376      TOTAL SWAP (KB):        0
+TOTAL PSS:   128189            TOTAL RSS:   249928      TOTAL SWAP (KB):        0
+TOTAL PSS:   129287            TOTAL RSS:   251028      TOTAL SWAP (KB):        0
+TOTAL PSS:   130281            TOTAL RSS:   251636      TOTAL SWAP (KB):        0
+TOTAL PSS:   130869            TOTAL RSS:   252224      TOTAL SWAP (KB):        0
+TOTAL PSS:   131461            TOTAL RSS:   252816      TOTAL SWAP (KB):        0
+TOTAL PSS:   132065            TOTAL RSS:   253420      TOTAL SWAP (KB):        0
+TOTAL PSS:   132673            TOTAL RSS:   254028      TOTAL SWAP (KB):        0
+TOTAL PSS:   132833            TOTAL RSS:   254188      TOTAL SWAP (KB):        0
+TOTAL PSS:   134069            TOTAL RSS:   255424      TOTAL SWAP (KB):        0
+TOTAL PSS:   134857            TOTAL RSS:   256212      TOTAL SWAP (KB):        0
+TOTAL PSS:   135653            TOTAL RSS:   257008      TOTAL SWAP (KB):        0
+TOTAL PSS:   134734            TOTAL RSS:   256424      TOTAL SWAP (KB):        0
+TOTAL PSS:   192191            TOTAL RSS:   317020      TOTAL SWAP (KB):        0
+TOTAL PSS:   182683            TOTAL RSS:   307512      TOTAL SWAP (KB):        0
+TOTAL PSS:   222935            TOTAL RSS:   347768      TOTAL SWAP (KB):        0
+TOTAL PSS:   262919            TOTAL RSS:   387752      TOTAL SWAP (KB):        0
+TOTAL PSS:   256851            TOTAL RSS:   381804      TOTAL SWAP (KB):        0
+TOTAL PSS:   214591            TOTAL RSS:   339664      TOTAL SWAP (KB):        0
+TOTAL PSS:   215458            TOTAL RSS:   340532      TOTAL SWAP (KB):        0
+TOTAL PSS:   230990            TOTAL RSS:   356080      TOTAL SWAP (KB):        0
+TOTAL PSS:   219086            TOTAL RSS:   344180      TOTAL SWAP (KB):        0
+TOTAL PSS:   218034            TOTAL RSS:   343132      TOTAL SWAP (KB):        0
+TOTAL PSS:   222382            TOTAL RSS:   347480      TOTAL SWAP (KB):        0
+TOTAL PSS:   224702            TOTAL RSS:   349800      TOTAL SWAP (KB):        0
+TOTAL PSS:   223674            TOTAL RSS:   348772      TOTAL SWAP (KB):        0
+TOTAL PSS:   228478            TOTAL RSS:   353576      TOTAL SWAP (KB):        0
+TOTAL PSS:   227458            TOTAL RSS:   352556      TOTAL SWAP (KB):        0
