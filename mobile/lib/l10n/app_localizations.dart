@@ -577,13 +577,13 @@ class AppLocalizations {
   String get exportStepRenderTitle =>
       isVietnamese ? '2. Tạo tệp báo cáo' : '2. Generate report file';
   String get exportStepRenderDesc => isVietnamese
-      ? 'Xử lý định dạng trên tiến trình nền không chặn giao diện'
-      : 'Render formatted output in a background isolate';
+      ? 'Đang tạo tệp báo cáo'
+      : 'Creating report file';
   String get exportStepVerifyTitle =>
-      isVietnamese ? '3. Kiểm tra toàn vẹn' : '3. Verify integrity';
+      isVietnamese ? '3. Kiểm tra tệp' : '3. Verify file';
   String get exportStepVerifyDesc => isVietnamese
-      ? 'Đảm bảo tệp không rỗng và hợp lệ trước khi lưu'
-      : 'Ensure the generated file is complete and valid';
+      ? 'Đảm bảo tệp đầy đủ và hợp lệ'
+      : 'Ensure the file is complete and valid';
   String get exportStepPublishTitle =>
       isVietnamese ? '4. Sẵn sàng lưu về máy' : '4. Ready to save';
   String get exportStepPublishDesc => isVietnamese

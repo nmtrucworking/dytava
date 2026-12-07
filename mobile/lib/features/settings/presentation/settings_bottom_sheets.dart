@@ -69,8 +69,8 @@ Future<void> showCompareModeBottomSheet({
                 const SizedBox(height: 6),
                 Text(
                   l10n.isVietnamese
-                      ? 'Chọn phương thức ghép cặp hàng mặc định khi đối chiếu hai bảng tính.'
-                      : 'Choose the default row matching mode when comparing two spreadsheets.',
+                      ? 'Chọn cách ghép dòng mặc định khi so sánh hai bảng.'
+                      : 'Choose how rows are matched by default.',
                   style: DytavaTypography.bodyMediumOf(context),
                 ),
                 const SizedBox(height: 16),
@@ -84,15 +84,15 @@ Future<void> showCompareModeBottomSheet({
                     MatchingMode.key,
                     l10n.byKeyColumn,
                     l10n.isVietnamese
-                        ? 'Khớp bản ghi qua cột khóa định danh (ID, Mã, SKU).'
-                        : 'Match records using primary key columns (ID, Code, SKU).',
+                        ? 'Khớp dòng theo cột mã (ID, Mã, SKU).'
+                        : 'Match rows by ID or code column.',
                   ),
                   (
                     MatchingMode.orderedSequence,
                     l10n.sequenceAlignment,
                     l10n.isVietnamese
-                        ? 'Căn chỉnh chuỗi tuần tự LCS để nhận diện hàng chèn/xóa.'
-                        : 'Align ordered sequences (LCS) to detect inserted/deleted rows.',
+                        ? 'Tự động phát hiện dòng thêm mới hoặc bị xóa.'
+                        : 'Automatically detect added or deleted rows.',
                   ),
                 ])
                   Padding(
@@ -250,8 +250,8 @@ Future<void> showLocalStorageBottomSheet({
                               children: [
                                 Text(
                                   l10n.isVietnamese
-                                      ? 'Lưu trữ bền vững (Persistent storage)'
-                                      : 'Persistent storage',
+                                      ? 'Bộ nhớ đã lưu'
+                                      : 'Saved on device',
                                   style: TextStyle(
                                     fontFamily: DytavaTypography.primaryFont,
                                     fontSize: 14,
@@ -262,8 +262,8 @@ Future<void> showLocalStorageBottomSheet({
                                 const SizedBox(height: 2),
                                 Text(
                                   l10n.isVietnamese
-                                      ? 'Các phiên đối chiếu và báo cáo đã lưu'
-                                      : 'Saved comparisons and reports',
+                                      ? 'Lịch sử và báo cáo trên máy'
+                                      : 'History and reports',
                                   style: TextStyle(
                                     fontFamily: DytavaTypography.primaryFont,
                                     fontSize: 12,
@@ -359,8 +359,8 @@ Future<void> showLocalStorageBottomSheet({
                           children: [
                             Text(
                               l10n.isVietnamese
-                                  ? 'Bộ nhớ phiên hiện tại (Active session memory)'
-                                  : 'Active session memory',
+                                  ? 'Đang mở'
+                                  : 'Currently open',
                               style: TextStyle(
                                 fontFamily: DytavaTypography.primaryFont,
                                 fontSize: 14,
@@ -371,8 +371,8 @@ Future<void> showLocalStorageBottomSheet({
                             const SizedBox(height: 2),
                             Text(
                               l10n.isVietnamese
-                                  ? 'Dữ liệu làm việc tạm thời (RAM) · Ước tính'
-                                  : 'Temporary working data · Estimated',
+                                  ? 'Bộ nhớ tạm · Ước tính'
+                                  : 'Temporary · Estimated',
                               style: TextStyle(
                                 fontFamily: DytavaTypography.primaryFont,
                                 fontSize: 12,
@@ -420,8 +420,8 @@ Future<void> showLocalStorageBottomSheet({
                           ),
                           child: Text(
                             l10n.isVietnamese
-                                ? 'Chính sách lưu giữ dữ liệu (Data retention)'
-                                : 'Data retention',
+                                ? 'Tùy chọn lưu'
+                                : 'Storage options',
                             style: TextStyle(
                               fontFamily: DytavaTypography.primaryFont,
                               fontSize: 13.5,
@@ -437,8 +437,8 @@ Future<void> showLocalStorageBottomSheet({
                           activeTrackColor: DytavaColors.primary,
                           title: Text(
                             l10n.isVietnamese
-                                ? 'Tự động lưu lịch sử đối chiếu'
-                                : 'Auto-save comparison history',
+                                ? 'Tự động lưu lịch sử'
+                                : 'Auto-save history',
                             style: TextStyle(
                               fontFamily: DytavaTypography.primaryFont,
                               fontSize: 13,
@@ -448,8 +448,8 @@ Future<void> showLocalStorageBottomSheet({
                           ),
                           subtitle: Text(
                             l10n.isVietnamese
-                                ? 'Tự xoá sau 7 ngày. Cảnh báo trước 6 giờ; vuốt sang phải để giữ thêm 4 ngày.'
-                                : 'Auto-delete after 7 days. A 6-hour warning lets you swipe right to keep for 4 more days.',
+                                ? 'Tự xóa sau 7 ngày'
+                                : 'Auto-delete after 7 days',
                             style: TextStyle(
                               fontSize: 11.5,
                               color: palette.textSecondary,
@@ -468,8 +468,8 @@ Future<void> showLocalStorageBottomSheet({
                           activeTrackColor: DytavaColors.primary,
                           title: Text(
                             l10n.isVietnamese
-                                ? 'Lưu giá trị ô gốc trong SQLite'
-                                : 'Store raw cell values in SQLite',
+                                ? 'Lưu nội dung ô khi xem lại'
+                                : 'Save cell text in history',
                             style: TextStyle(
                               fontFamily: DytavaTypography.primaryFont,
                               fontSize: 13,
@@ -479,8 +479,8 @@ Future<void> showLocalStorageBottomSheet({
                           ),
                           subtitle: Text(
                             l10n.isVietnamese
-                                ? 'Mặc định tắt để bảo mật (chỉ lưu thống kê & vị trí). Bật nếu muốn lưu giá trị ô cho lịch sử.'
-                                : 'Off by default for privacy (summary & locations only). Turn on to retain full cell values.',
+                                ? 'Tắt để bảo mật, chỉ lưu vị trí thay đổi'
+                                : 'Off for privacy; saves changed positions only',
                             style: TextStyle(
                               fontSize: 11.5,
                               color: palette.textSecondary,
@@ -603,8 +603,8 @@ Future<void> showPrivacyBottomSheet(BuildContext context) async {
                   children: [
                     Text(
                       l10n.isVietnamese
-                          ? '• Xử lý 100% trên thiết bị (On-device): Bảng tính và ảnh chụp OCR được phân tích trực tiếp trong bộ nhớ cục bộ, không tải lên máy chủ đám mây.'
-                          : '• 100% On-device processing: Spreadsheets and OCR images are analyzed directly on your device without cloud uploads.',
+                          ? '• Xử lý hoàn toàn trên máy: Tệp và ảnh chụp được xử lý trực tiếp trên điện thoại, không gửi lên mạng.'
+                          : '• 100% on your device: Files and photos are processed locally with no cloud uploads.',
                       style: DytavaTypography.bodyMedium.copyWith(
                         color: palette.textPrimary,
                       ),
@@ -612,8 +612,8 @@ Future<void> showPrivacyBottomSheet(BuildContext context) async {
                     const SizedBox(height: 8),
                     Text(
                       l10n.isVietnamese
-                          ? '• Kiểm soát dữ liệu lưu trữ: Lịch sử phiên đối chiếu lưu trong SQLite cục bộ và có thể xóa bất cứ lúc nào tại mục Lưu trữ cục bộ.'
-                          : '• Full storage control: Comparison history is stored in local SQLite and can be cleared anytime in Local storage.',
+                          ? '• Chủ động xóa bất cứ lúc nào: Lịch sử được lưu trên máy và có thể xóa trong mục Lưu trữ & dữ liệu.'
+                          : '• Full control: History is stored on your device and can be cleared anytime in Storage & data.',
                       style: DytavaTypography.bodyMedium.copyWith(
                         color: palette.textPrimary,
                       ),
@@ -621,8 +621,8 @@ Future<void> showPrivacyBottomSheet(BuildContext context) async {
                     const SizedBox(height: 8),
                     Text(
                       l10n.isVietnamese
-                          ? '• Chia sẻ chủ động: Báo cáo CSV/JSON chỉ được xuất và lưu khi bạn chủ động chọn vị trí trên thiết bị.'
-                          : '• Explicit sharing only: CSV/JSON reports are only saved when you explicitly choose a destination on your device.',
+                          ? '• Chỉ lưu khi bạn chọn: Báo cáo chỉ được lưu hoặc chia sẻ khi bạn tự thao tác.'
+                          : '• Explicit sharing only: Reports are only saved or shared when you choose.',
                       style: DytavaTypography.bodyMedium.copyWith(
                         color: palette.textPrimary,
                       ),
@@ -699,22 +699,22 @@ Future<void> showHelpSupportBottomSheet({
                   children: [
                     Text(
                       l10n.isVietnamese
-                          ? '1. Chọn Tệp gốc (A) và Tệp cập nhật (B) định dạng XLSX, CSV, TSV, JSON hoặc quét bảng qua OCR.'
-                          : '1. Select Original File (A) and Updated File (B) in XLSX, CSV, TSV, JSON, or scan a table via OCR.',
+                          ? '1. Chọn Tệp gốc và Tệp cập nhật (Excel, CSV hoặc chụp ảnh bảng).'
+                          : '1. Select Original and Updated files (Excel, CSV, or a table photo).',
                       style: DytavaTypography.bodyMediumOf(sheetContext),
                     ),
                     const SizedBox(height: 8),
                     Text(
                       l10n.isVietnamese
-                          ? '2. Tùy chỉnh Cài đặt so khớp (Tự động khớp, theo Cột khóa ID, hoặc Khớp tuần tự).'
-                          : '2. Customize Matching settings (Auto match, By key column, or Sequence alignment).',
+                          ? '2. Chọn cách đối chiếu phù hợp hoặc giữ chế độ tự động.'
+                          : '2. Choose a matching mode or keep automatic matching.',
                       style: DytavaTypography.bodyMediumOf(sheetContext),
                     ),
                     const SizedBox(height: 8),
                     Text(
                       l10n.isVietnamese
-                          ? '3. Xem kết quả theo danh sách thẻ sai khác hoặc bảng đối chiếu song song và xuất báo cáo CSV/JSON.'
-                          : '3. Inspect differences in card list or side-by-side table view and export CSV/JSON reports.',
+                          ? '3. Xem các điểm khác biệt và xuất báo cáo khi cần.'
+                          : '3. Review differences and export a report anytime.',
                       style: DytavaTypography.bodyMediumOf(sheetContext),
                     ),
                   ],
