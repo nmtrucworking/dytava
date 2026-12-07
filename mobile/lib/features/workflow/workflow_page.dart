@@ -46,6 +46,8 @@ class _WorkflowPageState extends State<WorkflowPage>
   bool _scopeConfirmed = false;
   bool _exportSheetOpen = false;
   String? _notifiedExportAttemptId;
+  String? _dismissedExportBannerAttemptId;
+  Timer? _exportBannerDismissTimer;
   bool _quickProcessing = false;
 
   /// Màn hình tiện ích phụ trợ khi mở từ Trang chủ hoặc AppBar
@@ -97,6 +99,13 @@ class _WorkflowPageState extends State<WorkflowPage>
           completedReceipt.id != _notifiedExportAttemptId;
       if (shouldNotifyInApp) {
         _notifiedExportAttemptId = completedReceipt.id;
+        _exportBannerDismissTimer?.cancel();
+        _exportBannerDismissTimer = Timer(const Duration(seconds: 5), () {
+          if (!mounted) return;
+          setState(() {
+            _dismissedExportBannerAttemptId = completedReceipt.id;
+          });
+        });
         if (!_exportSheetOpen && flow.screen != WorkflowScreen.export) {
           final fileName = completedReceipt.fileName ?? 'report';
           WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -140,6 +149,7 @@ class _WorkflowPageState extends State<WorkflowPage>
   @override
   void dispose() {
     _retentionTimer?.cancel();
+    _exportBannerDismissTimer?.cancel();
     RecentRetentionNotifications.instance.onOpenRecent = null;
     RecentRetentionNotifications.instance.onOpenExport = null;
     WidgetsBinding.instance.removeObserver(this);
@@ -1191,7 +1201,8 @@ class _WorkflowPageState extends State<WorkflowPage>
         flow.resultCurrent &&
         (flow.exportActive ||
             (flow.exportState == ExportState.completed &&
-                flow.receipt != null));
+                flow.receipt != null &&
+                flow.receipt!.id != _dismissedExportBannerAttemptId));
     if (showBackgroundExportBanner) {
       final palette = context.dytavaColors;
       final isRunning = flow.exportActive;

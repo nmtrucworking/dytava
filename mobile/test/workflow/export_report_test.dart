@@ -226,8 +226,9 @@ void main() {
       expect(find.byKey(const Key('export-timeline-popover')), findsOneWidget);
       expect(find.text('Save to device'), findsOneWidget);
       expect(find.text('Preview report'), findsNothing);
-      // Let toast auto-dismiss timer complete cleanly
+      // Let toast and completed banner auto-dismiss timers complete cleanly
       await tester.pump(const Duration(seconds: 5));
+      expect(find.byKey(const Key('background-export-banner')), findsNothing);
     },
   );
 

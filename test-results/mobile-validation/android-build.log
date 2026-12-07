@@ -5,6 +5,6 @@ WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers i
 WARNING: Restricted methods will be blocked in a future release unless native access is enabled
 
 Font asset "MaterialIcons-Regular.otf" was tree-shaken, reducing it from 1645184 to 13204 bytes (99.2% reduction). Tree-shaking can be disabled by providing the --no-tree-shake-icons flag when building your app.
-Running Gradle task 'assembleRelease'...                           21,7s
+Running Gradle task 'assembleRelease'...                           22,2s
 ✓ Built build/app/outputs/flutter-apk/app-arm64-v8a-release.apk (35.5MB)
-{"decimal_mb": 35.546, "uncompressed_decimal_mb": 37.718, "within_budget": true, "sha256": "64e937782d7f5e91620bf030bf30e887799d9a91fc997332da347d368bd2a9e3"}
+{"decimal_mb": 35.546, "uncompressed_decimal_mb": 37.718, "within_budget": true, "sha256": "560bdd16e7f7886c18980b19b1816743f3cbbd742f2d740f338fb039dcacb702"}
