@@ -124,7 +124,7 @@ void main() {
       expect(r.cells.last.locationB, 'B!R4/Title');
     },
   );
-  test('KEY supports reordered rows; blank or duplicate keys fail safely', () {
+  test('KEY supports reordered rows and classifies blank/duplicate keys as UDG 3.1 UNRESOLVED while preserving key policy', () {
     final a = table(
       'A',
       ['ID', 'Value'],
@@ -150,23 +150,170 @@ void main() {
       ).count(DecisionStatus.exact),
       4,
     );
+
+    // Duplicate key '01' in B -> '01' group becomes UNRESOLVED (KEY_DUPLICATE), while valid unique key '02' still compares!
+    final dupRes = compare(
+      plan(
+        a,
+        table(
+          'B',
+          ['ID', 'Value'],
+          [
+            ['01', 'x'],
+            ['01', 'y'],
+            ['02', 'y'],
+          ],
+        ),
+        mode: MatchingMode.key,
+      ),
+    );
+    expect(dupRes.matchedRecords, 1); // only '02' matched
+    expect(dupRes.count(DecisionStatus.exact), 2);
+    expect(dupRes.unresolvedRecords.single.reason, 'KEY_DUPLICATE');
+    expect(dupRes.unresolvedRecords.single.recordsA, ['A-0']);
+    expect(dupRes.unresolvedRecords.single.recordsB, ['B-0', 'B-1']);
+
+    // Blank key on side B prevents false absence proof for unmatched side A key ('02')
+    final blankRes = compare(
+      plan(
+        a,
+        table(
+          'B',
+          ['ID', 'Value'],
+          [
+            ['01', 'x'],
+            ['   ', 'y'],
+          ],
+        ),
+        mode: MatchingMode.key,
+      ),
+    );
+    expect(blankRes.matchedRecords, 1); // '01' still matched
     expect(
-      () => compare(
-        plan(
-          a,
-          table(
-            'B',
-            ['ID', 'Value'],
-            [
-              ['01', 'x'],
-              ['01', 'y'],
-            ],
-          ),
+      blankRes.unresolvedRecords.map((u) => u.reason),
+      containsAll(['KEY_INVALID', 'ABSENCE_NOT_PROVEN_INVALID_KEYS']),
+    );
+    expect(blankRes.structural, isEmpty);
+
+    // Policy preservation on keys: trailing whitespace ("SV001" vs "SV001 "), leading zeros ("000123" vs "123"), case ("A01" vs "a01")
+    final strictKeyRes = compare(
+      FrozenPlan(
+        'strict-keys',
+        1,
+        table(
+          'A',
+          ['ID', 'Amount'],
+          [
+            ['SV001', '10'],
+            ['000123', '20'],
+            ['A01', '30'],
+          ],
+        ),
+        table(
+          'B',
+          ['ID', 'Amount'],
+          [
+            ['SV001 ', '10'],
+            ['123', '20'],
+            ['a01', '30'],
+          ],
+        ),
+        ComparisonConfiguration(
+          mappings: const [
+            FieldMapping('ID', 'ID'),
+            FieldMapping('Amount', 'Amount'),
+          ],
+          rules: const {
+            'ID': FieldRule(type: SemanticType.identifier, trim: false),
+            'Amount': FieldRule(type: SemanticType.decimal, webAuto: true),
+          },
           mode: MatchingMode.key,
+          keys: const ['ID'],
+          webPolicy: const WebComparisonPolicy(
+            preserveLeadingZeros: true,
+            caseSensitiveIdentifier: true,
+          ),
         ),
       ),
-      throwsA(isA<WorkflowIssue>()),
     );
+    expect(strictKeyRes.matchedRecords, 0);
+    expect(strictKeyRes.structural.length, 6);
+
+    // When policy explicitly opts into case-insensitive & trimmed keys without leading-zero preservation, they match
+    final relaxedKeyRes = compare(
+      FrozenPlan(
+        'relaxed-keys',
+        1,
+        table(
+          'A',
+          ['ID', 'Amount'],
+          [
+            ['SV001', '10.3'],
+            ['000123', '12345678901234567'],
+            ['A01', '5.0'],
+          ],
+        ),
+        table(
+          'B',
+          ['ID', 'Amount'],
+          [
+            ['SV001 ', '10.1'],
+            ['123', '12345678901234568'],
+            ['a01', '5.5'],
+          ],
+        ),
+        ComparisonConfiguration(
+          mappings: const [
+            FieldMapping('ID', 'ID'),
+            FieldMapping('Amount', 'Amount'),
+          ],
+          rules: const {
+            'ID': FieldRule(type: SemanticType.identifier, trim: true),
+            'Amount': FieldRule(
+              type: SemanticType.decimal,
+              webAuto: true,
+              tolerance: '0.2',
+            ),
+          },
+          mode: MatchingMode.key,
+          keys: const ['ID'],
+          webPolicy: const WebComparisonPolicy(
+            preserveLeadingZeros: false,
+            caseSensitiveIdentifier: false,
+          ),
+        ),
+      ),
+    );
+    expect(relaxedKeyRes.matchedRecords, 3);
+    // Exact Decimal arithmetic: |10.3 - 10.1| == 0.2 <= 0.2 -> EQUIVALENT (would fail in binary64 float where 10.3 - 10.1 = 0.20000000000000107!)
+    final svAmount = relaxedKeyRes.cells.firstWhere(
+      (c) => c.rowA == 'A-0' && c.mapping.fieldA == 'Amount',
+    );
+    expect(svAmount.decision.status, DecisionStatus.equivalent);
+    expect(svAmount.decision.ruleId, 'decimal/vi-VN_tolerance');
+    // >15 significant digits in webAuto -> UNRESOLVED (decimal/precision_limit) instead of silent float rounding
+    final bigAmount = relaxedKeyRes.cells.firstWhere(
+      (c) => c.rowA == 'A-1' && c.mapping.fieldA == 'Amount',
+    );
+    expect(bigAmount.decision.status, DecisionStatus.unresolved);
+    expect(bigAmount.decision.ruleId, 'decimal/precision_limit');
+
+    // Invalid or negative tolerance in webAuto fails closed as UNRESOLVED (policy/invalid_tolerance)
+    final invalidTolDecision = const WebCellEngine().compare(
+      const SourceCell(CellKind.text, rawLexeme: '10.0'),
+      const SourceCell(CellKind.text, rawLexeme: '10.1'),
+      toleranceText: 'invalid_tol',
+    );
+    expect(invalidTolDecision.status, DecisionStatus.unresolved);
+    expect(invalidTolDecision.ruleId, 'policy/invalid_tolerance');
+
+    final negativeTolDecision = const WebCellEngine().compare(
+      const SourceCell(CellKind.text, rawLexeme: '10.0'),
+      const SourceCell(CellKind.text, rawLexeme: '10.1'),
+      toleranceText: '-0.1',
+    );
+    expect(negativeTolDecision.status, DecisionStatus.unresolved);
+    expect(negativeTolDecision.ruleId, 'policy/invalid_tolerance');
   });
   test(
     'over-budget sequence does not manufacture positional matches or additions',

@@ -326,7 +326,7 @@ adb install -r build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
 
 Cấu hình `release` trong `mobile/android/app/build.gradle` đã bật R8 code shrinking (`minifyEnabled = true`), resource shrinking (`shrinkResources = true`) kèm `proguard-rules.pro` cho ML Kit OCR & AndroidX Window, và chỉ đóng gói 101 file SVG branding thực sự sử dụng (`flutter_assets` chỉ chiếm `2.67 MB`).
 
-**Chưa phát hành production:** `mobile/android/app/build.gradle` hiện để `applicationId = 'com.example.dytava'` và release dùng `signingConfigs.debug`. Cần cấu hình package ID, keystore và ký phát hành trước khi phân phối.
+**Định danh gói & Ký phát hành:** `mobile/android/app/build.gradle` sử dụng `namespace` và `applicationId = 'app.dytava.mobile'`. Nếu cung cấp `mobile/android/key.properties` (xem mẫu `mobile/android/key.properties.example`), bản `release` sẽ ký bằng keystore phát hành; nếu không có `key.properties`, Gradle tự động fallback tường minh về `signingConfigs.debug` để phục vụ chạy thử và chấm nghiệm thu đồ án.
 
 ### 4.10. Các lần chạy sau (đường tắt)
 

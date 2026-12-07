@@ -1,4 +1,6 @@
 /// Native port of web/js/compare-engine.js cell rules. Presentation diff is lazy.
+import 'package:decimal/decimal.dart';
+
 import 'semantic_poc.dart';
 
 final class WebComparisonPolicy {
@@ -42,7 +44,7 @@ final class WebCellEngine {
       {'', 'NULL', 'BLANK'}.contains(s.trim().toUpperCase());
 
   ComparisonDecision compare(SourceCell a, SourceCell b,
-      {String? explicitType, double tolerance = 0}) {
+      {String? explicitType, double tolerance = 0, String? toleranceText}) {
     final content = compareCellContent(a, b);
     if (content != null) return content;
     final x = a.rawLexeme ?? '', y = b.rawLexeme ?? '';
@@ -58,6 +60,26 @@ final class WebCellEngine {
             bool same, String rule, String reason, String na, String nb) =>
         result(same ? DecisionStatus.equivalent : DecisionStatus.different,
             rule, reason, na, nb);
+    Decimal? resolvedTolerance;
+    if (toleranceText != null) {
+      final rawTol = toleranceText.trim();
+      resolvedTolerance = Decimal.tryParse(rawTol);
+      if (resolvedTolerance == null || resolvedTolerance < Decimal.zero) {
+        return result(
+          DecisionStatus.unresolved,
+          'policy/invalid_tolerance',
+          'Dung sai số học không hợp lệ.',
+        );
+      }
+    } else if (!tolerance.isFinite || tolerance < 0) {
+      return result(
+        DecisionStatus.unresolved,
+        'policy/invalid_tolerance',
+        'Dung sai số học không hợp lệ.',
+      );
+    } else {
+      resolvedTolerance = Decimal.tryParse(tolerance.toString()) ?? Decimal.zero;
+    }
     if ((a.kind == CellKind.ocrText && !a.ocrReviewed) ||
         (b.kind == CellKind.ocrText && !b.ocrReviewed)) {
       return result(DecisionStatus.unresolved, 'ocr/review_required',
@@ -114,25 +136,28 @@ final class WebCellEngine {
           'So sánh ô trống và số 0 theo chính sách.',
           policy.distinctNullZero ? (_blank(x) ? '<BLANK>' : x) : '0',
           policy.distinctNullZero ? (_blank(y) ? '<BLANK>' : y) : '0');
-    double? percent(String s) => s.trim().endsWith('%')
-        ? double.tryParse(
+    Decimal? percent(String s) => s.trim().endsWith('%')
+        ? Decimal.tryParse(
             s.trim().replaceFirst(RegExp(r'%$'), '').replaceAll(',', '.'))
         : null;
     final pa = percent(x), pb = percent(y);
     if (pa != null || pb != null) {
-      final na =
-          pa != null ? pa / 100 : double.tryParse(x.replaceAll(',', '.'));
-      final nb =
-          pb != null ? pb / 100 : double.tryParse(y.replaceAll(',', '.'));
-      if (na != null && nb != null && na.isFinite && nb.isFinite)
+      final na = pa != null
+          ? (pa / Decimal.fromInt(100)).toDecimal(scaleOnInfinitePrecision: 18)
+          : Decimal.tryParse(x.trim().replaceAll(',', '.'));
+      final nb = pb != null
+          ? (pb / Decimal.fromInt(100)).toDecimal(scaleOnInfinitePrecision: 18)
+          : Decimal.tryParse(y.trim().replaceAll(',', '.'));
+      if (na != null && nb != null) {
+        final eps = Decimal.parse('0.000001');
+        final diff = (na - nb).abs();
         return equal(
-            (na - nb).abs() <= 0.000001,
-            (na - nb).abs() <= 0.000001
-                ? 'percentage/scaling'
-                : 'percentage/difference',
+            diff <= eps,
+            diff <= eps ? 'percentage/scaling' : 'percentage/difference',
             'So sánh tỷ lệ sau chuẩn hóa.',
-            _numericText(na),
-            _numericText(nb));
+            _decimalText(na),
+            _decimalText(nb));
+      }
     }
     bool? boolean(String s) => _true.contains(s.trim().toLowerCase())
         ? true
@@ -181,15 +206,19 @@ final class WebCellEngine {
     if (issue != null)
       return result(DecisionStatus.unresolved, issue,
           'Định dạng số mơ hồ hoặc vượt độ chính xác an toàn.');
-    if (na.$1 != null && nb.$1 != null)
+    if (na.$1 != null && nb.$1 != null) {
+      final diff = (na.$1! - nb.$1!).abs();
+      final withinTol = diff <= resolvedTolerance;
+      final tolLabel = _decimalText(resolvedTolerance);
       return equal(
-          (na.$1! - nb.$1!).abs() <= tolerance,
-          (na.$1! - nb.$1!).abs() <= tolerance
+          withinTol,
+          withinTol
               ? 'decimal/vi-VN_tolerance'
               : 'decimal/numeric_difference',
-          'So sánh số sau chuẩn hóa, dung sai ±$tolerance.',
-          _numericText(na.$1!),
-          _numericText(nb.$1!));
+          'So sánh số sau chuẩn hóa, dung sai ±$tolLabel.',
+          _decimalText(na.$1!),
+          _decimalText(nb.$1!));
+    }
     var sa = policy.trimText ? x.trim() : x,
         sb = policy.trimText ? y.trim() : y;
     final lexicalA = sa, lexicalB = sb;
@@ -214,9 +243,8 @@ final class WebCellEngine {
         'Nội dung chuỗi ký tự khác nhau.', lexicalA, lexicalB);
   }
 
-  static String _numericText(double value) => value == value.truncateToDouble()
-      ? value.toInt().toString()
-      : value.toString();
+  static String _decimalText(Decimal value) =>
+      value.isInteger ? value.toBigInt().toString() : value.toString();
 
   static String _canonicalFormula(String raw) {
     var body = raw.trim().substring(1).trim();
@@ -244,7 +272,7 @@ final class WebCellEngine {
     return buf.toString();
   }
 
-  static (double?, String?) _number(String value) {
+  static (Decimal?, String?) _number(String value) {
     var s = value.trim();
     if (RegExp(r'^[+-]?[,.]\d+$').hasMatch(s)) {
       final normalized = s
@@ -252,7 +280,7 @@ final class WebCellEngine {
             RegExp(r'^([+-]?)([,.])'),
             (m) => '${m[1]}0.',
           );
-      return (double.tryParse(normalized), null);
+      return (Decimal.tryParse(normalized), null);
     }
     if (RegExp(r'^\d{1,2}/\d{1,2}$').hasMatch(s))
       return (null, 'decimal/ambiguous_fraction');
@@ -272,6 +300,6 @@ final class WebCellEngine {
             .replaceAll(RegExp(r'[^0-9]'), '')
             .length >
         15) return (null, 'decimal/precision_limit');
-    return (double.tryParse(s), null);
+    return (Decimal.tryParse(s), null);
   }
 }

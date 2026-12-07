@@ -64,12 +64,12 @@ abstract final class ResultQueryRepository {
   static const String _sqlSideAEmpty =
       "(kind_a = 'missing' OR "
       "(kind_a = 'image' AND COALESCE(TRIM(image_digest_a), '') = '' AND COALESCE(TRIM(raw_a), '') = '') OR "
-      "(kind_a NOT IN ('missing', 'image') AND COALESCE(TRIM(raw_a), '') = ''))";
+      "(kind_a NOT IN ('missing', 'image') AND raw_a IS NOT NULL AND TRIM(raw_a) = ''))";
 
   static const String _sqlSideBEmpty =
       "(kind_b = 'missing' OR "
       "(kind_b = 'image' AND COALESCE(TRIM(image_digest_b), '') = '' AND COALESCE(TRIM(raw_b), '') = '') OR "
-      "(kind_b NOT IN ('missing', 'image') AND COALESCE(TRIM(raw_b), '') = ''))";
+      "(kind_b NOT IN ('missing', 'image') AND raw_b IS NOT NULL AND TRIM(raw_b) = ''))";
 
   static const String _sqlIsAdded =
       "(status = 'different' AND $_sqlSideAEmpty AND NOT $_sqlSideBEmpty)";
@@ -89,6 +89,7 @@ abstract final class ResultQueryRepository {
   /// in-memory classification and SQLite row classification.
   static bool isStoredSourceCellEmpty(SourceCell cell) {
     if (cell.kind == CellKind.missing) return true;
+    if (cell.contentIssue == 'PRIVACY_REDACTED') return false;
     if (cell.kind == CellKind.image) {
       final hasBytes = cell.imageBytes != null && cell.imageBytes!.isNotEmpty;
       final hasDigest =
@@ -176,6 +177,20 @@ abstract final class ResultQueryRepository {
     final rawB = row['raw_b'] as String?;
     final normA = row['normalized_a'] as String?;
     final normB = row['normalized_b'] as String?;
+    final imageDigestA = row['image_digest_a'] as String?;
+    final imageDigestB = row['image_digest_b'] as String?;
+    final redactedA =
+        rawA == null &&
+        kindA != CellKind.missing &&
+        !(kindA == CellKind.image &&
+            imageDigestA != null &&
+            imageDigestA.trim().isNotEmpty);
+    final redactedB =
+        rawB == null &&
+        kindB != CellKind.missing &&
+        !(kindB == CellKind.image &&
+            imageDigestB != null &&
+            imageDigestB.trim().isNotEmpty);
 
     return CellDifference(
       id: row['id'] as String,
@@ -188,12 +203,14 @@ abstract final class ResultQueryRepository {
       a: SourceCell(
         kindA,
         rawLexeme: rawA,
-        imageDigest: row['image_digest_a'] as String?,
+        imageDigest: imageDigestA,
+        contentIssue: redactedA ? 'PRIVACY_REDACTED' : null,
       ),
       b: SourceCell(
         kindB,
         rawLexeme: rawB,
-        imageDigest: row['image_digest_b'] as String?,
+        imageDigest: imageDigestB,
+        contentIssue: redactedB ? 'PRIVACY_REDACTED' : null,
       ),
       locationA: row['location_a'] as String?,
       locationB: row['location_b'] as String?,

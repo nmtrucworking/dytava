@@ -225,7 +225,7 @@ void main() {
         );
         addTearDown(session.dispose);
         await session.runRecognition();
-        session.approveTableForImport();
+        session.approveTableForImport(confirmFlaggedRisks: true);
         expect(session.readyToNormalize, isTrue);
         port.failPreprocess = failPreprocess;
         port.failRecognition = !failPreprocess;

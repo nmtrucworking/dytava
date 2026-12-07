@@ -1,4 +1,4 @@
-package com.example.dytava.ocr
+package app.dytava.mobile.ocr
 
 import android.content.Context
 import ai.onnxruntime.OnnxTensor

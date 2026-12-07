@@ -291,6 +291,8 @@ ComparisonResult compareMobileTables(
   }
   progress('Căn chỉnh hàng', 0, null);
   final pairs = <_Pair>[];
+  final unresolved = <RecordUnresolved>[];
+  final preAlignedUnresolved = <AlignedTableRow>[];
   if (config.mode == MatchingMode.orderedSequence) {
     pairs.addAll(_sequence(plan, ordinals));
   } else if (config.mode == MatchingMode.positional) {
@@ -308,37 +310,172 @@ ComparisonResult compareMobileTables(
     }
   } else {
     final fieldsB = {for (final m in config.mappings) m.fieldA: m.fieldB};
-    Map<String, TableRecord> keyed(List<TableRecord> rows, bool sideA) {
-      final map = <String, TableRecord>{};
-      for (final row in rows) {
-        final tuple = config.keys
-            .map(
-              (k) => row.cells[sideA ? k : fieldsB[k]]?.rawLexeme?.trim() ?? '',
-            )
-            .toList();
-        final key = jsonEncode(tuple);
-        if (tuple.isEmpty ||
-            tuple.any((v) => v.isEmpty) ||
-            map.containsKey(key)) {
-          throw const WorkflowIssue(
-            'KEY_INVALID',
-            'Cột khóa có giá trị trống hoặc trùng. Chọn khóa duy nhất hoặc căn chỉnh chuỗi.',
-          );
-        }
-        map[key] = row;
-      }
-      return map;
+    if (config.keys.isEmpty ||
+        config.keys.toSet().length != config.keys.length ||
+        config.keys.any((k) => !fieldsB.containsKey(k))) {
+      throw const WorkflowIssue(
+        'KEY_INVALID',
+        'Cấu hình cột khóa định danh không hợp lệ.',
+      );
     }
 
-    final a = keyed(plan.a.records, true), b = keyed(plan.b.records, false);
-    for (final key in {...a.keys, ...b.keys}) {
-      pairs.add((a[key], b[key], 'Ghép theo khóa định danh', false));
+    String? normalizeKeyComponent(SourceCell? cell, String keyFieldA) {
+      if (cell == null) return null;
+      if (cell.kind != CellKind.text &&
+          cell.kind != CellKind.number &&
+          cell.kind != CellKind.boolean &&
+          cell.kind != CellKind.ocrText) {
+        return null;
+      }
+      if (cell.kind == CellKind.ocrText && !cell.ocrReviewed) {
+        return null;
+      }
+      final raw = cell.rawLexeme;
+      if (raw == null || raw.trim().isEmpty) return null;
+
+      final keyRule = config.rules[keyFieldA];
+      final shouldTrim = keyRule != null ? keyRule.trim : false;
+      var norm = shouldTrim ? raw.trim() : raw;
+      if (!config.webPolicy.preserveLeadingZeros) {
+        norm = norm.replaceFirst(RegExp(r'^0+(?=\d)'), '');
+      }
+      if (!config.webPolicy.caseSensitiveIdentifier) {
+        norm = norm.toLowerCase();
+      }
+      return norm;
+    }
+
+    final invalidA = <TableRecord>[];
+    final invalidB = <TableRecord>[];
+    Map<String, List<TableRecord>> groupByKey(
+      List<TableRecord> rows,
+      bool sideA,
+      List<TableRecord> invalidOut,
+    ) {
+      final groups = <String, List<TableRecord>>{};
+      for (final row in rows) {
+        final tuple = <String>[];
+        for (final k in config.keys) {
+          final col = sideA ? k : fieldsB[k]!;
+          final comp = normalizeKeyComponent(row.cells[col], k);
+          if (comp == null) break;
+          tuple.add(comp);
+        }
+        if (tuple.length != config.keys.length || tuple.isEmpty) {
+          invalidOut.add(row);
+        } else {
+          groups.putIfAbsent(jsonEncode(tuple), () => <TableRecord>[]).add(row);
+        }
+      }
+      return groups;
+    }
+
+    final groupsA = groupByKey(plan.a.records, true, invalidA);
+    final groupsB = groupByKey(plan.b.records, false, invalidB);
+
+    if (invalidA.isNotEmpty || invalidB.isNotEmpty) {
+      unresolved.add(
+        RecordUnresolved(
+          'KEY_INVALID',
+          invalidA.map((r) => r.id),
+          invalidB.map((r) => r.id),
+        ),
+      );
+      for (final r in invalidA) {
+        preAlignedUnresolved.add(
+          AlignedTableRow(
+            r,
+            null,
+            'Khóa định danh trống hoặc chưa xác nhận',
+            const [],
+            unresolved: true,
+          ),
+        );
+      }
+      for (final r in invalidB) {
+        preAlignedUnresolved.add(
+          AlignedTableRow(
+            null,
+            r,
+            'Khóa định danh trống hoặc chưa xác nhận',
+            const [],
+            unresolved: true,
+          ),
+        );
+      }
+    }
+
+    final matchedPairs = <(TableRecord, TableRecord)>[];
+    final unmatchedUnique = <(TableRecord?, TableRecord?)>[];
+    for (final key in {...groupsA.keys, ...groupsB.keys}) {
+      final left = groupsA[key] ?? const <TableRecord>[];
+      final right = groupsB[key] ?? const <TableRecord>[];
+      if (left.length > 1 || right.length > 1) {
+        unresolved.add(
+          RecordUnresolved(
+            'KEY_DUPLICATE',
+            left.map((r) => r.id),
+            right.map((r) => r.id),
+          ),
+        );
+        for (final r in left) {
+          preAlignedUnresolved.add(
+            AlignedTableRow(
+              r,
+              null,
+              'Khóa định danh trùng lặp; chưa xác định cặp hàng',
+              const [],
+              unresolved: true,
+            ),
+          );
+        }
+        for (final r in right) {
+          preAlignedUnresolved.add(
+            AlignedTableRow(
+              null,
+              r,
+              'Khóa định danh trùng lặp; chưa xác định cặp hàng',
+              const [],
+              unresolved: true,
+            ),
+          );
+        }
+      } else if (left.isNotEmpty && right.isNotEmpty) {
+        matchedPairs.add((left.single, right.single));
+      } else if ((left.isNotEmpty && invalidB.isNotEmpty) ||
+          (right.isNotEmpty && invalidA.isNotEmpty)) {
+        unresolved.add(
+          RecordUnresolved(
+            'ABSENCE_NOT_PROVEN_INVALID_KEYS',
+            left.map((r) => r.id),
+            right.map((r) => r.id),
+          ),
+        );
+        preAlignedUnresolved.add(
+          AlignedTableRow(
+            left.firstOrNull,
+            right.firstOrNull,
+            'Không thể kết luận vắng mặt khi phía đối ứng có khóa không hợp lệ',
+            const [],
+            unresolved: true,
+          ),
+        );
+      } else {
+        unmatchedUnique.add((left.firstOrNull, right.firstOrNull));
+      }
+    }
+
+    matchedPairs.sort((x, y) => x.$1.ordinal.compareTo(y.$1.ordinal));
+    for (final (ra, rb) in matchedPairs) {
+      pairs.add((ra, rb, 'Ghép theo khóa định danh', false));
+    }
+    for (final (ra, rb) in unmatchedUnique) {
+      pairs.add((ra, rb, 'Ghép theo khóa định danh', false));
     }
   }
   final cells = <CellDifference>[];
   final aligned = <AlignedTableRow>[];
   final structural = <StructuralChange>[];
-  final unresolved = <RecordUnresolved>[];
   final forward = config.direction == ComparisonDirection.aToB;
   var matched = 0;
   final mappedA = config.mappings.map((m) => m.fieldA).toSet(),
@@ -417,7 +554,7 @@ ComparisonResult compareMobileTables(
             ? engine.compare(
                 left,
                 right,
-                tolerance: double.tryParse(rule.tolerance) ?? 0,
+                toleranceText: rule.tolerance,
               )
             : (rule.type == SemanticType.identifier ||
                   rule.type == SemanticType.freeText)
@@ -488,6 +625,9 @@ ComparisonResult compareMobileTables(
     if (processed % 250 == 0 || processed == pairs.length) {
       progress('So sánh và chuẩn hóa ô', processed, pairs.length);
     }
+  }
+  if (preAlignedUnresolved.isNotEmpty) {
+    aligned.addAll(preAlignedUnresolved);
   }
   return ComparisonResult(
     id: '${plan.id}-result',

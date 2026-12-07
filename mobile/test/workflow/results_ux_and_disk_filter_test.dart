@@ -499,6 +499,7 @@ void main() {
       );
 
       await tester.runAsync(() async {
+        // UI-007 searches raw cell values ('Milestone_Target_75') on an opt-in persisted session
         await ComparisonDatabase.instance.saveSession(
           result: largeTimeline,
           labelA: 'Research_Timeline_v1.xlsx',
@@ -506,6 +507,7 @@ void main() {
           formatA: SourceFormat.xlsx,
           formatB: SourceFormat.xlsx,
           config: largeTimeline.plan.config,
+          persistRawOverride: true,
         );
         await flow.restoreSavedSession(
           'research-timeline-7866',

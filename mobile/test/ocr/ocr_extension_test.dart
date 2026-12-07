@@ -182,7 +182,7 @@ void main() {
         OcrCellState.mergedCovered,
       );
       session.setHeaderRowCount(2);
-      session.approveTableForImport();
+      session.approveTableForImport(confirmFlaggedRisks: true);
       expect(session.readyToNormalize, isTrue, reason: session.error);
       final table = session.finalizeTable();
       expect(table.headers, ['Doanh thu / 2025', 'Doanh thu / 2026']);
@@ -237,11 +237,15 @@ void main() {
       addTearDown(session.dispose);
       await session.runRecognition();
       session.setHeaderRowCount(1);
-      session.approveTableForImport();
+      session.approveTableForImport(confirmFlaggedRisks: true);
       expect(session.readyToNormalize, isFalse);
       session.splitMergedCell(const OcrCellRef(1, 0));
       expect(session.grid.cells[1][1].recognizedText, isNull);
+      // Split cells carry structureDisagreement + blank risks, so default approveTableForImport blocks silent finalization
       session.approveTableForImport();
+      expect(session.readyToNormalize, isFalse);
+      expect(session.unconfirmedFlaggedCount, greaterThan(0));
+      session.approveTableForImport(confirmFlaggedRisks: true);
       expect(session.readyToNormalize, isTrue, reason: session.error);
       expect(
         session.finalizeTable().rows.first[1].state,

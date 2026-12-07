@@ -1094,23 +1094,33 @@ class _OcrNativeTaskFlowViewState extends State<_OcrNativeTaskFlowView> {
               style: DytavaTypography.bodySmallOf(context),
             ),
           ),
-        if (session.flaggedCellCount > 0)
-          TextButton.icon(
-            key: const ValueKey('ocr-review-next-risk'),
-            icon: const Icon(Icons.fact_check_outlined),
-            label: Text(l10n.cellsNeedReviewCount(session.flaggedCellCount)),
-            onPressed: () {
-              for (var offset = 0; offset < grid.cellCount; offset++) {
-                final index = (_riskCursor + offset) % grid.cellCount;
-                final r = index ~/ grid.columnCount, c = index % grid.columnCount;
-                final ref = OcrCellRef(r,c);
-                if (grid.cells[r][c].risks.isNotEmpty && !session.isCellConfirmed(ref)) {
-                  _riskCursor = (index + 1) % grid.cellCount;
-                  _openCellEditSheet(context, session, ref);
-                  return;
-                }
-              }
-            },
+        if (session.unconfirmedFlaggedCount > 0)
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              TextButton.icon(
+                key: const ValueKey('ocr-review-next-risk'),
+                icon: const Icon(Icons.fact_check_outlined),
+                label: Text(
+                  l10n.cellsNeedReviewCount(session.unconfirmedFlaggedCount),
+                ),
+                onPressed: () => _openNextUnconfirmedRiskCell(context, session),
+              ),
+              if (session.unconfirmedCleanCellCount > 0)
+                TextButton.icon(
+                  key: const ValueKey('ocr-confirm-clean-cells'),
+                  icon: const Icon(Icons.check_circle_outline_rounded),
+                  label: Text(
+                    l10n.confirmCleanCellsAction(
+                      session.unconfirmedCleanCellCount,
+                    ),
+                  ),
+                  onPressed: () {
+                    session.confirmGridStructure(autoConfirmCleanCells: true);
+                  },
+                ),
+            ],
           ),
         const SizedBox(height: 14),
         Row(
@@ -1556,11 +1566,7 @@ class _OcrNativeTaskFlowViewState extends State<_OcrNativeTaskFlowView> {
               key: ValueKey('ocr-sheet-save-$ref'),
               label: l10n.save,
               onPressed: () {
-                if (session.gridConfirmed) {
-                  session.saveAndConfirmCell(ref, controller.text);
-                } else {
-                  session.editCellText(ref, controller.text);
-                }
+                session.reviewAndSaveCell(ref, controller.text);
                 Navigator.pop(sheetContext);
               },
             ),
@@ -1573,6 +1579,22 @@ class _OcrNativeTaskFlowViewState extends State<_OcrNativeTaskFlowView> {
     );
   }
 
+  void _openNextUnconfirmedRiskCell(BuildContext context, OcrSession session) {
+    final grid = session.grid;
+    if (grid.cellCount == 0) return;
+    for (var offset = 0; offset < grid.cellCount; offset++) {
+      final index = (_riskCursor + offset) % grid.cellCount;
+      final r = index ~/ grid.columnCount, c = index % grid.columnCount;
+      final ref = OcrCellRef(r, c);
+      if (session.requiresExplicitRiskReview(ref) &&
+          !session.isCellConfirmed(ref)) {
+        _riskCursor = (index + 1) % grid.cellCount;
+        _openCellEditSheet(context, session, ref);
+        return;
+      }
+    }
+  }
+
   Future<void> _approveAndImport(
     BuildContext context,
     OcrSession session,
@@ -1580,7 +1602,41 @@ class _OcrNativeTaskFlowViewState extends State<_OcrNativeTaskFlowView> {
     final artifact = widget.source.artifact;
     if (artifact == null) return;
     try {
-      session.approveTableForImport();
+      session.approveTableForImport(confirmFlaggedRisks: false);
+      if (!session.readyToNormalize && session.unconfirmedFlaggedCount > 0) {
+        if (!context.mounted) return;
+        final remaining = session.unconfirmedFlaggedCount;
+        final l10n = context.l10n;
+        final palette = context.dytavaColors;
+        final decision = await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            key: const ValueKey('ocr-confirm-flagged-risks-dialog'),
+            backgroundColor: palette.surface,
+            title: Text(l10n.flaggedCellsDialogTitle),
+            content: Text(l10n.flaggedCellsDialogBody(remaining)),
+            actions: [
+              TextButton(
+                key: const ValueKey('ocr-dialog-review-cells'),
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: Text(l10n.reviewFlaggedCellsIndividually),
+              ),
+              FilledButton(
+                key: const ValueKey('ocr-dialog-confirm-risks'),
+                onPressed: () => Navigator.pop(dialogContext, true),
+                child: Text(l10n.confirmFlaggedCellsOverride(remaining)),
+              ),
+            ],
+          ),
+        );
+        if (decision != true) {
+          if (context.mounted && decision == false) {
+            _openNextUnconfirmedRiskCell(context, session);
+          }
+          return;
+        }
+        session.approveTableForImport(confirmFlaggedRisks: true);
+      }
       final table = OcrCaptureService.commitFinalized(artifact.privateRef);
       await widget.flow.changeImportConfig(
         widget.source.side,

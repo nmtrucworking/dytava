@@ -472,6 +472,24 @@ class WorkflowScreenLayout extends StatelessWidget {
           child: content,
         );
         if (constraints.hasBoundedHeight) {
+          // When landscape + software keyboard or 2.0x text scaling leaves very
+          // little vertical space, fold bottomBar into the scroll view so the
+          // sticky bar itself can never overflow the remaining viewport height.
+          if (bottomBar != null && constraints.maxHeight < 220) {
+            return SingleChildScrollView(
+              physics: physics,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: resolvedPadding,
+                    child: constrainedContent,
+                  ),
+                  bottomBar!,
+                ],
+              ),
+            );
+          }
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

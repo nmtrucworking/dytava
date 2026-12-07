@@ -85,8 +85,9 @@ def main():
             archive.write(path, path.name)
         archive.writestr('build.json', json.dumps({'apk_sha256': current['sha256'],
                                                   'created_utc': timestamp}, indent=2))
+    has_release_keystore = (mobile/'android/key.properties').exists()
     report = {
-        'created_utc': timestamp, 'apk': str(apk), 'bytes': current['bytes'],
+        'created_utc': timestamp, 'application_id': 'app.dytava.mobile', 'apk': str(apk), 'bytes': current['bytes'],
         'decimal_mb': round(current['bytes']/1_000_000, 3),
         'uncompressed_bytes': current['uncompressed_bytes'],
         'uncompressed_decimal_mb': round(current['uncompressed_bytes']/1_000_000, 3),
@@ -103,7 +104,11 @@ def main():
         'symbols_archive': {'path': str(symbol_archive), 'sha256': sha256(symbol_archive.read_bytes())},
         'symbol_files': [{'path': str(path), 'bytes': path.stat().st_size,
                           'sha256': sha256(path.read_bytes())} for path in symbol_files],
-        'signing': 'Existing repository release configuration uses debug signing',
+        'signing': (
+            'Production release keystore (mobile/android/key.properties)'
+            if has_release_keystore else
+            'Debug signing fallback (coursework evaluation; mobile/android/key.properties not configured)'
+        ),
         'tradeoff': (
             'Smaller APK download; native libraries extracted on install (higher installed storage).'
             if args.legacy_compact_apk else

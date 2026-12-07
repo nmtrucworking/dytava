@@ -9,6 +9,6 @@
 -keep class com.dexterous.flutterlocalnotifications.** { *; }
 
 # Optional benchmark inference bridge is loaded by name; keep its registration.
--keep class com.example.dytava.ocr.PaddleBridge { *; }
+-keep class app.dytava.mobile.ocr.PaddleBridge { *; }
 -keep class ai.onnxruntime.** { *; }
 -keep class org.opencv.** { *; }

@@ -258,6 +258,21 @@ class AppLocalizations {
   String cellsNeedReviewCount(int count) => isVietnamese
       ? '$count ô cần kiểm tra'
       : '$count cells need review';
+  String confirmCleanCellsAction(int count) => isVietnamese
+      ? 'Xác nhận $count ô không cảnh báo'
+      : 'Confirm $count clean cells';
+  String get flaggedCellsDialogTitle => isVietnamese
+      ? 'Xác nhận ô có cảnh báo OCR'
+      : 'Confirm OCR warning cells';
+  String flaggedCellsDialogBody(int count) => isVietnamese
+      ? 'Bảng còn $count ô có cảnh báo nhận dạng, rủi ro ngữ nghĩa hoặc thiếu vùng nhận dạng chưa được kiểm tra riêng. Bạn muốn kiểm tra từng ô hay xác nhận giữ nguyên các giá trị này?'
+      : 'This table still has $count uninspected cells with recognition warnings, semantic risks, or missing regions. Would you like to review each cell individually or confirm keeping these values?';
+  String get reviewFlaggedCellsIndividually => isVietnamese
+      ? 'Kiểm tra từng ô'
+      : 'Review each cell';
+  String confirmFlaggedCellsOverride(int count) => isVietnamese
+      ? 'Xác nhận $count ô cảnh báo & dùng bảng'
+      : 'Confirm $count warning cells & use table';
   String recognizedTextLabel(String text) => isVietnamese
       ? 'Văn bản nhận diện: $text'
       : 'Recognized text: $text';

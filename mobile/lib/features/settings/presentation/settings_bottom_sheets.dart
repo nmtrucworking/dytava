@@ -479,8 +479,8 @@ Future<void> showLocalStorageBottomSheet({
                           ),
                           subtitle: Text(
                             l10n.isVietnamese
-                                ? 'Tắt để chỉ lưu thống kê tổng hợp (chế độ bảo mật cao)'
-                                : 'Turn off to store summary counts only (strict privacy)',
+                                ? 'Mặc định tắt để bảo mật (chỉ lưu thống kê & vị trí). Bật nếu muốn lưu giá trị ô cho lịch sử.'
+                                : 'Off by default for privacy (summary & locations only). Turn on to retain full cell values.',
                             style: TextStyle(
                               fontSize: 11.5,
                               color: palette.textSecondary,

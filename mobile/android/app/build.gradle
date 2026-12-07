@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id 'com.android.application'
     id 'dev.flutter.flutter-gradle-plugin'
@@ -7,8 +9,20 @@ def paddleOcrEnabled = providers.gradleProperty('dytavaPaddleOcr').orElse('false
 // Minimize installed code: map native libraries from the APK without an extracted copy.
 def compactApkEnabled = providers.gradleProperty('dytavaCompactApk').orElse('false').get().toBoolean()
 
+def keystoreProperties = new Properties()
+def keystorePropertiesFile = rootProject.file('key.properties')
+if (keystorePropertiesFile.exists()) {
+    keystorePropertiesFile.withInputStream { stream ->
+        keystoreProperties.load(stream)
+    }
+}
+def hasReleaseKeystore = keystorePropertiesFile.exists() &&
+    ['storeFile', 'storePassword', 'keyAlias', 'keyPassword'].every { key ->
+        keystoreProperties.getProperty(key)?.trim()
+    }
+
 android {
-    namespace = 'com.example.dytava'
+    namespace = 'app.dytava.mobile'
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -19,12 +33,22 @@ android {
     }
 
     defaultConfig {
-        // Configure a production application ID before release.
-        applicationId = 'com.example.dytava'
+        applicationId = 'app.dytava.mobile'
         minSdk = paddleOcrEnabled ? Math.max(26, flutter.minSdkVersion) : flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+    }
+
+    signingConfigs {
+        if (hasReleaseKeystore) {
+            release {
+                storeFile = file(keystoreProperties.getProperty('storeFile'))
+                storePassword = keystoreProperties.getProperty('storePassword')
+                keyAlias = keystoreProperties.getProperty('keyAlias')
+                keyPassword = keystoreProperties.getProperty('keyPassword')
+            }
+        }
     }
 
     if (paddleOcrEnabled) {
@@ -43,8 +67,12 @@ android {
 
     buildTypes {
         release {
-            // Configure production signing before distributing release builds.
-            signingConfig = signingConfigs.debug
+            if (hasReleaseKeystore) {
+                signingConfig = signingConfigs.release
+            } else {
+                logger.lifecycle('[Dytava] mobile/android/key.properties not configured; using debug signing fallback for local/coursework evaluation.')
+                signingConfig = signingConfigs.debug
+            }
             minifyEnabled = true
             shrinkResources = true
             setProguardFiles([file('proguard-rules.pro')])

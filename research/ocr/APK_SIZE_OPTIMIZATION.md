@@ -9,13 +9,13 @@ the installed footprint was **55.321 MB** (`app_bytes`) / **55.767 MB** (`total_
 
 ## Real installed storage reduction (measured on Android emulator)
 
-| Metric | Legacy compact APK (`useLegacyPackaging=true`) | Optimized APK (`useLegacyPackaging=false`) | Delta |
+| Metric | Legacy compact APK (`useLegacyPackaging=true`) | Optimized APK (`useLegacyPackaging=false`, `app.dytava.mobile`, 08/12/2026) | Delta |
 | --- | ---: | ---: | ---: |
-| `base_apk_bytes` | 18.605 MB | 35.349 MB | +16.744 MB |
+| `base_apk_bytes` | 18.605 MB | 35.546 MB | +16.941 MB |
 | `extracted_native_library_bytes` | 33.475 MB | **0.000 MB** | **-33.475 MB** |
-| **`app_bytes` (installed app)** | **55.321 MB** | **37.282 MB** | **-18.039 MB (-32.6%)** |
-| `data_bytes_including_cache` | 0.446 MB | 0.422 MB | -0.025 MB |
-| **`total_bytes` (app + data)** | **55.767 MB** | **37.704 MB** | **-18.063 MB (-32.4%)** |
+| **`app_bytes` (installed app)** | **55.321 MB** | **37.454 MB** | **-17.867 MB (-32.3%)** |
+| `data_bytes_including_cache` | 0.446 MB | 0.434 MB | -0.012 MB |
+| **`total_bytes` (app + data)** | **55.767 MB** | **37.888 MB** | **-17.879 MB (-32.1%)** |
 
 Evidence files:
 - Before: [installed-storage-before.json](installed-storage-before.json)
@@ -44,7 +44,7 @@ Evidence files:
 
 ## Remaining breakdown & hard floor with bundled offline OCR
 
-Current uncompressed APK breakdown (**37.520 MB** total, **35.349 MB** APK):
+Current uncompressed APK breakdown (**37.718 MB** total, **35.546 MB** APK, package `app.dytava.mobile`, debug-signed fallback when `mobile/android/key.properties` is not configured):
 - `lib/arm64-v8a/libflutter.so`: **11.763 MB** (fixed Flutter ARM64 engine)
 - `lib/arm64-v8a/libmlkit_google_ocr_pipeline.so` + `assets/mlkit-google-ocr-models/`: **~12.55 MB** (bundled offline ML Kit Latin OCR — required by `NFR-OPS-01` for first-install airplane-mode OCR)
 - `lib/arm64-v8a/libapp.so`: **8.652 MB** (Dart AOT code)

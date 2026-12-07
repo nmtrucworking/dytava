@@ -36,7 +36,7 @@ def main():
     run(['javac', '-source', '8', '-target', '8', '-bootclasspath', android,
          '-d', classes, source/'StorageProbe.java'])
     run([tools/'d8', '--min-api', '26', '--lib', android, '--output', dex,
-         classes/'com/example/dytava/storageprobe/StorageProbe.class'])
+         classes/'app/dytava/mobile/storageprobe/StorageProbe.class'])
     unsigned, aligned, signed = [build/name for name in ['unsigned.apk', 'aligned.apk', 'probe.apk']]
     run([tools/'aapt2', 'link', '-I', android, '--manifest', source/'AndroidManifest.xml',
          '-o', unsigned])
@@ -49,7 +49,7 @@ def main():
     run([*adb, 'install', '-t', '-r', signed])
     try:
         output = run([*adb, 'shell', 'am', 'instrument', '-w',
-                      'com.example.dytava.storageprobe/.StorageProbe'])
+                      'app.dytava.mobile.storageprobe/.StorageProbe'])
         prefix = 'INSTRUMENTATION_RESULT: storage_json='
         payload = next((line[len(prefix):] for line in output.splitlines() if line.startswith(prefix)), None)
         if payload is None:
@@ -62,7 +62,7 @@ def main():
         args.output.write_text(json.dumps(report, ensure_ascii=False, indent=2)+'\n')
         print(json.dumps(report, ensure_ascii=False))
     finally:
-        run([*adb, 'uninstall', 'com.example.dytava.storageprobe'])
+        run([*adb, 'uninstall', 'app.dytava.mobile.storageprobe'])
 
 
 if __name__ == '__main__':

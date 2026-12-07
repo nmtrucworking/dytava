@@ -1,9 +1,12 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
+import 'package:dytava/app/workflow_composition.dart';
 import 'package:dytava/application/workflow_controller.dart';
 import 'package:dytava/domain/workflow.dart';
 import 'package:dytava/infrastructure/demo/demo_workflow_ports.dart';
+import 'package:dytava/infrastructure/file_upload_service.dart';
 import 'package:excelcompare_core/excelcompare_core.dart';
 import 'package:flutter_test/flutter_test.dart' hide ComparisonResult;
 
@@ -568,4 +571,78 @@ void main() {
     expect(f.issue!.code, 'CLEANUP_FAILED');
     expect(f.issue!.message, isNot(contains('sensitive-provider-ref')));
   });
+
+  test(
+    'QA-08: browsing detail remains non-blocking during background export; malformed XLSX fails cleanly and recovers on valid CSV; closeSession releases memory',
+    () async {
+      // 1. Non-blocking detail browsing while export renders in background
+      final p = HeldExport();
+      final f = create(export: p);
+      addTearDown(f.dispose);
+      await ready(f);
+      await f.runComparison();
+      final targetCellId = f.result!.cells.first.id;
+      final exporting = f.exportResult(
+        const ExportRequest(
+          ExportKind.jsonReport,
+          ExportSelection.fullComparison,
+        ),
+      );
+      await p.entered.future;
+      expect(f.exportState, ExportState.rendering);
+      expect(f.navigate(WorkflowScreen.detail, cellId: targetCellId), isTrue);
+      expect(f.screen, WorkflowScreen.detail);
+      expect(f.detailId, targetCellId);
+      expect(f.navigate(WorkflowScreen.results), isTrue);
+      p.release.complete();
+      p.cleanup.complete();
+      await exporting;
+      expect(f.exportState, ExportState.completed);
+      expect(f.receipt, isNotNull);
+
+      // 2. Malformed XLSX import failure recovery + closeSession memory release
+      final mobileFlow = createMobileWorkflow();
+      addTearDown(mobileFlow.dispose);
+      expect(
+        () => MobileFileUploadService.processFileBytes(
+          side: SourceSide.a,
+          fileName: 'corrupted.xlsx',
+          bytes: Uint8List.fromList([0x50, 0x4B, 0x03, 0x04, 0xFF, 0x00, 0x11]),
+        ),
+        throwsFormatException,
+      );
+      final validA = MobileFileUploadService.processFileBytes(
+        side: SourceSide.a,
+        fileName: 'valid_a.csv',
+        bytes: Uint8List.fromList(utf8.encode('id,val\n1,100\n2,200\n')),
+      );
+      final validB = MobileFileUploadService.processFileBytes(
+        side: SourceSide.b,
+        fileName: 'valid_b.csv',
+        bytes: Uint8List.fromList(utf8.encode('id,val\n1,100\n2,250\n')),
+      );
+      await mobileFlow.selectSource(
+        SourceSide.a,
+        validA.format,
+        validA.privateRef,
+        validA.fileName,
+      );
+      await mobileFlow.selectSource(
+        SourceSide.b,
+        validB.format,
+        validB.privateRef,
+        validB.fileName,
+      );
+      await mobileFlow.importSource(SourceSide.a);
+      await mobileFlow.importSource(SourceSide.b);
+      expect(mobileFlow.inputsReady, isTrue);
+      expect(mobileFlow.getActiveSessionMemoryBytes(), greaterThan(0));
+
+      await mobileFlow.closeSession();
+      expect(mobileFlow.result, isNull);
+      expect(mobileFlow.slot(SourceSide.a).artifact, isNull);
+      expect(mobileFlow.slot(SourceSide.b).artifact, isNull);
+      expect(mobileFlow.getActiveSessionMemoryBytes(), 0);
+    },
+  );
 }

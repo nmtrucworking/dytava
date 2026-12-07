@@ -1,4 +1,4 @@
-package com.example.dytava.ocr
+package app.dytava.mobile.ocr
 
 import android.graphics.BitmapFactory
 import org.opencv.core.Core

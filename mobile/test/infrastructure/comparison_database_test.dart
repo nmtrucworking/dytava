@@ -307,14 +307,19 @@ void main() {
       expect(restored.warnings, contains('Doanh thu Q1: Cảnh báo mẫu'));
     });
 
-    test('Privacy control: persistRawCellValues is true by default and can be toggled to false in app_preferences table', () async {
-      // Default must persist raw cell values so reopening recent comparisons displays full details
-      expect(db.persistRawCellValues, isTrue);
+    test('Privacy control (NFR-PRIV-01): persistRawCellValues is false by default, opt-in persists across restarts, and legacy implicit true upgrades non-destructively', () async {
+      // NFR-PRIV-01: Default must NOT persist raw cell values after session unless user opts in
+      expect(db.persistRawCellValues, isFalse);
+      expect(db.persistRawUserExplicit, isFalse);
 
       final snap = InputSnapshot(
         id: 'snap',
         binding: const ImportBinding('art', 1, 1, 1),
-        fields: [const TableField('secret', 'Secret')],
+        fields: [
+          const TableField('secret', 'Secret'),
+          const TableField('added_col', 'Added'),
+          const TableField('removed_col', 'Removed'),
+        ],
         records: const [],
         fullValidation: true,
         ocrReviewed: false,
@@ -338,13 +343,41 @@ void main() {
               ruleId: 'rule/diff',
             ),
           ),
+          CellDifference(
+            id: 'c2',
+            rowA: 'r1',
+            rowB: 'r1',
+            mapping: FieldMapping('added_col', 'added_col'),
+            a: SourceCell(CellKind.text, rawLexeme: ''),
+            b: SourceCell(CellKind.text, rawLexeme: 'Secret_New_Bonus'),
+            locationA: 'B1',
+            locationB: 'B1',
+            decision: ComparisonDecision(
+              status: DecisionStatus.different,
+              ruleId: 'rule/diff',
+            ),
+          ),
+          CellDifference(
+            id: 'c3',
+            rowA: 'r1',
+            rowB: 'r1',
+            mapping: FieldMapping('removed_col', 'removed_col'),
+            a: SourceCell(CellKind.text, rawLexeme: 'Secret_Old_Bonus'),
+            b: SourceCell(CellKind.text, rawLexeme: ''),
+            locationA: 'C1',
+            locationB: 'C1',
+            decision: ComparisonDecision(
+              status: DecisionStatus.different,
+              ruleId: 'rule/diff',
+            ),
+          ),
         ],
         structural: const [],
         unresolvedRecords: const [],
         matchedRecords: 1,
       );
 
-      db.persistRawCellValues = false;
+      // Save with default settings (persistRawCellValues == false)
       await db.saveSession(
         result: res,
         labelA: 'A.csv',
@@ -356,11 +389,48 @@ void main() {
 
       final loaded = await db.loadSession('privacy-session');
       expect(loaded, isNotNull);
-      expect(loaded!.cells.single.a.rawLexeme, isNull);
-      expect(loaded.cells.single.b.rawLexeme, isNull);
-      expect(loaded.count(DecisionStatus.different), 1);
+      expect(loaded!.cells.every((c) => c.a.rawLexeme == null && c.b.rawLexeme == null), isTrue);
+      expect(loaded.count(DecisionStatus.different), 3);
 
-      // Persist privacy settings to SQLite app_preferences and reload
+      // Even without raw values, SQLite category counts accurately separate Modified (1), Added (1), Removed (1)
+      final counts = await db.queryCategoryCounts(sessionId: 'privacy-session');
+      expect(counts.modifiedCount, 1);
+      expect(counts.addedCellCount, 1);
+      expect(counts.removedCellCount, 1);
+
+      // Simulate legacy DB that had implicit `persist_raw_cell_values = true` without explicit user opt-in,
+      // plus an already-saved opt-in raw session on disk that MUST NOT be auto-deleted on upgrade.
+      await db.saveSession(
+        result: ComparisonResult(
+          id: 'existing-user-raw-session',
+          plan: plan,
+          cells: [res.cells.first],
+          structural: const [],
+          unresolvedRecords: const [],
+          matchedRecords: 1,
+        ),
+        labelA: 'OldA.csv',
+        labelB: 'OldB.csv',
+        formatA: SourceFormat.csv,
+        formatB: SourceFormat.csv,
+        config: plan.config,
+        persistRawOverride: true,
+      );
+      final rawDb = await db.database;
+      await rawDb.delete('app_preferences');
+      await rawDb.insert('app_preferences', {
+        'pref_key': 'persist_raw_cell_values',
+        'pref_value': 'true',
+      });
+      await db.loadPrivacyPreferences();
+      // Legacy implicit true migrates to false...
+      expect(db.persistRawCellValues, isFalse);
+      // ...while preserving existing stored data intact!
+      final preservedOld = await db.loadSession('existing-user-raw-session');
+      expect(preservedOld, isNotNull);
+      expect(preservedOld!.cells.single.a.rawLexeme, 'Sensitive_Salary_999');
+
+      // Explicit opt-in persists across reloads
       await db.savePrivacyPreferences(
         autoSave: false,
         persistRaw: true,
@@ -373,14 +443,15 @@ void main() {
       await db.loadPrivacyPreferences();
       expect(db.autoSaveHistory, isFalse);
       expect(db.persistRawCellValues, isTrue);
+      expect(db.persistRawUserExplicit, isTrue);
       expect(db.maxRetainedSessions, 7);
 
-      // Reset to defaults for subsequent tests
-      await db.savePrivacyPreferences(
-        autoSave: true,
-        persistRaw: true,
-        maxRetained: 20,
-      );
+      // Reset to privacy-first defaults for subsequent tests
+      await rawDb.delete('app_preferences');
+      db.autoSaveHistory = true;
+      db.persistRawCellValues = false;
+      db.persistRawUserExplicit = false;
+      db.maxRetainedSessions = 10;
     });
 
     test('Saves, queries, and restores >100,000 cells (105,000 cells) without truncation and with bounded-memory pagination', () async {

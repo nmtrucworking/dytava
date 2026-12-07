@@ -1,4 +1,4 @@
-package com.example.dytava.storageprobe;
+package app.dytava.mobile.storageprobe;
 
 import android.app.Instrumentation;
 import android.app.Activity;

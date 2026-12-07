@@ -1,4 +1,4 @@
-package com.example.dytava;
+package app.dytava.mobile;
 
 import androidx.annotation.NonNull;
 import io.flutter.embedding.android.FlutterActivity;
@@ -9,7 +9,7 @@ import java.util.Map;
 
 public class MainActivity extends FlutterActivity {
     @Override public void cleanUpFlutterEngine(@NonNull FlutterEngine engine) {
-        try { Class.forName("com.example.dytava.ocr.PaddleBridge").getMethod("unregister").invoke(null); }
+        try { Class.forName("app.dytava.mobile.ocr.PaddleBridge").getMethod("unregister").invoke(null); }
         catch (ClassNotFoundException absent) { /* Normal ML Kit build. */ }
         catch (ReflectiveOperationException error) { throw new IllegalStateException(error); }
         super.cleanUpFlutterEngine(engine);
@@ -18,7 +18,7 @@ public class MainActivity extends FlutterActivity {
         super.configureFlutterEngine(engine);
         BinaryMessenger messenger = engine.getDartExecutor().getBinaryMessenger();
         try {
-            Class.forName("com.example.dytava.ocr.PaddleBridge")
+            Class.forName("app.dytava.mobile.ocr.PaddleBridge")
                 .getMethod("register", FlutterActivity.class, BinaryMessenger.class)
                 .invoke(null, this, messenger);
         } catch (ClassNotFoundException absent) {

@@ -98,8 +98,13 @@ final class ComparisonDatabase {
 
   /// Controls whether raw cell values (`raw_a`, `raw_b`, `data_a_json`, `data_b_json`)
   /// are persisted in SQLite so reopening recent comparisons displays full change details.
-  /// Users can turn this off in App Settings -> Storage & data if they only want summary counts.
-  bool persistRawCellValues = true;
+  /// Defaults to `false` per NFR-PRIV-01 (Data Minimization); users may opt in via
+  /// App Settings -> Local storage.
+  bool persistRawCellValues = false;
+
+  /// True only when the user explicitly toggled [persistRawCellValues] in Settings,
+  /// distinguishing explicit opt-in from legacy implicit defaults.
+  bool persistRawUserExplicit = false;
 
   /// Maximum number of saved comparison sessions retained in SQLite.
   int maxRetainedSessions = 10;
@@ -196,13 +201,17 @@ final class ComparisonDatabase {
       );
     ''');
     final rows = await db.query('app_preferences');
+    bool? loadedPersistRaw;
+    bool loadedExplicitFlag = false;
     for (final r in rows) {
       final k = r['pref_key'] as String?;
       final v = r['pref_value'] as String?;
       if (k == 'auto_save_history' && v != null) {
         autoSaveHistory = v == 'true' || v == '1';
       } else if (k == 'persist_raw_cell_values' && v != null) {
-        persistRawCellValues = v == 'true' || v == '1';
+        loadedPersistRaw = v == 'true' || v == '1';
+      } else if (k == 'persist_raw_user_explicit' && v != null) {
+        loadedExplicitFlag = v == 'true' || v == '1';
       } else if (k == 'max_retained_sessions' && v != null) {
         final parsed = int.tryParse(v);
         if (parsed != null && parsed >= 1) {
@@ -213,6 +222,11 @@ final class ComparisonDatabase {
         themeMode = v!;
       }
     }
+    persistRawUserExplicit = loadedExplicitFlag;
+    // Honor `true` only when explicitly opted in by the user; legacy implicit
+    // `true` rows migrate non-destructively to `false` without deleting existing sessions.
+    persistRawCellValues =
+        loadedExplicitFlag && (loadedPersistRaw ?? false);
   }
 
   /// Durably saves the selected UI theme mode (`system`, `light`, or `dark`) to SQLite.
@@ -228,28 +242,43 @@ final class ComparisonDatabase {
   }
 
   /// Durably saves privacy and retention preferences to SQLite so they survive app restarts.
+  /// Only updates `persist_raw_cell_values` and marks `persist_raw_user_explicit`
+  /// when [persistRaw] is explicitly provided, and never deletes existing saved sessions.
   Future<void> savePrivacyPreferences({
     bool? autoSave,
     bool? persistRaw,
     int? maxRetained,
   }) async {
     if (autoSave != null) autoSaveHistory = autoSave;
-    if (persistRaw != null) persistRawCellValues = persistRaw;
+    if (persistRaw != null) {
+      persistRawCellValues = persistRaw;
+      persistRawUserExplicit = true;
+    }
     if (maxRetained != null) maxRetainedSessions = maxRetained.clamp(1, 100);
     final db = await database;
     await db.transaction((txn) async {
-      await txn.insert('app_preferences', {
-        'pref_key': 'auto_save_history',
-        'pref_value': autoSaveHistory ? 'true' : 'false',
-      }, conflictAlgorithm: ConflictAlgorithm.replace);
-      await txn.insert('app_preferences', {
-        'pref_key': 'persist_raw_cell_values',
-        'pref_value': persistRawCellValues ? 'true' : 'false',
-      }, conflictAlgorithm: ConflictAlgorithm.replace);
-      await txn.insert('app_preferences', {
-        'pref_key': 'max_retained_sessions',
-        'pref_value': '$maxRetainedSessions',
-      }, conflictAlgorithm: ConflictAlgorithm.replace);
+      if (autoSave != null) {
+        await txn.insert('app_preferences', {
+          'pref_key': 'auto_save_history',
+          'pref_value': autoSaveHistory ? 'true' : 'false',
+        }, conflictAlgorithm: ConflictAlgorithm.replace);
+      }
+      if (persistRaw != null) {
+        await txn.insert('app_preferences', {
+          'pref_key': 'persist_raw_cell_values',
+          'pref_value': persistRawCellValues ? 'true' : 'false',
+        }, conflictAlgorithm: ConflictAlgorithm.replace);
+        await txn.insert('app_preferences', {
+          'pref_key': 'persist_raw_user_explicit',
+          'pref_value': 'true',
+        }, conflictAlgorithm: ConflictAlgorithm.replace);
+      }
+      if (maxRetained != null) {
+        await txn.insert('app_preferences', {
+          'pref_key': 'max_retained_sessions',
+          'pref_value': '$maxRetainedSessions',
+        }, conflictAlgorithm: ConflictAlgorithm.replace);
+      }
     });
   }
 
@@ -537,6 +566,8 @@ final class ComparisonDatabase {
       for (var i = 0; i < result.cells.length; i++) {
         final c = result.cells[i];
         final pairId = cellSheetPairMap[c.id] ?? result.sheetPair?.id;
+        final aEmpty = ResultQueryRepository.isStoredSourceCellEmpty(c.a);
+        final bEmpty = ResultQueryRepository.isStoredSourceCellEmpty(c.b);
         batch.insert('cell_differences', {
           'id': c.id,
           'session_id': result.id,
@@ -545,8 +576,8 @@ final class ComparisonDatabase {
           'row_b': c.rowB,
           'field_a': c.mapping.fieldA,
           'field_b': c.mapping.fieldB,
-          'kind_a': c.a.kind.name,
-          'kind_b': c.b.kind.name,
+          'kind_a': aEmpty ? CellKind.missing.name : c.a.kind.name,
+          'kind_b': bEmpty ? CellKind.missing.name : c.b.kind.name,
           'raw_a': storeRaw ? c.a.rawLexeme : null,
           'raw_b': storeRaw ? c.b.rawLexeme : null,
           'normalized_a': storeRaw ? c.decision.left?.label : null,

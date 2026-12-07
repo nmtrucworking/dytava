@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:dytava/application/workflow_controller.dart';
 import 'package:dytava/domain/workflow.dart';
+import 'package:excelcompare_core/excelcompare_core.dart';
 import 'package:dytava/features/workflow/workflow_page.dart';
 import 'package:dytava/infrastructure/database/comparison_database.dart';
 import 'package:dytava/infrastructure/demo/demo_workflow_ports.dart';
@@ -267,5 +268,156 @@ void main() {
     expect(shown.first['title'], 'Xuất báo cáo thành công');
     expect(shown.first['body'], contains('dytava-report.pdf'));
     expect(shown.first['payload'], 'export:dytava-report.pdf');
+  });
+
+  test('QA-04: Exporting a partially-loaded disk-backed session hydrates 100% of persisted cells across CSV, JSON, and PDF without pagination truncation', () async {
+    final fields = [
+      const TableField('id', 'ID'),
+      const TableField('val', 'Value'),
+    ];
+    final snapA = InputSnapshot(
+      id: 'disk-exp-a',
+      binding: const ImportBinding('disk-exp-a', 1, 1, 1),
+      fields: fields,
+      records: const [],
+      fullValidation: true,
+      ocrReviewed: false,
+      sheetName: 'AuditSheet',
+    );
+    final snapB = InputSnapshot(
+      id: 'disk-exp-b',
+      binding: const ImportBinding('disk-exp-b', 1, 1, 1),
+      fields: fields,
+      records: const [],
+      fullValidation: true,
+      ocrReviewed: false,
+      sheetName: 'AuditSheet',
+    );
+    final cfg = ComparisonConfiguration(
+      mappings: const [FieldMapping('id', 'id'), FieldMapping('val', 'val')],
+      rules: const {
+        'id': FieldRule(type: SemanticType.identifier),
+        'val': FieldRule(type: SemanticType.freeText),
+      },
+      mappingConfirmed: true,
+      modeConfirmed: true,
+      policyConfirmed: true,
+      directionConfirmed: true,
+    );
+    final plan = FrozenPlan('disk-export-plan', 1, snapA, snapB, cfg);
+
+    // 180 total cells: 120 different ('VAL_OLD_i' -> 'VAL_NEW_i') + 60 exact
+    final cells = <CellDifference>[
+      for (var i = 0; i < 180; i++)
+        CellDifference(
+          id: 'disk-c-$i',
+          rowA: 'r-$i',
+          rowB: 'r-$i',
+          mapping: const FieldMapping('val', 'val'),
+          a: SourceCell(CellKind.text, rawLexeme: 'VAL_OLD_$i'),
+          b: SourceCell(
+            CellKind.text,
+            rawLexeme: i < 120 ? 'VAL_NEW_$i' : 'VAL_OLD_$i',
+          ),
+          locationA: 'AuditSheet!B${i + 2}',
+          locationB: 'AuditSheet!B${i + 2}',
+          decision: ComparisonDecision(
+            status: i < 120 ? DecisionStatus.different : DecisionStatus.exact,
+            ruleId: i < 120 ? 'text/lexical_diff' : 'exact/verbatim',
+          ),
+        ),
+    ];
+    final fullResult = ComparisonResult(
+      id: 'qa04-disk-session-180',
+      plan: plan,
+      cells: cells,
+      structural: const [],
+      unresolvedRecords: const [],
+      matchedRecords: 180,
+    );
+
+    // 1. Save with opt-in raw persistence and restore with ONLY 12 cells in RAM (out of 180!)
+    await ComparisonDatabase.instance.saveSession(
+      result: fullResult,
+      labelA: 'Audit_A.xlsx',
+      labelB: 'Audit_B.xlsx',
+      formatA: SourceFormat.xlsx,
+      formatB: SourceFormat.xlsx,
+      config: cfg,
+      persistRawOverride: true,
+    );
+
+    final flow = WorkflowController(
+      input: DemoInputPort(),
+      comparator: DemoComparisonPort(),
+      exporter: MobileExportPort(),
+      maxAttempts: 10,
+    );
+    addTearDown(flow.dispose);
+
+    final ok = await flow.restoreSavedSession(
+      'qa04-disk-session-180',
+      maxInMemoryCells: 12,
+    );
+    expect(ok, isTrue);
+    expect(flow.result!.cells.length, 12);
+    expect(flow.isPartiallyLoadedDiskSession, isTrue);
+
+    // Export JSON fullComparison -> must contain ALL 180 cells, including tail cell #179!
+    await flow.exportResult(
+      const ExportRequest(ExportKind.jsonReport, ExportSelection.fullComparison),
+    );
+    expect(flow.exportState, ExportState.completed);
+    final exportedJson = jsonDecode(flow.receipt!.previewText) as Map<String, dynamic>;
+    final exportedCells = exportedJson['cells'] as List;
+    expect(exportedCells.length, 180);
+    expect(flow.receipt!.previewText, contains('VAL_NEW_119'));
+    expect(flow.receipt!.previewText, contains('VAL_OLD_179'));
+    // UI memory remains bounded at 12 cells!
+    expect(flow.result!.cells.length, 12);
+
+    // Export CSV differencesOnly -> must contain ALL 120 differences (including VAL_NEW_119, beyond the 12 RAM window!)
+    await flow.exportResult(
+      const ExportRequest(ExportKind.csvDiff, ExportSelection.differencesOnly),
+    );
+    expect(flow.exportState, ExportState.completed);
+    expect(flow.receipt!.previewText, contains('VAL_NEW_0'));
+    expect(flow.receipt!.previewText, contains('VAL_NEW_119'));
+
+    // Export Dytava PDF differencesOnly -> must include cell #120 ('VAL_NEW_119')
+    await flow.exportResult(
+      const ExportRequest(
+        ExportKind.dytavaReportPdf,
+        ExportSelection.differencesOnly,
+      ),
+    );
+    expect(flow.exportState, ExportState.completed);
+    final pdfText = extractUnicodeTextFromPdfBytes(flow.receipt!.fileBytes!);
+    expect(pdfText, contains('VAL_NEW_119'));
+
+    // 2. Summary-only privacy session (persistRawCellValues == false) fails closed on restored export instead of silently exporting blank cells
+    final redactedResult = ComparisonResult(
+      id: 'qa04-summary-only-session',
+      plan: plan,
+      cells: cells.take(5),
+      structural: const [],
+      unresolvedRecords: const [],
+      matchedRecords: 5,
+    );
+    await ComparisonDatabase.instance.saveSession(
+      result: redactedResult,
+      labelA: 'Private_A.xlsx',
+      labelB: 'Private_B.xlsx',
+      formatA: SourceFormat.xlsx,
+      formatB: SourceFormat.xlsx,
+      config: cfg,
+      persistRawOverride: false,
+    );
+    await flow.restoreSavedSession('qa04-summary-only-session');
+    await flow.exportResult(
+      const ExportRequest(ExportKind.csvDiff, ExportSelection.differencesOnly),
+    );
+    expect(flow.exportState, ExportState.failed);
+    expect(flow.issue?.code, 'EXPORT_RAW_VALUES_NOT_PERSISTED');
   });
 }

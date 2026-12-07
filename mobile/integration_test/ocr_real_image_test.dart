@@ -161,9 +161,9 @@ void main() {
       ];
       // Explicitly simulated human correction, separate from OCR accuracy.
       for (var c = 0; c < 11; c++) {
-        session.editCellText(OcrCellRef(0, c), expected.fields[c].label);
+        session.reviewAndSaveCell(OcrCellRef(0, c), expected.fields[c].label);
         for (var r = 0; r < 7; r++) {
-          session.editCellText(
+          session.reviewAndSaveCell(
             OcrCellRef(r + 1, c),
             expected.records[r].cells[expected.fields[c].id]!.rawLexeme ?? '',
           );

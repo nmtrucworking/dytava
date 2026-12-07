@@ -135,6 +135,7 @@ final class OcrSession extends ChangeNotifier {
 
   final Map<OcrCellRef, String> _editedTexts = {};
   final Map<OcrCellRef, OcrReviewReceipt> _receipts = {};
+  final Set<OcrCellRef> _userReviewedRefs = {};
 
   Map<OcrCellRef, OcrReviewReceipt> get receipts => Map.unmodifiable(_receipts);
 
@@ -399,13 +400,20 @@ final class OcrSession extends ChangeNotifier {
     }
   }
 
-  /// One-tap approval from the unified table review view: confirms the grid
-  /// structure and issues review receipts for all cells in the table so the
-  /// user is not forced to click through 78+ individual cells.
-  void approveTableForImport() {
+  /// Approves the table from the unified table review view:
+  /// - Always confirms the grid structure and issues receipts for clean/unflagged
+  ///   cells plus any cells the user already inspected and saved individually.
+  /// - Never silently confirms cells carrying semantic/structural warnings or
+  ///   missing recognition regions unless [confirmFlaggedRisks] is explicitly `true`.
+  void approveTableForImport({bool confirmFlaggedRisks = false}) {
     confirmGridStructure(autoConfirmCleanCells: true);
-    if (_gridConfirmed) {
-      confirmAllCells();
+    if (!_gridConfirmed) return;
+    if (confirmFlaggedRisks) {
+      confirmFlaggedCells();
+    } else if (unconfirmedFlaggedCount > 0) {
+      _error =
+          'Còn $unconfirmedFlaggedCount ô có cảnh báo nhận dạng hoặc thiếu vùng nhận dạng cần kiểm tra hoặc xác nhận riêng.';
+      notifyListeners();
     }
   }
 
@@ -780,6 +788,14 @@ final class OcrSession extends ChangeNotifier {
     _error = null;
     _gridConfirmed = true;
     _stage = OcrPipelineStage.cellReview;
+    for (final ref in _userReviewedRefs.toList()) {
+      if (ref.row >= 0 &&
+          ref.row < _grid.rowCount &&
+          ref.column >= 0 &&
+          ref.column < _grid.columnCount) {
+        confirmCell(ref);
+      }
+    }
     if (autoConfirmCleanCells) {
       confirmUnflaggedCells();
     }
@@ -790,6 +806,7 @@ final class OcrSession extends ChangeNotifier {
   void unlockGridStructure() {
     _gridConfirmed = false;
     _receipts.clear();
+    _userReviewedRefs.clear();
     _stage = OcrPipelineStage.gridStructure;
     notifyListeners();
   }
@@ -820,7 +837,23 @@ final class OcrSession extends ChangeNotifier {
     final normalized = VietnameseText.nfc(value);
     _editedTexts[ref] = normalized;
     _receipts.remove(ref);
+    _userReviewedRefs.remove(ref);
     notifyListeners();
+  }
+
+  /// Records an explicit user inspection from the cell review bottom sheet.
+  /// If the grid is already locked, issues a receipt immediately; otherwise
+  /// remembers that the user inspected [ref] at the current grid revision so
+  /// locking the grid issues its receipt without forcing a second tap.
+  void reviewAndSaveCell(OcrCellRef ref, String value) {
+    final normalized = VietnameseText.nfc(value);
+    _editedTexts[ref] = normalized;
+    _userReviewedRefs.add(ref);
+    if (_gridConfirmed) {
+      confirmCell(ref);
+    } else {
+      notifyListeners();
+    }
   }
 
   /// Convenience for bottom-sheet editing: updates cell text and immediately
@@ -828,6 +861,7 @@ final class OcrSession extends ChangeNotifier {
   void saveAndConfirmCell(OcrCellRef ref, String value) {
     final normalized = VietnameseText.nfc(value);
     _editedTexts[ref] = normalized;
+    _userReviewedRefs.add(ref);
     confirmCell(ref);
   }
 
@@ -873,22 +907,45 @@ final class OcrSession extends ChangeNotifier {
   }
 
   void unconfirmCell(OcrCellRef ref) {
+    _userReviewedRefs.remove(ref);
     if (_receipts.remove(ref) != null) {
       notifyListeners();
     }
   }
 
-  /// Confirms all cells that carry no structural or recognition risk warnings.
+  /// Returns `true` when [ref] carries any semantic/structural warning or lacks
+  /// a detected recognition region (excluding covered slots of a merged header).
+  bool requiresExplicitRiskReview(OcrCellRef ref) {
+    if (ref.row < 0 ||
+        ref.row >= _grid.rowCount ||
+        ref.column < 0 ||
+        ref.column >= _grid.columnCount) {
+      return false;
+    }
+    final cell = _grid.cells[ref.row][ref.column];
+    if (cell.effectiveState == OcrCellState.mergedCovered) return false;
+    return cell.risks.isNotEmpty ||
+        !cell.detected ||
+        cell.box == null ||
+        cell.effectiveState == OcrCellState.missingDetection;
+  }
+
+  /// Action 1 (Safe Bulk Confirmation): Confirms only cells that carry no
+  /// semantic/structural warnings and have a valid recognition region.
   int confirmUnflaggedCells() {
     if (!_gridConfirmed) return 0;
     var count = 0;
     for (var r = 0; r < _grid.rowCount; r++) {
       for (var c = 0; c < _grid.columnCount; c++) {
         final ref = OcrCellRef(r, c);
-        final cell = _grid.cells[r][c];
-        if (cell.risks.isEmpty && !isCellConfirmed(ref)) {
+        if (!requiresExplicitRiskReview(ref) && !isCellConfirmed(ref)) {
           final text = currentText(ref);
-          if (_grid.hasHeader && r == 0 && text.trim().isEmpty) continue;
+          if (_grid.headerRowCount == 1 &&
+              r == 0 &&
+              _grid.cells[r][c].effectiveState != OcrCellState.mergedCovered &&
+              text.trim().isEmpty) {
+            continue;
+          }
           _receipts[ref] = OcrReviewReceipt(
             cell: ref,
             artifactSha256: artifactSha256,
@@ -905,15 +962,15 @@ final class OcrSession extends ChangeNotifier {
     return count;
   }
 
-  /// Confirms all remaining cells in the table when the user explicitly chooses
-  /// to approve the whole reviewed grid.
-  int confirmAllCells() {
+  /// Action 2 (Explicit Risk/Conflict Confirmation): Confirms remaining cells
+  /// that carry semantic/structural warnings or missing recognition regions.
+  int confirmFlaggedCells() {
     if (!_gridConfirmed) return 0;
     var count = 0;
     for (var r = 0; r < _grid.rowCount; r++) {
       for (var c = 0; c < _grid.columnCount; c++) {
         final ref = OcrCellRef(r, c);
-        if (!isCellConfirmed(ref)) {
+        if (requiresExplicitRiskReview(ref) && !isCellConfirmed(ref)) {
           final text = currentText(ref);
           if (_grid.headerRowCount == 1 &&
               r == 0 &&
@@ -934,7 +991,26 @@ final class OcrSession extends ChangeNotifier {
         }
       }
     }
-    if (count > 0) notifyListeners();
+    if (count > 0) {
+      _error = null;
+      notifyListeners();
+    }
+    return count;
+  }
+
+  /// Bulk confirmation entry point. By default (`includeFlagged == false`),
+  /// confirms ONLY clean/unflagged cells so semantic-risk or missing-region
+  /// cells cannot be confirmed by accident without an explicit risk override.
+  int confirmAllCells({bool includeFlagged = false}) {
+    if (!_gridConfirmed) return 0;
+    var count = confirmUnflaggedCells();
+    if (includeFlagged) {
+      count += confirmFlaggedCells();
+    } else if (unconfirmedFlaggedCount > 0) {
+      _error =
+          'Còn $unconfirmedFlaggedCount ô có cảnh báo nhận dạng hoặc thiếu vùng nhận dạng cần xác nhận riêng.';
+      notifyListeners();
+    }
     return count;
   }
 
@@ -950,11 +1026,24 @@ final class OcrSession extends ChangeNotifier {
 
   int get totalCellCount => _grid.cellCount;
 
+  int get unconfirmedCleanCellCount {
+    var count = 0;
+    for (var r = 0; r < _grid.rowCount; r++) {
+      for (var c = 0; c < _grid.columnCount; c++) {
+        final ref = OcrCellRef(r, c);
+        if (!requiresExplicitRiskReview(ref) && !isCellConfirmed(ref)) {
+          count++;
+        }
+      }
+    }
+    return count;
+  }
+
   int get flaggedCellCount {
     var count = 0;
-    for (final row in _grid.cells) {
-      for (final cell in row) {
-        if (cell.risks.isNotEmpty) count++;
+    for (var r = 0; r < _grid.rowCount; r++) {
+      for (var c = 0; c < _grid.columnCount; c++) {
+        if (requiresExplicitRiskReview(OcrCellRef(r, c))) count++;
       }
     }
     return count;
@@ -965,7 +1054,7 @@ final class OcrSession extends ChangeNotifier {
     for (var r = 0; r < _grid.rowCount; r++) {
       for (var c = 0; c < _grid.columnCount; c++) {
         final ref = OcrCellRef(r, c);
-        if (_grid.cells[r][c].risks.isNotEmpty && !isCellConfirmed(ref)) {
+        if (requiresExplicitRiskReview(ref) && !isCellConfirmed(ref)) {
           count++;
         }
       }
@@ -1122,6 +1211,7 @@ final class OcrSession extends ChangeNotifier {
     _gridConfirmed = false;
     _editedTexts.clear();
     _receipts.clear();
+    _userReviewedRefs.clear();
     _detectionState = OcrDetectionState.noTextDetected;
   }
 
@@ -1130,6 +1220,7 @@ final class OcrSession extends ChangeNotifier {
     _gridConfirmed = false;
     if (!preserveEdits) _editedTexts.clear();
     _receipts.clear();
+    _userReviewedRefs.clear();
     notifyListeners();
   }
 

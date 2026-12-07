@@ -187,8 +187,14 @@ void main() {
         expect(session.confirmedCellCount, greaterThan(0));
         expect(session.readyToNormalize, isFalse);
 
-        // Confirm remaining flagged cells
+        // Default confirmAllCells() only confirms clean/unflagged cells and refuses to silently confirm risk cells
         session.confirmAllCells();
+        expect(session.unconfirmedFlaggedCount, greaterThan(0));
+        expect(session.readyToNormalize, isFalse);
+
+        // Explicitly confirm remaining flagged cells
+        session.confirmFlaggedCells();
+        expect(session.unconfirmedFlaggedCount, 0);
         expect(session.readyToNormalize, isTrue);
 
         // Leading zeros ("001") and NFC Vietnamese text preserved
@@ -212,7 +218,8 @@ void main() {
           'Phu\u0323 phi\u0301 kiê\u0309m đi\u0323nh',
         );
         session.saveAndConfirmCell(OcrCellRef(lastRow, 2), '12.5');
-        session.confirmAllCells();
+        session.confirmUnflaggedCells();
+        session.confirmFlaggedCells();
         expect(session.readyToNormalize, isTrue);
         final table2 = session.finalizeTable();
         expect(table2.rows.last[0].reviewedText, '005');
@@ -446,7 +453,7 @@ void main() {
         final session = OcrCaptureService.session(registered.privateRef)!;
         await session.runRecognition();
         session.confirmGridStructure(autoConfirmCleanCells: true);
-        session.confirmAllCells();
+        session.confirmFlaggedCells();
         OcrCaptureService.commitFinalized(registered.privateRef);
         await flow.changeImportConfig(
           SourceSide.a,
@@ -650,21 +657,22 @@ void main() {
         expect(session.gridConfirmed, isFalse);
         expect(tester.takeException(), isNull);
 
-        // 1-tap approval and import via session + controller
+        // Tapping "Dùng bảng này" while unreviewed flagged cells remain triggers the explicit risk confirmation dialog instead of silently auto-approving risks.
+        await tester.tap(
+          find.byKey(const ValueKey('ocr-approve-and-import-button')),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const ValueKey('ocr-confirm-flagged-risks-dialog')),
+          findsOneWidget,
+        );
+        expect(flow.slot(SourceSide.a).ready, isFalse);
+
+        // User explicitly confirms remaining warning cells from the dialog
         await tester.runAsync(() async {
-          session.approveTableForImport();
-          OcrCaptureService.commitFinalized(ref);
-          await flow.changeImportConfig(
-            SourceSide.a,
-            ImportConfiguration(
-              scopeConfirmed: true,
-              ocrRevision: session.gridRevision,
-              reviewedCells: {
-                for (final e in session.receipts.keys) e.toString(),
-              },
-            ),
+          await tester.tap(
+            find.byKey(const ValueKey('ocr-dialog-confirm-risks')),
           );
-          await flow.importSource(SourceSide.a);
         });
         await tester.pumpAndSettle();
 

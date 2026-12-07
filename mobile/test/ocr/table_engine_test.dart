@@ -342,7 +342,7 @@ void main() {
       addTearDown(OcrCaptureService.clear);
       final session = OcrCaptureService.session(registered.privateRef)!;
       await session.runRecognition();
-      session.approveTableForImport();
+      session.approveTableForImport(confirmFlaggedRisks: true);
       final table = OcrCaptureService.commitFinalized(registered.privateRef);
       expect(
         table.rows.first.first.provenance!.artifactSha256,

@@ -1222,10 +1222,45 @@ final class WorkflowController extends ChangeNotifier {
       _exportStageTimes[ExportState.validating] = DateTime.now();
       _emit();
       check();
+
+      var exportInput = output;
+      final diskSessionId = _activeDiskBackedSessionId;
+      final totalDiskCells = _diskCategoryCountsAll?.totalCells ?? 0;
+      if (diskSessionId != null && output.cells.length < totalDiskCells) {
+        final fullRestored = await ComparisonDatabase.instance.loadSession(
+          diskSessionId,
+          fallbackPlan: output.plan,
+        );
+        check();
+        if (fullRestored == null || fullRestored.cells.length < totalDiskCells) {
+          throw WorkflowIssue(
+            'EXPORT_INCOMPLETE_DISK_SESSION',
+            l10n.isVietnamese
+                ? 'Không thể nạp đầy đủ dữ liệu phiên từ bộ nhớ cục bộ để xuất báo cáo.'
+                : 'Could not load complete session data from local storage for export.',
+          );
+        }
+        exportInput = fullRestored;
+      }
+
+      final hasRedactedCells = exportInput.cells.any(
+        (c) =>
+            c.a.contentIssue == 'PRIVACY_REDACTED' ||
+            c.b.contentIssue == 'PRIVACY_REDACTED',
+      );
+      if (hasRedactedCells) {
+        throw WorkflowIssue(
+          'EXPORT_RAW_VALUES_NOT_PERSISTED',
+          l10n.isVietnamese
+              ? 'Phiên lịch sử này chỉ lưu thống kê bảo mật (không lưu giá trị ô gốc). Hãy so sánh lại tệp nguồn hoặc bật lưu giá trị ô trong Cài đặt.'
+              : 'This saved session retained privacy-safe summary counts only (raw cell values were not stored). Re-run the comparison or enable raw cell storage in Settings.',
+        );
+      }
+
       exportState = ExportState.rendering;
       _exportStageTimes[ExportState.rendering] = DateTime.now();
       _emit();
-      pending = await exporter.render(output, request, work.cancel);
+      pending = await exporter.render(exportInput, request, work.cancel);
       check();
       exportState = ExportState.verifying;
       _exportStageTimes[ExportState.verifying] = DateTime.now();

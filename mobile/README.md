@@ -1,10 +1,14 @@
-# Dytava Mobile (Flutter / Android)
+# Dytava Mobile (Flutter / Android — `app.dytava.mobile`)
 
-Ứng dụng Flutter hiện dùng thuật toán và luồng xử lý được port từ bản web bằng Dart native, chạy trên isolate.
+Ứng dụng di động Dytava triển khai công cụ so sánh bảng tính ngữ nghĩa và OCR bảng hoàn toàn offline bằng Dart/Flutter native (sử dụng background isolate cho tác vụ phân tích tệp và SQLite cục bộ cho lịch sử phiên).
 
-Chọn A/B (XLSX/CSV/TSV/TXT/JSON) → xem trước/chọn sheet → đề xuất và xác nhận cấu hình → ghép theo khóa, căn chỉnh chuỗi hoặc vị trí → bảng A/B đồng bộ cuộn, lọc và xem chi tiết → CSV/JSON preview và lưu cục bộ.
+Luồng chức năng đã triển khai và kiểm chứng:
+- **Nhập nguồn A/B**: XLSX (nhiều worksheet, giữ kiểu dữ liệu gốc và đối chiếu byte ảnh nhúng), CSV/TSV (streaming UTF-8 chunked parser), và ảnh bảng PNG/JPEG qua OCR offline ML Kit đóng gói sẵn.
+- **Review OCR có provenance**: Khoanh vùng/xoay ảnh, tái tạo lưới bảng (hỗ trợ tiêu đề nhiều cấp và ô gộp hình chữ nhật), tách biệt xác nhận hàng loạt ô sạch (`confirmUnflaggedCells`) với xác nhận riêng cho các ô có cảnh báo rủi ro ngữ nghĩa/cấu trúc hoặc thiếu vùng nhận dạng (`confirmFlaggedCells`).
+- **Đối chiếu ngữ nghĩa**: Ghép theo vị trí địa chỉ ô gốc, theo khóa (tuân thủ UDG 3.1: bảo toàn khoảng trắng/chữ hoa-thường/số 0 đầu theo policy, phân loại khóa rỗng/trùng thành `RecordUnresolved`) hoặc căn chỉnh chuỗi có thứ tự; so sánh số thập phân chính xác bằng `Decimal`.
+- **Kết quả, Lưu trữ & Xuất báo cáo**: Giao diện Sáng / Tối / Theo hệ thống (Material 3), lọc sai khác trực tiếp trên đĩa cho phiên >100.000 ô, mặc định `persistRawCellValues = false` (`NFR-PRIV-01`, opt-in khi người dùng chủ động bật lưu dữ liệu thô), và xuất đầy đủ ra **CSV**, **JSON**, **PDF báo cáo Dytava** (`dytavaReportPdf`) và **PDF hợp nhất A/B** (`mergedDiffPdf`).
 
-[Hướng dẫn port web → mobile](../docs-dytava/guides/MOBILE_WEB_PARITY.md) mô tả thuật toán, các khác biệt có chủ đích để sửa lỗi web, test parity và giới hạn. Bộ flow mẫu cũ vẫn có qua injection; OCR thật, PDF và pipeline 1 GB chưa bật.
+[Hướng dẫn port web → mobile](../docs-dytava/guides/MOBILE_WEB_PARITY.md) mô tả chi tiết quy tắc tương đương ngữ nghĩa và các bộ test parity (`140` test cases). Nhánh `PP-OCRv6 Tiny + SLANet_plus` chỉ là chế độ thử nghiệm opt-in (`dytavaPaddleOcr=true`), không bật trong bản phát hành mặc định.
 
 ## Chạy trên macOS bằng VS Code, không cài Android Studio
 
@@ -44,22 +48,27 @@ flutter build apk --debug
 
 Tại Home chọn **Bắt đầu so sánh**, chọn hai tệp hoặc thử dữ liệu mẫu. Bộ mẫu có các ô trùng, tương đương, khác biệt và một hàng thêm; diagnostic hai giá trị vẫn nhận A=`8.5`, B=`8,5`.
 
-APK ARM64 gọn (06/12/2026): **18,6 MB**, giảm khoảng **53%** so với bản
-39,3 MB trước đó. Build tái lập tại `mobile/`:
+### Hồ sơ đóng gói ARM64 Release APK (`app.dytava.mobile`)
 
-```bash
-python3 tool/build_compact_apk.py --max-mb 20
-```
+Dự án cung cấp hai cấu hình đóng gói ARM64 minh bạch qua `tool/build_compact_apk.py` (chi tiết tại [APK_SIZE_OPTIMIZATION.md](../research/ocr/APK_SIZE_OPTIMIZATION.md)):
 
-File chính: `build/app/outputs/flutter-apk/app-arm64-v8a-release.apk`.
-File debug symbols đi kèm: `app-arm64-v8a-release-symbols.zip` trong cùng thư mục;
-phải giữ cùng APK để phân tích crash sau này. Script tạo APK ARM64 và báo cáo
-hash/ngân sách, giữ OCR offline ML Kit và tài nguyên hiện có. Các ABI khác và
-Universal APK không được đo lại trong lần tối ưu này.
+1. **Cấu hình mặc định — tối ưu dung lượng sau cài đặt (`useLegacyPackaging = false`):**
+   ```bash
+   python3 tool/build_compact_apk.py
+   ```
+   - File APK (`build/app/outputs/flutter-apk/app-arm64-v8a-release.apk`): **`35,55 MB`** (`35.546.019` byte).
+   - Thư viện native (`.so`) trích xuất thêm ra đĩa khi cài: **`0` byte** (Android ánh xạ trực tiếp từ APK).
+   - Tổng dung lượng thực tế sau cài đặt trên Android API 35 ARM64 (`StorageStatsManager`): **`37,89 MB`** (`37.888.000` byte; RAM PSS khởi chạy ~`82,96 MB`).
 
-APK nhỏ hơn nhờ nén thư viện native và tách debug symbols. Android giải nén
-thư viện khi cài, nên đây là dung lượng file tải về; dung lượng sau cài đặt và RAM
-không giảm tương ứng. [Chi tiết và bằng chứng](../research/ocr/APK_SIZE_OPTIMIZATION.md).
+2. **Cấu hình tùy chọn — tối ưu kích thước tải về (`--legacy-compact-apk` / `dytavaCompactApk=true`):**
+   ```bash
+   python3 tool/build_compact_apk.py --legacy-compact-apk --max-mb 20
+   ```
+   - Nén `.so` bên trong APK giúp file tải về chỉ còn **~`18,6 MB`**, nhưng Android phải giải nén `.so` khi cài nên tổng dung lượng sau cài đặt tăng lên **~`55,8 MB`**.
+
+File debug symbols đi kèm (`app-arm64-v8a-release-symbols.zip`) được sinh cùng thư mục để phục vụ giải mã stack trace khi cần.
+
+**Cơ chế ký phát hành (Release Signing):** `android/app/build.gradle` tự động nạp khóa phát hành thực tế nếu có tệp `mobile/android/key.properties` (xem mẫu `mobile/android/key.properties.example`, đã loại khỏi Git). Khi không cấu hình `key.properties` trong môi trường học tập/đánh giá đồ án, Gradle ghi log tường minh và fallback về `signingConfigs.debug` để tiện cài đặt kiểm thử trực tiếp trên máy ảo/thiết bị.
 
 ## Branding
 
@@ -70,9 +79,11 @@ có badge, màu và illustration riêng theo branding chính thức.
 
 Tài nguyên thương hiệu chuẩn được lưu trong thư mục `../branding/`. Từ gốc monorepo, chạy `npm run branding:sync` khi kho `branding/` thay đổi. Script `scripts/sync-branding.js` đã được tối ưu để chỉ đồng bộ đúng **101 file SVG** thực tế sử dụng trên mobile (`2` brand SVGs, `6` file format SVGs, `67` glyph icon SVGs, `26` illustration SVGs), loại bỏ hoàn toàn các ảnh raster (`png_4k`, `png_512`, `png_128`, `preview_768`), icon variant trùng lặp (`svg/color`, `svg/outline`) và font không sử dụng (`Plus Jakarta Sans`, `cupertino_icons`), giúp giảm dung lượng `mobile/assets/dytava/` từ `61 MB` xuống `732 KB`.
 
-## Scope thiết kế mở rộng
+## Phạm vi mở rộng & Giới hạn kỹ thuật hiện tại
 
-[Quyết định 12/11/2026](../docs-dytava/decisions/ADR_SCOPE_EXPANSION_2026-11-12.md) yêu cầu **1 GB/source**, **PDF diff hợp nhất A/B** và **PDF template Dytava**; [Report spec](../docs-dytava/specs/report/README.md) định nghĩa hai đầu ra. Đây là yêu cầu phải triển khai/kiểm thử, chưa là khả năng hiện tại. Mobile đã nhập tệp thật và tạo/lưu CSV/JSON; chưa có pipeline 1 GB hoặc PDF.
+Theo [quyết định mở rộng phạm vi 12/11/2026](../docs-dytava/decisions/ADR_SCOPE_EXPANSION_2026-11-12.md) và [Report spec](../docs-dytava/specs/report/README.md):
+- **Đã hoàn thành và có kiểm thử tự động:** Xuất hai loại PDF Unicode (`dytavaReportPdf`, `mergedDiffPdf`), CSV, JSON; lưu trữ SQLite >100.000 ô với chế độ mặc định không lưu dữ liệu thô (`persistRawCellValues = false`); cổng chặn kích thước đầu vào đúng **`1 GB = 1.000.000.000` byte** (`INP-ERR-004`), kiểm tra header/tỷ lệ nén ZIP trước khi giải nén XLSX và streaming parser theo chunk cho CSV/TSV.
+- **Giới hạn thiết kế chưa xác minh ở mức 1 GB:** Luồng giải nén XLSX, tích lũy kết quả so sánh và kết xuất báo cáo vẫn giữ cấu trúc dữ liệu trong bộ nhớ. Khả năng xử lý end-to-end tệp thực tế chạm ngưỡng 1 GB trên phần cứng di động là mục tiêu kiến trúc chưa được thực nghiệm nghiệm thu và không được công bố như tính năng đã hoàn tất.
 
 ## So sánh workbook — 20/11/2026
 
@@ -86,7 +97,7 @@ Các màn hình được thay: launch (`19:1003`), Home (`1:23`), nhập tệp (
 
 Quick Compare tự phân tích hai nguồn, chạy khi đề xuất có độ tin cậy cao và chuyển sang review khi chưa chắc chắn. Advanced giữ khả năng chọn sheet/cột, ghép hàng theo vị trí/khóa/chuỗi, loại tác vụ và quy tắc từng cột. Kết quả mặc định là danh sách thay đổi, có thể chuyển sang bảng A/B, lọc toàn workbook/từng sheet và xem cả các ô tương đương hoặc giống nhau.
 
-Nội dung dùng dữ liệu và khả năng thật của mobile: lịch sử chỉ có phiên trong bộ nhớ, xuất CSV/JSON, OCR vẫn là dữ liệu mẫu. Không hiển thị lịch sử, PDF/XLSX export hoặc lưu mặc định lâu dài như tính năng đã triển khai chỉ vì prototype có minh họa. Layout co giãn ở 320–600dp và hỗ trợ chữ 200%; animation launch/progress tôn trọng cài đặt giảm chuyển động.
+Giao diện hỗ trợ đầy đủ **Light Mode / Dark Mode / System Mode** (Material 3 `DytavaPalette`), co giãn ở `320–1024dp`, vượt qua kiểm thử mức phóng chữ **`200%` (`TextScaler 2.0x`)**, xoay ngang có bàn phím ảo và bảng rộng nhiều cột không tràn bố cục; animation launch/progress tôn trọng cài đặt giảm chuyển động.
 
 ## Thời hạn Recent
 

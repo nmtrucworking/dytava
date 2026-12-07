@@ -1,3 +1,4 @@
+import 'dart:collection';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -171,7 +172,115 @@ NV003,Lê Hoàng Nam,Kinh Doanh,12000000''';
       expect(find.byTooltip('Select file A'), findsOneWidget);
       expect(find.byTooltip('Select file B'), findsOneWidget);
       expect(find.text('Compare spreadsheets'), findsOneWidget);
+    });
 
+    test('QA-03: 1 GB (1,000,000,000 bytes) strict decimal boundary gate (-1 / exact / +1 / 1 GiB rejected)', () async {
+      // Exact decimal 1 GB per EXP-ADR-001 / NFR Section 3 (NOT 1 GiB = 1,073,741,824)
+      expect(MobileFileUploadService.maxFileBytes, 1000000000);
+      expect(MobileFileUploadService.maxFileBytes, isNot(1024 * 1024 * 1024));
+
+      // 0 bytes rejected
+      expect(
+        () => MobileFileUploadService.validateSourceByteSize(0),
+        throwsA(isA<FormatException>().having((e) => e.message, 'msg', contains('INP-ERR-004'))),
+      );
+
+      // 999,999,999 bytes (max - 1) and 1,000,000,000 bytes (exact max) pass the size gate
+      expect(() => MobileFileUploadService.validateSourceByteSize(999999999), returnsNormally);
+      expect(() => MobileFileUploadService.validateSourceByteSize(1000000000), returnsNormally);
+
+      // 1,000,000,001st byte (max + 1) and legacy 1 GiB (1,073,741,824) fail closed with INP-ERR-004
+      expect(
+        () => MobileFileUploadService.validateSourceByteSize(1000000001),
+        throwsA(isA<FormatException>().having((e) => e.message, 'msg', contains('INP-ERR-004'))),
+      );
+      expect(
+        () => MobileFileUploadService.validateSourceByteSize(1024 * 1024 * 1024),
+        throwsA(isA<FormatException>().having((e) => e.message, 'msg', contains('INP-ERR-004'))),
+      );
+
+      // Verify streaming CSV reader aborts immediately at byte 1,000,000,001 without buffering 1 GB in RAM!
+      var chunksEmitted = 0;
+      final headerChunk = utf8.encode('ID,Val\n'); // 7 bytes
+      final virtualChunk999999994 = _VirtualZeroChunk(999999994); // 7 + 999,999,994 = 1,000,000,001 bytes
+      Stream<List<int>> oversizedStream() async* {
+        chunksEmitted++;
+        yield headerChunk;
+        chunksEmitted++;
+        yield virtualChunk999999994;
+        chunksEmitted++;
+        yield headerChunk;
+      }
+
+      await expectLater(
+        MobileFileUploadService.processCsvByteStream(
+          side: SourceSide.a,
+          fileName: 'oversized_1gb_plus_1.csv',
+          byteStream: oversizedStream(),
+        ),
+        throwsA(isA<FormatException>().having((e) => e.message, 'msg', contains('INP-ERR-004'))),
+      );
+      // Stream terminated immediately on chunk #2 when totalBytes hit 1,000,000,001, never reaching chunk #3!
+      expect(chunksEmitted, 2);
+    });
+
+    test('QA-03: Pre-decompression ZIP header guard blocks zip-bomb ratio and oversized declared entry before decompression', () {
+      // 1. High compression ratio (> 200:1 with > 10 MB uncompressed): 15 MB of zeros compresses to ~65.6 KB (~228:1 ratio)
+      final bombPayload = Uint8List(15 * 1000 * 1000); // 15 MB of zeros
+      final bombArchive = Archive()
+        ..addFile(ArchiveFile('xl/worksheets/sheet1.xml', bombPayload.length, bombPayload));
+      final bombZipBytes = Uint8List.fromList(ZipEncoder().encode(bombArchive)!);
+      expect(bombZipBytes.length, lessThan(75000)); // ~65.6 KB compressed (~228:1 > 200:1)
+
+      expect(
+        () => MobileFileUploadService.processFileBytes(
+          side: SourceSide.a,
+          fileName: 'zip_bomb.xlsx',
+          bytes: bombZipBytes,
+        ),
+        throwsA(isA<FormatException>().having((e) => e.message, 'msg', contains('INP-ERR-004'))),
+      );
+
+      // 2. Forged ZIP Central Directory declaring 600 MB uncompressed size (> 500 MB per-entry limit) is rejected BEFORE payload decompression
+      final tinyArchive = Archive()
+        ..addFile(ArchiveFile('xl/worksheets/sheet1.xml', 16, utf8.encode('<worksheet/>    ')));
+      final forgedZip = Uint8List.fromList(ZipEncoder().encode(tinyArchive)!);
+      // Locate Central Directory signature 0x02014b50 (little-endian: 50 4B 01 02) and patch uncompressedSize (+24..27) to 600,000,000
+      var cdOffset = -1;
+      for (var i = 0; i <= forgedZip.length - 4; i++) {
+        if (forgedZip[i] == 0x50 &&
+            forgedZip[i + 1] == 0x4B &&
+            forgedZip[i + 2] == 0x01 &&
+            forgedZip[i + 3] == 0x02) {
+          cdOffset = i;
+          break;
+        }
+      }
+      expect(cdOffset, greaterThanOrEqualTo(0));
+      final bd = ByteData.sublistView(forgedZip);
+      bd.setUint32(cdOffset + 24, 600000000, Endian.little);
+
+      expect(
+        () => MobileFileUploadService.processFileBytes(
+          side: SourceSide.a,
+          fileName: 'forged_header_600mb.xlsx',
+          bytes: forgedZip,
+        ),
+        throwsA(isA<FormatException>().having((e) => e.message, 'msg', contains('INP-ERR-004'))),
+      );
     });
   });
+}
+
+final class _VirtualZeroChunk extends ListBase<int> {
+  _VirtualZeroChunk(this._length);
+  final int _length;
+  @override
+  int get length => _length;
+  @override
+  set length(int newLength) => throw UnsupportedError('immutable');
+  @override
+  int operator [](int index) => 0x31;
+  @override
+  void operator []=(int index, int value) => throw UnsupportedError('immutable');
 }

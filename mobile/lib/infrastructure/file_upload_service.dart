@@ -81,14 +81,30 @@ final class _ParsedFile {
 }
 
 abstract final class MobileFileUploadService {
-  static const maxFileBytes =
-          1024 * 1024 * 1024, // 1 GiB (PRD P0 upper bound)
-      mobileRecommendedMaxBytes = 50 * 1024 * 1024,
+  /// Hard source size boundary per EXP-ADR-001 / NFR Section 3:
+  /// strictly 1 GB = 1,000,000,000 decimal bytes (NOT 1 GiB = 1,073,741,824 bytes).
+  static const maxFileBytes = 1000000000,
+      mobileRecommendedMaxBytes = 50 * 1000 * 1000,
       maxRows = 1500000,
       maxColumns = 500,
-      maxCells = 25000000;
+      maxCells = 25000000,
+      maxZipEntries = 20000,
+      maxZipSingleEntryBytes = 500000000,
+      maxZipTotalUncompressedBytes = 1500000000,
+      maxZipCompressionRatio = 200;
   static final _files = <String, _ParsedFile>{};
   static final _selected = <String, String>{};
+
+  /// Validates the raw source byte count against the 1 GB (1,000,000,000 bytes)
+  /// NFR boundary: `[1 .. 1,000,000,000]` passes; `0` or `>= 1,000,000,001` fails
+  /// closed with `INP-ERR-004`.
+  static void validateSourceByteSize(int byteLength) {
+    if (byteLength <= 0 || byteLength > maxFileBytes) {
+      throw const FormatException(
+        'INP-ERR-004: Tệp phải có dữ liệu và không vượt 1 GB (1.000.000.000 byte).',
+      );
+    }
+  }
 
   /// Stream-parses a CSV/TSV UTF-8 byte stream in chunks without materializing
   /// the entire unparsed file string in a single monolithic buffer.
@@ -204,7 +220,9 @@ abstract final class MobileFileUploadService {
     await for (final chunk in byteStream) {
       totalBytes += chunk.length;
       if (totalBytes > maxFileBytes) {
-        throw const FormatException('Tệp phải có dữ liệu và không vượt 1 GB.');
+        throw const FormatException(
+          'INP-ERR-004: Tệp phải có dữ liệu và không vượt 1 GB (1.000.000.000 byte).',
+        );
       }
       shaInput.add(chunk);
       utf8Input.add(chunk);
@@ -244,11 +262,7 @@ abstract final class MobileFileUploadService {
       final ioFile = File(file.path!);
       if (await ioFile.exists()) {
         final len = await ioFile.length();
-        if (len == 0 || len > maxFileBytes) {
-          throw const FormatException(
-            'Tệp phải có dữ liệu và không vượt 1 GB.',
-          );
-        }
+        validateSourceByteSize(len);
         final path = file.path!;
         final parsed = await Isolate.run(
           () => _parseCsvByteStreamInternal(
@@ -261,9 +275,7 @@ abstract final class MobileFileUploadService {
     }
 
     final bytes = await file.readAsBytes();
-    if (bytes.isEmpty || bytes.length > maxFileBytes) {
-      throw const FormatException('Tệp phải có dữ liệu và không vượt 1 GB.');
-    }
+    validateSourceByteSize(bytes.length);
     final parsed = await _parseInBackground(name, bytes);
     return _register(side, parsed);
   }
@@ -704,9 +716,7 @@ abstract final class MobileFileUploadService {
   }
 
   static _ParsedFile _parse(String name, Uint8List bytes) {
-    if (bytes.isEmpty || bytes.length > maxFileBytes) {
-      throw const FormatException('Tệp phải có dữ liệu và không vượt 1 GB.');
-    }
+    validateSourceByteSize(bytes.length);
     final digest = sha256.convert(bytes).toString();
     final parsed = _parseBody(name, bytes);
     return _ParsedFile(
@@ -840,11 +850,56 @@ abstract final class MobileFileUploadService {
   }
 
   static _ParsedFile _xlsx(String name, Uint8List bytes) {
-    final archive = ZipDecoder().decodeBytes(bytes, verify: true);
-    if (archive.files.length > 20000 ||
-        archive.files.fold<int>(0, (n, f) => n + f.size) > 1500 * 1024 * 1024 ||
-        archive.files.any((f) => f.size > 500 * 1024 * 1024)) {
-      throw const FormatException('Workbook vượt giới hạn giải nén.');
+    final decoder = ZipDecoder();
+    // Parse ZIP central directory ONLY without decompressing entry payloads yet.
+    final archive = decoder.decodeBytes(bytes, verify: false);
+    if (archive.files.length > maxZipEntries ||
+        decoder.directory.fileHeaders.length > maxZipEntries) {
+      throw const FormatException(
+        'INP-ERR-004: Workbook vượt giới hạn số lượng mục giải nén.',
+      );
+    }
+    var declaredTotalUncompressed = 0;
+    for (final zfh in decoder.directory.fileHeaders) {
+      final uncomp = zfh.uncompressedSize ?? 0;
+      final comp = zfh.compressedSize ?? 0;
+      if (uncomp < 0 || uncomp > maxZipSingleEntryBytes) {
+        throw const FormatException(
+          'INP-ERR-004: Workbook vượt giới hạn giải nén một mục.',
+        );
+      }
+      declaredTotalUncompressed += uncomp;
+      if (declaredTotalUncompressed > maxZipTotalUncompressedBytes) {
+        throw const FormatException(
+          'INP-ERR-004: Workbook vượt giới hạn tổng dung lượng giải nén.',
+        );
+      }
+      if (comp > 0 &&
+          uncomp > 10 * 1000 * 1000 &&
+          uncomp / comp > maxZipCompressionRatio) {
+        throw const FormatException(
+          'INP-ERR-004: Workbook có tỉ lệ nén bất thường (nghi ngờ zip bomb).',
+        );
+      }
+    }
+    // Only after pre-allocation header budgets pass, verify CRC32 and actual decompressed byte budgets.
+    var actualTotalDecompressed = 0;
+    for (final zfh in decoder.directory.fileHeaders) {
+      final zf = zfh.file;
+      if (zf == null) continue;
+      final contentBytes = zf.content;
+      actualTotalDecompressed += contentBytes.length;
+      if (contentBytes.length > maxZipSingleEntryBytes ||
+          actualTotalDecompressed > maxZipTotalUncompressedBytes) {
+        throw const FormatException(
+          'INP-ERR-004: Workbook vượt giới hạn giải nén thực tế.',
+        );
+      }
+      if (zfh.crc32 != null && getCrc32(contentBytes) != zfh.crc32) {
+        throw const FormatException(
+          'Tệp XLSX bị hỏng (lỗi kiểm tra toàn vẹn CRC32).',
+        );
+      }
     }
     XmlDocument? doc(String path) {
       final file = archive.findFile(path);

@@ -1,0 +1,7 @@
+# Copy this file to mobile/android/key.properties (gitignored) to build a
+# production-signed release APK/AAB. When mobile/android/key.properties is
+# absent, Gradle falls back to debug signing for local/coursework evaluation.
+storePassword=<keystore-password>
+keyPassword=<key-password>
+keyAlias=dytava-release
+storeFile=../keystore/dytava-release.jks

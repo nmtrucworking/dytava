@@ -1,8 +1,8 @@
 {
-  "executed_at": "2026-12-07T14:39:38.861549Z",
+  "executed_at": "2026-12-07T18:04:13.484240Z",
   "environment": "macos",
   "dart": "3.13.7 (stable) (Thu Oct 22 14:28:57 2026 -0700) on \"macos_arm64\"",
-  "peak_process_rss_bytes": 562495488,
+  "peak_process_rss_bytes": 580075520,
   "scope": "Mobile parser + worker-isolate comparison + CSV/JSON export + SQLite round-trip; no device UI/OCR or PDF validation",
   "policy": "Original XLSX cell addresses, including headers; typed cached values; relative numeric tolerance 1e-12; case-sensitive text; explicit sheet mapping; image content compared separately.",
   "imports": [
@@ -22,7 +22,7 @@
         "Collinearity Diagnostics: ô gộp giữ giá trị tại ô neo; không tự điền xuống."
       ],
       "status": "PASS",
-      "import_ms": 105.303
+      "import_ms": 125.816
     },
     {
       "file": "Dytava_Event_Complex_7Sheets/Dytava_Event_Complex_7Sheets.xlsx",
@@ -90,7 +90,7 @@
         "07 Kiểm thử dtype: ô gộp giữ giá trị tại ô neo; không tự điền xuống."
       ],
       "status": "PASS",
-      "import_ms": 426.243
+      "import_ms": 357.698
     },
     {
       "file": "Dytava_Event_Complex_7Sheets/v2-Dytava_Event_Complex_7Sheets.xlsx",
@@ -158,7 +158,7 @@
         "07 Kiểm thử dtype: ô gộp giữ giá trị tại ô neo; không tự điền xuống."
       ],
       "status": "PASS",
-      "import_ms": 172.311
+      "import_ms": 199.836
     },
     {
       "file": "Gantt Chart/Gantt Chart v1.xlsx",
@@ -199,7 +199,7 @@
         "sheet4: Có 1 biểu đồ trên mặt bảng (gần ô F2) — chỉ so sánh bảng số liệu gốc, không so sánh hình biểu đồ."
       ],
       "status": "PASS",
-      "import_ms": 10.351
+      "import_ms": 29.827
     },
     {
       "file": "Gantt Chart/Gantt Chart v2.xlsx",
@@ -240,7 +240,7 @@
         "Combined: Có 1 biểu đồ trên mặt bảng (gần ô F2) — chỉ so sánh bảng số liệu gốc, không so sánh hình biểu đồ."
       ],
       "status": "PASS",
-      "import_ms": 9.183
+      "import_ms": 12.662
     },
     {
       "file": "Research_Timeline_Planned/Research_Timeline_Planner_V100.xlsx",
@@ -263,7 +263,7 @@
       ],
       "warnings": [],
       "status": "PASS",
-      "import_ms": 62.977
+      "import_ms": 75.344
     },
     {
       "file": "Research_Timeline_Planned/Research_Timeline_Planner_V101.xlsx",
@@ -286,7 +286,7 @@
       ],
       "warnings": [],
       "status": "PASS",
-      "import_ms": 216.214
+      "import_ms": 228.968
     },
     {
       "file": "Research_Timeline_Planned/v2-Research_Timeline_Planner_V101.xlsx",
@@ -309,7 +309,7 @@
       ],
       "warnings": [],
       "status": "PASS",
-      "import_ms": 163.143
+      "import_ms": 162.812
     },
     {
       "file": "event-strategic-plan-template.xlsx",
@@ -328,7 +328,7 @@
         "Event Strategic Plan: ô gộp giữ giá trị tại ô neo; không tự điền xuống."
       ],
       "status": "PASS",
-      "import_ms": 15.065
+      "import_ms": 15.681
     },
     {
       "file": "spytm_multiple_images.xlsx",
@@ -346,7 +346,7 @@
         "Sheet: Có 2 ảnh chèn nổi trên mặt bảng (gần ô B2, gần ô F10) — đối chiếu theo ô gần nhất, không cố định trong ô."
       ],
       "status": "PASS",
-      "import_ms": 1.712
+      "import_ms": 3.456
     }
   ],
   "comparisons": [
@@ -356,9 +356,9 @@
       "b": "Collinearity_Diagnostics.xlsx",
       "trim": false,
       "comparison_scope": "worksheet_cached_values",
-      "import_ms": 20.735,
+      "import_ms": 25.291,
       "mapping_complete": true,
-      "compare_ms": 17.679,
+      "compare_ms": 21.518,
       "counts": {
         "exact": 83,
         "equivalent": 0,
@@ -384,7 +384,7 @@
           "structural": []
         }
       ],
-      "sqlite_roundtrip_ms": 30.62,
+      "sqlite_roundtrip_ms": 40.075,
       "pipeline_status": "PASS",
       "status": "PASS"
     },
@@ -394,9 +394,9 @@
       "b": "Dytava_Event_Complex_7Sheets/Dytava_Event_Complex_7Sheets.xlsx",
       "trim": false,
       "comparison_scope": "worksheet_cached_values",
-      "import_ms": 270.117,
+      "import_ms": 273.102,
       "mapping_complete": true,
-      "compare_ms": 71.666,
+      "compare_ms": 88.88,
       "counts": {
         "exact": 2518,
         "equivalent": 0,
@@ -508,7 +508,7 @@
           "structural": []
         }
       ],
-      "sqlite_roundtrip_ms": 108.217,
+      "sqlite_roundtrip_ms": 94.585,
       "pipeline_status": "PASS",
       "status": "PASS"
     },
@@ -518,9 +518,9 @@
       "b": "Dytava_Event_Complex_7Sheets/v2-Dytava_Event_Complex_7Sheets.xlsx",
       "trim": false,
       "comparison_scope": "worksheet_cached_values",
-      "import_ms": 180.363,
+      "import_ms": 208.3,
       "mapping_complete": true,
-      "compare_ms": 36.502,
+      "compare_ms": 51.459,
       "counts": {
         "exact": 2518,
         "equivalent": 0,
@@ -632,7 +632,7 @@
           "structural": []
         }
       ],
-      "sqlite_roundtrip_ms": 72.74,
+      "sqlite_roundtrip_ms": 77.806,
       "pipeline_status": "PASS",
       "status": "PASS"
     },
@@ -642,9 +642,9 @@
       "b": "Gantt Chart/Gantt Chart v1.xlsx",
       "trim": false,
       "comparison_scope": "worksheet_cached_values",
-      "import_ms": 15.647,
+      "import_ms": 17.686,
       "mapping_complete": true,
-      "compare_ms": 4.762,
+      "compare_ms": 5.624,
       "counts": {
         "exact": 398,
         "equivalent": 0,
@@ -711,7 +711,7 @@
           "structural": []
         }
       ],
-      "sqlite_roundtrip_ms": 16.235,
+      "sqlite_roundtrip_ms": 19.156,
       "pipeline_status": "PASS",
       "status": "PASS"
     },
@@ -721,9 +721,9 @@
       "b": "Gantt Chart/Gantt Chart v2.xlsx",
       "trim": false,
       "comparison_scope": "worksheet_cached_values",
-      "import_ms": 24.054,
+      "import_ms": 21.06,
       "mapping_complete": true,
-      "compare_ms": 5.33,
+      "compare_ms": 7.126,
       "counts": {
         "exact": 475,
         "equivalent": 0,
@@ -790,7 +790,7 @@
           "structural": []
         }
       ],
-      "sqlite_roundtrip_ms": 22.268,
+      "sqlite_roundtrip_ms": 13.993,
       "pipeline_status": "PASS",
       "status": "PASS"
     },
@@ -800,9 +800,9 @@
       "b": "Research_Timeline_Planned/Research_Timeline_Planner_V100.xlsx",
       "trim": false,
       "comparison_scope": "worksheet_cached_values",
-      "import_ms": 134.449,
+      "import_ms": 143.881,
       "mapping_complete": true,
-      "compare_ms": 48.455,
+      "compare_ms": 60.847,
       "counts": {
         "exact": 2117,
         "equivalent": 0,
@@ -839,7 +839,7 @@
           "structural": []
         }
       ],
-      "sqlite_roundtrip_ms": 43.137,
+      "sqlite_roundtrip_ms": 62.515,
       "pipeline_status": "PASS",
       "status": "PASS"
     },
@@ -849,9 +849,9 @@
       "b": "Research_Timeline_Planned/Research_Timeline_Planner_V101.xlsx",
       "trim": false,
       "comparison_scope": "worksheet_cached_values",
-      "import_ms": 406.806,
+      "import_ms": 418.383,
       "mapping_complete": true,
-      "compare_ms": 346.563,
+      "compare_ms": 383.231,
       "counts": {
         "exact": 9372,
         "equivalent": 0,
@@ -888,7 +888,7 @@
           "structural": []
         }
       ],
-      "sqlite_roundtrip_ms": 161.132,
+      "sqlite_roundtrip_ms": 131.232,
       "pipeline_status": "PASS",
       "status": "PASS"
     },
@@ -898,9 +898,9 @@
       "b": "Research_Timeline_Planned/v2-Research_Timeline_Planner_V101.xlsx",
       "trim": false,
       "comparison_scope": "worksheet_cached_values",
-      "import_ms": 338.969,
+      "import_ms": 337.561,
       "mapping_complete": true,
-      "compare_ms": 345.316,
+      "compare_ms": 344.094,
       "counts": {
         "exact": 9372,
         "equivalent": 0,
@@ -937,7 +937,7 @@
           "structural": []
         }
       ],
-      "sqlite_roundtrip_ms": 157.871,
+      "sqlite_roundtrip_ms": 130.552,
       "pipeline_status": "PASS",
       "status": "PASS"
     },
@@ -947,9 +947,9 @@
       "b": "event-strategic-plan-template.xlsx",
       "trim": false,
       "comparison_scope": "worksheet_cached_values",
-      "import_ms": 26.902,
+      "import_ms": 26.792,
       "mapping_complete": true,
-      "compare_ms": 8.288,
+      "compare_ms": 8.71,
       "counts": {
         "exact": 875,
         "equivalent": 0,
@@ -976,7 +976,7 @@
           "structural": []
         }
       ],
-      "sqlite_roundtrip_ms": 16.241,
+      "sqlite_roundtrip_ms": 13.605,
       "pipeline_status": "PASS",
       "status": "PASS"
     },
@@ -986,9 +986,9 @@
       "b": "spytm_multiple_images.xlsx",
       "trim": false,
       "comparison_scope": "worksheet_cached_values",
-      "import_ms": 2.373,
+      "import_ms": 2.436,
       "mapping_complete": true,
-      "compare_ms": 0.345,
+      "compare_ms": 0.355,
       "counts": {
         "exact": 2,
         "equivalent": 0,
@@ -1014,7 +1014,7 @@
           "structural": []
         }
       ],
-      "sqlite_roundtrip_ms": 2.321,
+      "sqlite_roundtrip_ms": 2.16,
       "pipeline_status": "PASS",
       "status": "PASS"
     },
@@ -1024,9 +1024,9 @@
       "b": "Dytava_Event_Complex_7Sheets/v2-Dytava_Event_Complex_7Sheets.xlsx",
       "trim": false,
       "comparison_scope": "worksheet_cached_values",
-      "import_ms": 164.778,
+      "import_ms": 176.756,
       "mapping_complete": true,
-      "compare_ms": 54.196,
+      "compare_ms": 65.937,
       "counts": {
         "exact": 2373,
         "equivalent": 142,
@@ -2596,7 +2596,7 @@
           "structural": []
         }
       ],
-      "sqlite_roundtrip_ms": 50.38,
+      "sqlite_roundtrip_ms": 44.498,
       "pipeline_status": "PASS",
       "status": "PASS"
     },
@@ -2606,9 +2606,9 @@
       "b": "Dytava_Event_Complex_7Sheets/v2-Dytava_Event_Complex_7Sheets.xlsx",
       "trim": true,
       "comparison_scope": "worksheet_cached_values",
-      "import_ms": 77.601,
+      "import_ms": 84.002,
       "mapping_complete": true,
-      "compare_ms": 27.568,
+      "compare_ms": 28.337,
       "counts": {
         "exact": 2373,
         "equivalent": 143,
@@ -4178,7 +4178,7 @@
           "structural": []
         }
       ],
-      "sqlite_roundtrip_ms": 39.735,
+      "sqlite_roundtrip_ms": 36.361,
       "pipeline_status": "PASS",
       "status": "PASS"
     },
@@ -4188,9 +4188,9 @@
       "b": "Gantt Chart/Gantt Chart v2.xlsx",
       "trim": false,
       "comparison_scope": "worksheet_cached_values",
-      "import_ms": 26.987,
+      "import_ms": 14.107,
       "mapping_complete": true,
-      "compare_ms": 6.256,
+      "compare_ms": 5.602,
       "counts": {
         "exact": 290,
         "equivalent": 0,
@@ -6178,7 +6178,7 @@
           "structural": []
         }
       ],
-      "sqlite_roundtrip_ms": 11.189,
+      "sqlite_roundtrip_ms": 9.887,
       "pipeline_status": "PASS",
       "status": "PASS"
     },
@@ -6188,9 +6188,9 @@
       "b": "Research_Timeline_Planned/Research_Timeline_Planner_V101.xlsx",
       "trim": false,
       "comparison_scope": "worksheet_cached_values",
-      "import_ms": 223.472,
+      "import_ms": 219.993,
       "mapping_complete": true,
-      "compare_ms": 125.439,
+      "compare_ms": 122.966,
       "counts": {
         "exact": 1571,
         "equivalent": 0,
@@ -91577,7 +91577,7 @@
           ]
         }
       ],
-      "sqlite_roundtrip_ms": 143.365,
+      "sqlite_roundtrip_ms": 172.614,
       "pipeline_status": "PASS",
       "status": "PASS"
     },
@@ -91587,9 +91587,9 @@
       "b": "Research_Timeline_Planned/v2-Research_Timeline_Planner_V101.xlsx",
       "trim": false,
       "comparison_scope": "worksheet_cached_values",
-      "import_ms": 331.845,
+      "import_ms": 345.818,
       "mapping_complete": true,
-      "compare_ms": 355.268,
+      "compare_ms": 348.693,
       "counts": {
         "exact": 9363,
         "equivalent": 0,
@@ -91717,7 +91717,7 @@
           "structural": []
         }
       ],
-      "sqlite_roundtrip_ms": 154.02,
+      "sqlite_roundtrip_ms": 150.84,
       "pipeline_status": "PASS",
       "status": "PASS"
     }

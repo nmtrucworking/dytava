@@ -387,6 +387,7 @@ void main() {
         formatA: SourceFormat.xlsx,
         formatB: SourceFormat.xlsx,
         config: cfg,
+        persistRawOverride: true,
       );
       await flow.restoreSavedSession('session-with-details');
     });
