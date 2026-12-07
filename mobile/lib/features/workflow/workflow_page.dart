@@ -753,20 +753,79 @@ class _WorkflowPageState extends State<WorkflowPage>
                     key: const Key('home-compare-bottom-bar'),
                     padding: EdgeInsets.fromLTRB(
                       horizontalPad,
-                      8,
+                      10,
                       horizontalPad,
-                      12,
+                      10,
                     ),
                     child: DytavaResponsiveContent(
                       alignment: Alignment.center,
-                      child: Tooltip(
-                        message: context.l10n.compareFiles,
-                        child: WorkflowPrimaryButton(
-                          key: const ValueKey('home-compare-cta'),
-                          label: context.l10n.compareFiles,
-                          iconAsset: 'assets/dytava/figma/compare-action.svg',
-                          onPressed: () => _go(WorkflowScreen.sources),
-                        ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          Flexible(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                Text(
+                                  context.l10n.isVietnamese
+                                      ? 'Chạm để đối chiếu'
+                                      : 'Tap to compare',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: DytavaTypography.titleLarge.copyWith(
+                                    fontSize: 14.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: palette.textPrimary,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  context.l10n.isVietnamese
+                                      ? 'Chọn hai tệp để bắt đầu'
+                                      : 'Select two files to begin',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: DytavaTypography.bodySmall.copyWith(
+                                    fontSize: 11,
+                                    color: palette.textSecondary,
+                                  ),
+                                ),
+                                const SizedBox(height: 3),
+                                SvgPicture.asset(
+                                  'assets/dytava/figma/home-underline.svg',
+                                  width: 88,
+                                  height: 4,
+                                  colorFilter: palette.isDark
+                                      ? ColorFilter.mode(
+                                          palette.primaryAccent,
+                                          BlendMode.srcIn,
+                                        )
+                                      : null,
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 14),
+                          SizedBox(
+                            width: 56,
+                            height: 56,
+                            child: FloatingActionButton(
+                              heroTag: 'compare-files',
+                              tooltip: context.l10n.compareFiles,
+                              onPressed: () => _go(WorkflowScreen.sources),
+                              backgroundColor: DytavaColors.primary,
+                              shape: const CircleBorder(),
+                              elevation: 3,
+                              child: SvgPicture.asset(
+                                'assets/dytava/figma/compare-action.svg',
+                                width: 26,
+                                height: 26,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
