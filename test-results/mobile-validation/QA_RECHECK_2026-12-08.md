@@ -32,7 +32,7 @@
 - **Đường dẫn APK:** `mobile/build/app/outputs/flutter-apk/app-arm64-v8a-release.apk`
 - **Application ID / Version:** `app.dytava.mobile` · `versionName = 1.0.0` · `versionCode = 2001` (`minSdk = 24`, `targetSdk = 36`)
 - **Kích thước tệp APK:** `35.546.019` byte (`35,546 MB` thập phân / `33,90 MiB`)
-- **SHA-256:** `142ed6a602e045efd769c766e6817f91a591d43e8d4729bb4f7734378bb69a9c`
+- **SHA-256:** `4df78fe41fa8bd4dae8b78a9b83b861474b7eb426437b3f21c5330b90a573723`
 - **Chữ ký APK hiện tại:** APK Signature Scheme v2 — `CN=Android Debug, O=Android, C=US` (fallback phục vụ chấm đồ án khi không đặt `mobile/android/key.properties`; hỗ trợ sẵn signing phát hành qua `key.properties`)
 - **Dung lượng sau cài đặt (`StorageStatsManager.queryStatsForUid`, `research/ocr/installed-storage-after.json`):**
   - `app_bytes`: `37.453.824` byte (`37,45 MB`)
@@ -41,5 +41,5 @@
   - `extracted_native_library_bytes`: `0` byte
 - **Khởi động lạnh Offline (Airplane Mode bật trước khi cài đặt):** `TotalTime = 823 ms` (`WaitTime = 831 ms`)
 - **Bộ nhớ RAM (`adb shell dumpsys meminfo app.dytava.mobile`):**
-  - `TOTAL PSS`: `82.964 KB` (`~82,96 MB`)
-  - `Private Dirty`: `62.524 KB` (`Native Heap: 29.528 KB`, `Java Heap: 2.500 KB`, `Code: 28.780 KB`, `Stack: 688 KB`)
+  - Release startup `TOTAL PSS`: `83.793 KB` (`~83,79 MB`, `TotalTime = 1953 ms` trên `emulator-5554` sau cài lại APK mới nhất; bản trước `82.964 KB` / `823 ms`)
+  - AOT `--profile` Peak RAM (`peak_ram_benchmark_test.dart` trên `emulator-5554`, OCR + nhập 50k×2 + đối chiếu 50k + xuất PDF 496,9 KB): `TOTAL PSS` đỉnh **`262.919 KB` (`262,92 MB`)**, `TOTAL RSS` đỉnh **`387.752 KB` (`387,75 MB`)**, `ProcessInfo.maxRss` đỉnh **`420,57 MB`** (< `512 MB`)

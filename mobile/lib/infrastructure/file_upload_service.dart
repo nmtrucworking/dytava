@@ -971,18 +971,9 @@ abstract final class MobileFileUploadService {
       }
       return builder.takeBytes();
     }
-    final contentBytes = Uint8List.fromList(zf.content);
-    if (contentBytes.length > entryLimit) {
-      throw const FormatException(
-        'INP-ERR-004: Workbook vượt giới hạn giải nén thực tế.',
-      );
-    }
-    if (expectedCrc32 != null && getCrc32(contentBytes) != expectedCrc32) {
-      throw const FormatException(
-        'Tệp XLSX bị hỏng (lỗi kiểm tra toàn vẹn CRC32).',
-      );
-    }
-    return contentBytes;
+    throw FormatException(
+      'INP-ERR-004: Workbook sử dụng phương thức nén không được hỗ trợ ($method).',
+    );
   }
 
   @visibleForTesting

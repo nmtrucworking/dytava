@@ -294,6 +294,21 @@ NV003,Lê Hoàng Nam,Kinh Doanh,12000000''';
         ),
         throwsA(isA<FormatException>().having((e) => e.message, 'msg', contains('INP-ERR-004'))),
       );
+
+      // 4. Unsupported compression method (e.g., BZip2 = 12) fails closed without unbounded fallback
+      final bzipZip = Uint8List.fromList(forgedZip);
+      // Patch local file header compression method (+8..9) and central directory compression method (+10..11) to 12
+      ByteData.sublistView(bzipZip).setUint16(8, 12, Endian.little);
+      ByteData.sublistView(bzipZip).setUint16(cdOffset + 10, 12, Endian.little);
+      ByteData.sublistView(bzipZip).setUint32(cdOffset + 24, 16, Endian.little);
+      expect(
+        () => MobileFileUploadService.processFileBytes(
+          side: SourceSide.a,
+          fileName: 'unsupported_bzip2.xlsx',
+          bytes: bzipZip,
+        ),
+        throwsA(isA<FormatException>().having((e) => e.message, 'msg', contains('INP-ERR-004'))),
+      );
     });
   });
 }

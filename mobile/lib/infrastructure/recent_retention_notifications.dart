@@ -16,6 +16,7 @@ final class RecentRetentionNotifications {
   static final instance = RecentRetentionNotifications._();
   final _plugin = FlutterLocalNotificationsPlugin();
   Future<void>? _initializing;
+  Future<void>? _permissionRequest;
   Future<void> _queue = Future.value();
   VoidCallback? onOpenRecent;
   VoidCallback? onOpenExport;
@@ -57,15 +58,10 @@ final class RecentRetentionNotifications {
     }
   }
 
-  /// Posts an immediate local notification when a report export finishes.
-  Future<void> notifyExportCompleted({
-    required String fileName,
-    required String formatLabel,
-    required bool isVietnamese,
-  }) async {
-    if (!_supported) return;
-    try {
-      await (_initializing ??= _initialize());
+  Future<void> _ensureNotificationPermissions() {
+    final inflight = _permissionRequest;
+    if (inflight != null) return inflight;
+    final request = () async {
       await _plugin
           .resolvePlatformSpecificImplementation<
             AndroidFlutterLocalNotificationsPlugin
@@ -76,6 +72,25 @@ final class RecentRetentionNotifications {
             IOSFlutterLocalNotificationsPlugin
           >()
           ?.requestPermissions(alert: true, sound: true, badge: false);
+    }();
+    _permissionRequest = request;
+    return request.whenComplete(() {
+      if (identical(_permissionRequest, request)) {
+        _permissionRequest = null;
+      }
+    });
+  }
+
+  /// Posts an immediate local notification when a report export finishes.
+  Future<void> notifyExportCompleted({
+    required String fileName,
+    required String formatLabel,
+    required bool isVietnamese,
+  }) async {
+    if (!_supported) return;
+    try {
+      await (_initializing ??= _initialize());
+      await _ensureNotificationPermissions();
       final id = 2000000 + (++_exportNotificationSeq % 100000);
       final title = isVietnamese
           ? 'Xuất báo cáo thành công'
@@ -129,16 +144,7 @@ final class RecentRetentionNotifications {
         whereArgs: ['recent_notification_permission_requested'],
       );
       if (asked.isEmpty) {
-        await _plugin
-            .resolvePlatformSpecificImplementation<
-              AndroidFlutterLocalNotificationsPlugin
-            >()
-            ?.requestNotificationsPermission();
-        await _plugin
-            .resolvePlatformSpecificImplementation<
-              IOSFlutterLocalNotificationsPlugin
-            >()
-            ?.requestPermissions(alert: true, sound: true, badge: false);
+        await _ensureNotificationPermissions();
         await db.insert('app_preferences', {
           'pref_key': 'recent_notification_permission_requested',
           'pref_value': 'true',

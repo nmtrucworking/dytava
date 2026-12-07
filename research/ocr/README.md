@@ -72,16 +72,19 @@ The opt-in candidate's historical uncompressed release measured 92.2 MB; see
 [candidate size evidence](paddle-apk-evidence.json). Compact packaging now also
 applies to future candidate builds, whose size must be measured again; that
 candidate is not the default ARM64 APK. A successful native forward pass is not
-an accuracy or physical-device acceptance result. Similarly, the measured Release emulator cold start (`823 ms`) and startup
-`TOTAL PSS` (`~82.96 MB`) reflect idle/launch memory only. An additional Debug
-`integration_test` run on `emulator-5554` (`peak_ram_benchmark_test.dart`)
-measured stage-by-stage `ProcessInfo.currentRss` / `maxRss` deltas over a
-`410.15 MB` Debug harness baseline: ML Kit OCR (`+69.69 MB` RSS, peak
-`511.38 MB`), 50k×2 CSV import (`+22.38 MB` RSS), 50k-cell comparison
-(`+42.70 MB` RSS, peak `555.36 MB`), and 496.9 KB PDF export (`+11.55 MB` RSS,
-peak `615.31 MB`), with sampled `dumpsys meminfo` `TOTAL PSS` peaking at
-`465.60 MB` (`TOTAL RSS 592.36 MB`). Release-AOT peak RAM under heavy load,
-p50/p95 latency, and physical-device stress tests remain unmeasured.
+an accuracy or physical-device acceptance result. Similarly, the measured Release emulator cold start (`823 ms` in baseline
+run; `1953 ms` on latest rebuild) and startup `TOTAL PSS` (`82.96–83.79 MB`)
+reflect idle/launch memory only. An AOT `--profile` `flutter drive` run on
+`emulator-5554` (`peak_ram_benchmark_test.dart`) measured stage-by-stage
+`ProcessInfo.currentRss` / `maxRss` over a `225.89 MB` Profile baseline:
+ML Kit OCR (`280.59 MB` RSS, peak `329.59 MB`), 50k×2 CSV import
+(`298.75 MB` RSS, peak `329.59 MB`), 50k-cell comparison (`342.61 MB` RSS, peak
+`349.32 MB`), and 496.9 KB PDF export (`385.22 MB` RSS, peak `420.57 MB`),
+with 82 `dumpsys meminfo` samples peaking at `TOTAL PSS 262.92 MB`
+(`TOTAL RSS 387.75 MB`) — all under the 512 MB threshold. (An earlier Debug-mode
+run had a `410.15 MB` Debug harness baseline and peaked at `615.31 MB` `maxRss` /
+`465.60 MB` `TOTAL PSS`.) p50/p95 latency and physical-device stress tests
+remain unmeasured.
 
 ## Reproducible checks
 
@@ -157,7 +160,7 @@ annotation verification remain mandatory before accepting external datasets.
 | OCR-20 | Dataset imports/license validation pending |
 | OCR-21 | Training/distillation/quantization pending data and artifacts |
 | OCR-22 | Optional ONNX Runtime 1.21.1 + official OpenCV 4.10.0 native integration runs; custom runtime/quantization optimization pending |
-| OCR-23 | Default compact APK is 18.6 MB and passes 30 MB target; optional model/runtime pruning remains pending |
+| OCR-23 | Default ARM64 APK is 35.546 MB (`useLegacyPackaging=false`, 0 MB extracted native libs, 37.888 MB installed); optional compact (`useLegacyPackaging=true`) was 18.605 MB (55.767 MB installed); optional model/runtime pruning remains pending |
 | OCR-24 | API 35 ARM64 emulator native smoke passed: Tiny 4,212 ms, cold model load 274 ms; SLANet 905 ms. Physical device/peak RAM/stress pending |
 | OCR-25 | Evaluation tooling added; B00–B11/REF and ablation runs pending |
 | OCR-26 | Pareto helper implemented; measured configurations and pruning decision pending |
