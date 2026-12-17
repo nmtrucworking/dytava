@@ -1,0 +1,56 @@
+@startuml
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam activity {
+  BackgroundColor #E9F3F8
+  BorderColor #2D6C99
+  FontColor #1A3B51
+  DiamondBackgroundColor #FFF9E9
+  DiamondBorderColor #A88B45
+}
+skinparam ArrowColor #345369
+start
+partition "Chuẩn bị và kiểm thử" {
+  :Chuẩn bị mã nguồn Flutter\nCấu hình SDK và thư viện;
+  :Phân tích mã nguồn và kiểm thử\nflutter analyze · flutter test;
+  if (Kiểm thử đạt?) then (Có)
+  else (Không)
+    :Ghi nhận lỗi kiểm thử\nDừng lần build này;
+    stop
+  endif
+}
+partition "Biên dịch và đóng gói" {
+  if (Đã cấu hình release keystore?) then (Có)
+    :Chọn khóa ký release;
+  else (Không)
+    :Chọn khóa ký debug\n(đánh giá học phần);
+  endif
+  :Chạy build APK Release\nARM64 · ML Kit OCR ngoại tuyến;
+  :Flutter / Dart AOT và Gradle\nR8 · tối ưu tài nguyên;
+  :Đóng gói thư viện, tài nguyên\nvà ký APK bằng khóa đã chọn;
+  if (Build thành công?) then (Có)
+  else (Không)
+    :Ghi nhận lỗi build\nDừng lần phát hành;
+    stop
+  endif
+}
+partition "Kiểm chứng và triển khai" {
+  :Kiểm tra gói APK: ABI, kích thước,\nthư viện native và SHA-256;
+  if (Gói đạt yêu cầu?) then (Có)
+  else (Không)
+    :Hiệu chỉnh cấu hình\nDừng lần phát hành;
+    stop
+  endif
+  :Lưu APK, tệp symbols\nvà báo cáo thông tin build;
+  :Chuyển tệp APK sang thiết bị\nhoặc máy ảo Android;
+  :Cài đặt và kiểm thử khởi chạy\ntrên Android;
+  if (Cài đặt và kiểm thử đạt?) then (Có)
+    :Bản APK sẵn sàng bàn giao\nđể cài đặt trực tiếp;
+    stop
+  else (Không)
+    :Ghi nhận lỗi triển khai\nDừng lần phát hành;
+    stop
+  endif
+}
+@enduml
