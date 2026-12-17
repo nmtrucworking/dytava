@@ -1,0 +1,254 @@
+\chapter{CƠ SỞ LÝ THUYẾT VÀ CÔNG NGHỆ SỬ DỤNG}
+
+\section{Tổng quan về phát triển ứng dụng di động}
+
+Ứng dụng di động khai thác giao diện cảm ứng, vòng đời và dịch vụ hệ
+điều hành. Android có thể thay đổi trạng thái Activity khi người dùng
+chuyển màn hình hoặc khi hệ thống thu hồi tài nguyên \cite{ref24}. Đối với
+Dytava, dữ liệu bảng có kích thước lớn hơn vùng nhìn của điện thoại; vì
+vậy giao diện nên tách xem trước, cấu hình và kết quả, kết hợp cuộn và
+mở chi tiết theo nhu cầu. Đây là hệ quả thiết kế của bài toán, không
+phải một đặc tính đã được đo trên thiết bị.
+
+Phát triển riêng nền tảng dùng công cụ và API của hệ điều hành; phát
+triển đa nền tảng chia sẻ một phần mã giao diện và nghiệp vụ. Flutter tổ
+chức ứng dụng bằng Dart và cung cấp lớp kết nối với hệ điều hành thông
+qua embedder và plugin \cite{ref5}. Dytava có libapp.so,
+libflutter.so và MainActivity theo khảo sát APK \cite{ref6}; vì vậy Flutter
+là nền tảng triển khai chính, còn Kotlin/Java có thể đảm nhiệm tích hợp
+Android. Chưa đủ dữ liệu để khẳng định ứng dụng đã được xây dựng hoặc
+kiểm thử trên iOS.
+
+Android Storage Access Framework cho phép người dùng chọn tài liệu qua
+giao diện hệ thống; ứng dụng nhận quyền truy cập URI đối với tài liệu đã
+chọn thay vì phải được cấp toàn quyền bộ nhớ \cite{ref11}. Cách tiếp cận này
+phù hợp với dữ liệu bảng nằm trong thư mục cục bộ hoặc nhà cung cấp tài
+liệu. Khảo sát manifest Dytava \cite{ref6} ghi nhận thành phần chọn tệp/ảnh;
+việc duy trì quyền URI khi mở lại phiên vẫn cần thử nghiệm.
+
+\textbf{Các ràng buộc tài nguyên trên thiết bị di động.} Tài nguyên di
+động đặt ra hai nhóm ràng buộc: chi phí xử lý và bộ nhớ khi giải nén
+XLSX, giữ dữ liệu trung gian, giải mã ảnh; và khả năng đáp ứng giao diện
+trong khi tác vụ chạy. Flutter DevTools cung cấp công cụ quan sát bộ nhớ
+và hoạt động dựng khung hình \cite{ref27,ref28}. Đối với Dytava, cần đo
+theo kích thước bảng, chế độ ghép và độ phân giải ảnh thay vì suy luận
+từ thời gian trên máy tính phát triển.
+
+\section{Flutter và ngôn ngữ Dart}
+
+Flutter là bộ công cụ xây dựng ứng dụng đa nền tảng, gồm framework Dart,
+engine và embedder \cite{ref5}. Dart biểu diễn cấu trúc dữ liệu, điều
+khiển luồng và nghiệp vụ; Flutter cung cấp widget để xây dựng giao diện.
+Theo khảo sát tĩnh, Dytava chứa libapp.so và libflutter.so cùng dấu vết
+các tệp Dart thuộc Dytava và excelcompare\_core \cite{ref6}.
+
+Kiến trúc Flutter gồm ba lớp như Hình~\ref{fig:2.1}: framework chứa widget và các
+lớp dựng giao diện; engine cung cấp môi trường thực thi Dart và chức
+năng dựng hình; embedder tích hợp ứng dụng với nền tảng \cite{ref5}.
+Cần phân biệt kiến trúc của bộ công cụ này với kiến trúc nghiệp vụ của
+Dytava: tầng giao diện, tầng điều phối và tầng xử lý dữ liệu được phân
+tích riêng tại Chương 3.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{figures/image13.png}
+\caption{Các lớp trong kiến trúc Flutter}\label{fig:2.1}
+\figsource{Nguồn: Tác giả vẽ lại từ Flutter architectural overview \cite{ref5}.}
+\end{figure}
+
+\textbf{Cây thành phần giao diện và trạng thái.} Flutter mô tả giao diện
+bằng cây widget; element giữ liên kết với trạng thái và render object
+đảm nhiệm bố trí, vẽ \cite{ref5}. Khi người dùng đổi nguồn A/B, ánh
+xạ cột hoặc dung sai, giao diện cần phản ánh cấu hình mới và không tiếp
+tục sử dụng kết quả cũ. Widget có trạng thái hoặc bộ quản lý trạng thái
+có thể thực hiện việc này, tùy kiến trúc thực tế.
+
+\textbf{Quản lý trạng thái ứng dụng.} Tài liệu kiến trúc ứng dụng
+Flutter khuyến nghị tách View, ViewModel, Repository và Service để giảm
+phụ thuộc giữa trình bày và dữ liệu, đồng thời cho phép kiểm thử logic
+độc lập \cite{ref23}. Dấu vết workflow\_controller.dart trong APK \cite{ref6} hỗ
+trợ mô hình có bộ điều phối quy trình; tuy nhiên không đủ căn cứ xác
+nhận Dytava sử dụng MVVM hoặc một thư viện quản lý trạng thái cụ thể.
+
+\textbf{Lập trình bất đồng bộ với Future, Stream và Isolate.} Dart sử
+dụng Future cho kết quả bất đồng bộ và Stream cho chuỗi sự kiện; isolate
+có vùng nhớ riêng và giao tiếp thông qua thông điệp \cite{ref12}. Đọc tệp và
+xuất báo cáo có thể dùng Future; tiến trình xử lý có thể phát sự kiện;
+tác vụ CPU lớn có thể chuyển sang isolate. Async/await không tự động
+chuyển tính toán sang luồng khác. Đây là phương án kỹ thuật tham chiếu,
+chưa xác nhận cách Dytava thực hiện từng tác vụ.
+
+\textbf{Điều hướng và quản lý vòng đời ứng dụng.} Theo mô hình vòng đời
+Android, Activity có thể chuyển qua các trạng thái tạo, bắt đầu, tiếp
+tục, tạm dừng, dừng và hủy \cite{ref24}. Dytava cần phân biệt cấu hình tạm
+thời, phiên đã lưu và tác vụ chưa hoàn tất. Dấu vết
+session\_serializer.dart \cite{ref6} chỉ cho thấy sự hiện diện của cơ chế
+tuần tự hóa, không chứng minh khả năng tiếp tục tác vụ sau khi tiến
+trình bị chấm dứt.
+
+\section{Cơ sở lý thuyết về dữ liệu bảng tính}
+
+\textbf{Cấu trúc sổ tính, trang tính, hàng và ô.} Theo ECMA-376 và tài
+liệu SpreadsheetML của Microsoft \cite{ref8,ref19}, sổ tính XLSX chứa
+các phần XML liên kết với nhau trong một gói. Phần workbook khai báo
+danh sách sheet; worksheet biểu diễn hàng, ô và giá trị. Ô có thể lưu
+số, văn bản, logic hoặc công thức, tùy biểu diễn. Hình~\ref{fig:2.2} thể hiện cấu
+trúc logic đơn giản hóa. Với bài toán đối chiếu, tên trang và địa chỉ
+gốc (ví dụ Kho!C2) phải được lưu lại ngay cả khi thứ tự hàng được căn
+chỉnh.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{figures/image14.png}
+\caption{Cấu trúc logic sổ tính SpreadsheetML}\label{fig:2.2}
+\figsource{Nguồn: Tác giả vẽ lại theo Microsoft Learn \cite{ref19} và ECMA-376 \cite{ref8}.}
+\end{figure}
+
+\textbf{Cấu trúc định dạng XLSX, CSV, TSV và JSON}
+
+\begin{longtable}{@{}L{0.15}L{0.40}L{0.45}@{}}
+\caption{Đặc điểm các định dạng dữ liệu}\label{tab:2.1}\\
+\toprule
+\textbf{Định dạng} & \textbf{Cấu trúc} & \textbf{Vấn đề cần xử lý} \\
+\midrule
+\endfirsthead
+\multicolumn{3}{@{}l}{\small\itshape (tiếp theo trang trước)}\\
+\toprule
+\textbf{Định dạng} & \textbf{Cấu trúc} & \textbf{Vấn đề cần xử lý} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+XLSX & Gói Office Open XML có nhiều trang \cite{ref8} & Ô gộp, kiểu ô, công thức, trang rỗng \\
+CSV & Bản ghi văn bản phân tách dấu phẩy \cite{ref9} & Dấu phẩy trong chuỗi, dấu nháy, xuống dòng \\
+TSV & Trường phân tách bằng tab & Tab trong dữ liệu, hàng không đồng nhất \\
+JSON & Đối tượng hoặc mảng giá trị \cite{ref10} & Cấu trúc lồng nhau, trường thiếu, kiểu dữ liệu \\
+JPG/PNG & Ảnh điểm ảnh & Nhận dạng ký tự và khôi phục cấu trúc bảng \\
+\end{longtable}
+
+RFC 4180 mô tả CSV với các trường phân tách bằng dấu phẩy, trường có dấu
+phẩy hoặc xuống dòng cần được bao bằng dấu nháy kép; đặc tả không xác
+lập kiểu nghiệp vụ của từng cột \cite{ref9}. TSV dùng tab làm dấu phân cách
+theo quy ước tệp. RFC 8259 quy định các kiểu dữ liệu JSON, trong đó
+object và array có thể lồng nhau \cite{ref10}. Do đó không được coi mọi JSON
+là một bảng phẳng hoặc mọi chuỗi CSV là số. Bộ chuyển đổi phải xác định
+cấu trúc, giữ nguồn gốc và báo lỗi khi không thể diễn giải.
+
+\textbf{Kiểu dữ liệu vật lý và kiểu dữ liệu logic.} Kiểu vật lý mô tả
+cách giá trị được lưu trong định dạng tệp; kiểu logic mô tả ý nghĩa của
+trường khi đối chiếu. Ví dụ mã ``0012'' phải được xử lý như định danh
+nếu số 0 đầu có ý nghĩa; ``1.000,50'' cần quy tắc miền định dạng trước
+khi đổi sang số. Nghiên cứu của Rahm và Do phân tích vấn đề chất lượng
+dữ liệu khi tích hợp các nguồn không đồng nhất \cite{ref17}. Trong Dytava,
+quy tắc theo từng cột giảm nguy cơ tạo tương đương giả; dấu vết các kiểu
+định danh, số, văn bản và logic được ghi nhận trong APK \cite{ref6}.
+
+\textbf{Chuẩn hóa dữ liệu và xử lý giá trị thiếu.} Rahm và Do (2000)
+phân biệt vấn đề chất lượng dữ liệu trong một nguồn và giữa nhiều nguồn,
+bao gồm sai biểu diễn và dữ liệu thiếu \cite{ref17}. Chuẩn hóa trong Dytava
+nên được hiểu là hàm $N(v, r)$, biến đổi giá trị $v$ theo quy tắc $r$ của
+trường, đồng thời giữ nguyên giá trị gốc. Ví dụ quy tắc tên có thể bỏ
+khoảng trắng đầu/cuối, còn khóa định danh không tự động làm vậy. Giá trị
+null, chuỗi rỗng và 0 không tương đương mặc định; giá trị không phân
+tích được cần chuyển sang nhóm chưa xác định.
+
+\section{Các phương pháp so sánh dữ liệu}
+
+\textbf{So sánh theo vị trí.} So sánh theo vị trí ghép hàng và cột dựa
+trên chỉ số trong phạm vi đã chọn. Với $n$ hàng và $m$ cột cùng kích thước,
+duyệt từng ô có chi phí $O(nm)$. Phương pháp phù hợp mẫu bảng có cấu trúc
+ổn định nhưng một hàng mới chèn ở giữa có thể làm các cặp phía sau sai
+tương ứng. Công trình SheetDiff nghiên cứu nhận diện thay đổi giữa các
+bảng tính, gồm các tình huống đối soát và theo dõi phiên bản \cite{ref16}.
+Việc phân tích phương pháp ở đây là cơ sở thiết kế, không phải kết quả
+benchmark Dytava.
+
+\textbf{So sánh theo khóa định danh.} Ghép theo khóa định danh sử dụng
+một hoặc nhiều trường có giá trị ổn định. Với khóa $k$, gọi $A(k)$, $B(k)$ là
+tập hàng mang khóa $k$ ở hai nguồn. Chỉ khi mỗi tập có đúng một hàng, tức
+$|A(k)| = |B(k)| = 1$, mới có cặp ghép xác định; khóa chỉ có một phía được ghi nhận là thay đổi cấu
+trúc nếu không có mơ hồ; khóa trùng hoặc thiếu cần được xử lý riêng. Quy
+tắc này nhất quán với thông báo trong APK \cite{ref6} và vấn đề trùng lặp,
+dữ liệu không đồng nhất được phân tích trong \cite{ref17}.
+
+\textbf{So sánh theo tập bản ghi và căn chỉnh chuỗi.} Căn chỉnh chuỗi
+xem các hàng như các phần tử có thứ tự và tìm phép chèn/xóa để biến một
+chuỗi thành chuỗi còn lại. Myers (1986) trình bày thuật toán sai khác
+$O(ND)$, với $N$ là tổng độ dài hai chuỗi, $D$ là số phép chỉnh sửa tối thiểu
+\cite{ref18}. Đây là một phương pháp tham chiếu có thể dùng với chữ ký hàng;
+nó không tự giải quyết mọi trường hợp trùng hàng, đổi thứ tự hay thay
+đổi giá trị. APK có thông báo căn chỉnh chuỗi \cite{ref6} nhưng chưa xác
+định thuật toán cụ thể; không khẳng định Dytava dùng Myers.
+
+\textbf{So sánh chính xác và tương đương ngữ nghĩa.} Có thể mô hình hóa
+so sánh bằng giá trị gốc $a$, $b$ và hai giá trị $N(a,r)$, $N(b,r)$. Nếu cặp hợp
+lệ và giá trị gốc giống nhau thì phân loại giống chính xác; nếu khác
+biểu diễn nhưng giá trị chuẩn hóa thỏa quy tắc thì tương đương; nếu
+không thỏa thì khác; nếu không thể ghép hoặc chuẩn hóa hợp lệ thì chưa
+xác định:
+\begin{equation}
+\label{eq:phanloai}
+\mathrm{Status}(a,b,r)=
+\begin{cases}
+\text{Giống chính xác}, & \text{cặp hợp lệ và } a = b,\\
+\text{Tương đương}, & a \neq b \text{ nhưng } N(a,r),\, N(b,r) \text{ thỏa quy tắc } r,\\
+\text{Khác}, & N(a,r),\, N(b,r) \text{ không thỏa quy tắc } r,\\
+\text{Chưa xác định}, & \text{không thể ghép hoặc chuẩn hóa hợp lệ}.
+\end{cases}
+\end{equation}
+Với trường số, một quy tắc tham chiếu là
+\begin{equation}
+\label{eq:dungsai}
+\bigl|N(a,r) - N(b,r)\bigr| \le \varepsilon, \qquad \varepsilon \ge 0.
+\end{equation}
+Dung sai không nên áp dụng cho định
+danh. Bốn trạng thái phù hợp dấu vết APK \cite{ref6}; cách xử lý dữ liệu
+không đồng nhất dựa trên \cite{ref17}.
+
+\textbf{Thuật toán lập chỉ mục bằng bảng băm.} Một bảng băm ánh xạ khóa
+tới danh sách hàng giúp kiểm tra tính duy nhất và tra cứu đối tượng. Tài
+liệu Dart mô tả LinkedHashMap là ánh xạ giữ thứ tự chèn với thời gian
+tra cứu kỳ vọng hằng số \cite{ref20}. Với $n_A$, $n_B$ hàng, lập chỉ mục có chi
+phí kỳ vọng $O(n_A+n_B)$ và bộ nhớ $O(n_A+n_B)$; so sánh $k$ cặp hàng trên $m$
+trường có chi phí $O(km)$, nếu chi phí chuẩn hóa mỗi ô được xem là hằng
+số. Với văn bản dài, chi phí chuẩn hóa còn phụ thuộc độ dài dữ liệu. Đây
+là thuật toán tham chiếu, không phải mã nguồn được xác nhận của Dytava.
+
+\textbf{Công nghệ và thư viện phát triển.} Dấu vết APK cho thấy các gói
+archive, xml, csv, pdf, crypto, image, google\_mlkit\_text\_recognition,
+sqflite\_common và android\_file\_picker \cite{ref6}. Các nhóm thư viện
+tương ứng với đọc định dạng, xử lý ảnh, xuất báo cáo và lưu trữ; SQLite
+hỗ trợ ràng buộc khóa ngoại nhưng cần bật và kiểm tra việc thực thi trên
+từng kết nối \cite{ref13}. Danh sách phiên bản xác minh được nằm ở Phụ lục~\ref{app:thuvien}; không suy diễn phiên bản Dart từ phiên bản Android.
+
+\section{Nhận dạng văn bản và tái dựng dữ liệu bảng}
+
+OCR chuyển nội dung ảnh sang văn bản và vị trí nhận dạng. Theo Google ML
+Kit Text Recognition v2, kết quả được tổ chức theo block, line, element
+và symbol; các đơn vị nhận dạng có thể kèm hộp bao, tọa độ góc và thông
+tin nhận dạng \cite{ref21}. Hình~\ref{fig:2.3} mô tả các mức tổ chức này. Đầu ra OCR
+không mặc định mang thông tin hàng, cột và ô của bảng tính.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{figures/image15.png}
+\caption{Các mức tổ chức kết quả OCR}\label{fig:2.3}
+\figsource{Nguồn: Tác giả vẽ lại theo mục Text structure, Google ML Kit \cite{ref21}.}
+\end{figure}
+
+Smock, Pesala và Abraham (2022) phân biệt phát hiện vùng bảng, nhận dạng
+cấu trúc bảng và phân tích chức năng của các thành phần bảng \cite{ref22}.
+Sự phân biệt này giải thích vì sao nhận đúng ký tự chưa đủ để đối chiếu
+bảng: cần gán văn bản vào đúng hàng/cột, xử lý ô gộp hoặc ô thiếu và cho
+người dùng rà soát. Với Dytava, APK có dấu vết tiền xử lý ảnh, biến đổi
+phối cảnh, OCR và tái dựng bảng \cite{ref6}, nhưng chưa xác nhận mô hình
+nhận dạng cấu trúc cụ thể hoặc tỷ lệ chính xác thực nghiệm.
+
+\section{Tổng kết chương}
+
+Các cơ sở lý thuyết được lựa chọn theo chuỗi nghiệp vụ Dytava: nền tảng
+Flutter/Android, cấu trúc và định dạng bảng, chuẩn hóa và ghép dữ liệu,
+phân loại sai khác, nhận dạng văn bản và tái dựng bảng. Các nghiên cứu
+\cite{ref16,ref17,ref18,ref22} cung cấp phương pháp tham chiếu; tài liệu
+kỹ thuật \cite{ref4,ref5,ref8,ref9,ref10,ref11,ref12,ref13,ref19,ref20,ref21,ref23,ref24} giải thích nền tảng và API. Việc triển khai cụ thể
+cần được phân biệt với thông tin khảo sát APK \cite{ref6}.

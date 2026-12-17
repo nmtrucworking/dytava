@@ -1,0 +1,63 @@
+\chapter{Hướng dẫn cài đặt và sử dụng}
+\label{app:huongdan}
+
+\section{Hướng dẫn cài đặt và thao tác chi tiết}
+
+\begin{enumerate}[label=\arabic*.,leftmargin=*]
+\item \textbf{Chuẩn bị thiết bị:} Android API 24 trở lên (Android 7.0), ABI ARM64 và
+đủ dung lượng lưu trữ. Kiểm tra nguồn APK trước khi cài. Chuẩn bị hai
+bảng A và B; xác định bản mốc và bản cập nhật.
+
+\item \textbf{Cài đặt:} mở APK từ trình quản lý tệp; nếu Android yêu cầu, cho phép
+cài đặt từ ứng dụng nguồn đáng tin cậy. Với ADB, kết nối thiết bị đã bật
+gỡ lỗi USB, chạy \code{adb devices}, sau đó
+\code{adb install -r "dytava-v1.0.0(1).apk"}. Nếu báo lỗi chữ ký hoặc ABI, dừng và
+kiểm tra gói cài.
+
+\item \textbf{Khởi chạy và nhập dữ liệu:} mở Dytava, bắt đầu phiên đối chiếu; chọn
+tệp A và B theo đúng hướng. Dùng bộ dữ liệu tại Phụ lục~\ref{app:kiemthu} để thực hành.
+Với XLSX, xác nhận trang tính; đối với CSV/TSV/JSON, kiểm tra cách ứng
+dụng diễn giải cấu trúc.
+
+\item \textbf{Xem trước và cấu hình:} kiểm tra tiêu đề, hàng/cột, ghép trang Kho và
+cột tương ứng; chọn Mã làm khóa đối với bộ mẫu. Chọn kiểu logic và quy
+tắc cho Tên và Số lượng; không dùng dung sai cho khóa. Xử lý khóa trùng
+hoặc thiếu trước khi xác nhận nếu cần.
+
+\item \textbf{Thực hiện và đọc kết quả:} chạy đối chiếu, kiểm tra thống kê và danh
+sách sai khác. Với bộ mẫu, mở chi tiết số lượng P01 (C2 ở A, C3 ở B); so
+kết quả với Bảng~\ref{tab:ketquachuan}. Tách hàng thêm/bớt khỏi ô thay đổi. Chọn định dạng
+và phạm vi xuất; mở tệp đã tạo để kiểm tra lại.
+
+\item \textbf{Nhập từ ảnh:} chọn ảnh bảng, chỉnh vùng và phối cảnh nếu có; kiểm tra
+hàng/cột, rà soát ký tự, số và dấu tiếng Việt trước khi xác nhận. Không
+dùng OCR chưa rà soát để kết luận sai khác quan trọng. Sau khi xác nhận
+bảng, thực hiện lại quy trình từ bước cấu hình.
+
+\item \textbf{Lịch sử và xử lý sự cố:} mở phiên còn dữ liệu, xem lại báo cáo hoặc
+xóa phiên khi cần. Nếu phiên chỉ còn thống kê hoặc thay đổi cấu hình,
+nhập lại và chạy lại. Nếu tệp lỗi, kiểm tra định dạng, quyền truy cập và
+cấu trúc. Sao lưu báo cáo cần giữ trước khi gỡ ứng dụng.
+\end{enumerate}
+
+\section{Tài liệu hướng dẫn sử dụng đầy đủ bằng hình ảnh}
+\label{sec:hdsd-hinhanh}
+
+Tài liệu HDSD gốc được bố trí tại mục này theo thứ tự trang PDF. Chèn
+mỗi trang đã chuyển thành ảnh theo chiều dọc A4, giữ nguyên tỷ lệ và nội
+dung; ưu tiên một ảnh trên một trang. Các ảnh hướng dẫn là tài liệu thao
+tác, không thay thế minh chứng kiểm thử động tại Phụ lục~\ref{app:kiemthu}.
+
+\begin{center}
+\emph{[VỊ TRÍ CHÈN ẢNH HDSD -- TRANG 01 VÀ CÁC TRANG TIẾP THEO]}
+\end{center}
+
+% Cách chèn: đặt ảnh vào figures/hdsd/ rồi bỏ chú thích các dòng dưới, ví dụ:
+% \begin{figure}[p]
+%   \centering
+%   \includegraphics[width=\linewidth,height=0.9\textheight,keepaspectratio]{figures/hdsd/trang01.png}
+%   \caption{Hướng dẫn sử dụng -- trang 1}
+% \end{figure}
+% Hoặc chèn trực tiếp tệp PDF HDSD bằng gói pdfpages:
+%   \usepackage{pdfpages}   (thêm vào preamble.tex)
+%   \includepdf[pages=-]{figures/hdsd/HDSD.pdf}

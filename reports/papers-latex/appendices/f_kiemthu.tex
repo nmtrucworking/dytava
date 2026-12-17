@@ -1,0 +1,101 @@
+\chapter{Bộ ca kiểm thử và dữ liệu kiểm thử}
+\label{app:kiemthu}
+
+\begin{table}[htbp]
+\centering
+\begin{minipage}[t]{0.47\linewidth}\centering
+\captionof{table}{Nguồn A -- trang Kho}\label{tab:nguonA}
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Mã} & \textbf{Tên} & \textbf{Số lượng} \\
+\midrule
+P01 & Bút & 10 \\
+P02 & Vở & 20 \\
+P03 & Thước & 5 \\
+\bottomrule
+\end{tabular}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.47\linewidth}\centering
+\captionof{table}{Nguồn B -- trang Kho}\label{tab:nguonB}
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Mã} & \textbf{Tên} & \textbf{Số lượng} \\
+\midrule
+P02 & Vở & 20 \\
+P01 & bút & 12 \\
+P04 & Tẩy & 8 \\
+\bottomrule
+\end{tabular}
+\end{minipage}
+\end{table}
+
+\begin{longtable}{@{}L{0.28}L{0.18}L{0.18}L{0.36}@{}}
+\caption{Kết quả chuẩn đối chiếu thủ công}\label{tab:ketquachuan}\\
+\toprule
+\textbf{Mã / trường} & \textbf{Địa chỉ A} & \textbf{Địa chỉ B} & \textbf{Kết quả} \\
+\midrule
+\endfirsthead
+\bottomrule
+\endlastfoot
+P01 / Tên & B2 & B3 & Tương đương \\
+P01 / Số lượng & C2 & C3 & Khác \\
+P02 / Tên & B3 & B2 & Giống chính xác \\
+P02 / Số lượng & C3 & C2 & Giống chính xác \\
+P03 & Hàng 4 & Không có & Bớt \\
+P04 & Không có & Hàng 4 & Thêm \\
+\end{longtable}
+
+Theo phạm vi hai cột không khóa, có $N = 4$, $E = 2$, $Q = 1$, $D = 1$, $U = 0$.
+Theo công thức tham chiếu \eqref{eq:ty-le}:
+\begin{gather*}
+\text{Tỷ lệ giống} = \frac{E+Q}{N}\times 100\% = \frac{2+1}{4}\times 100\% = 75\%,\\
+\text{Tỷ lệ chưa xác định} = \frac{U}{N}\times 100\% = \frac{0}{4}\times 100\% = 0\%.
+\end{gather*}
+Nếu tính thêm cột khóa của hai hàng ghép, $N = 6$, $E = 4$, $Q = 1$, $D = 1$, $U = 0$
+và tỷ lệ giống là $\frac{4+1}{6}\times 100\% \approx 83{,}33\%$. Đây là đáp án tính thủ
+công, không phải thống kê do APK tạo ra.
+
+\begin{longtable}{@{}L{0.10}L{0.45}L{0.45}@{}}
+\caption{Danh sách ca kiểm thử động và kết quả kỳ vọng}\label{tab:cakiemthu}\\
+\toprule
+\textbf{Mã} & \textbf{Thao tác / dữ liệu} & \textbf{Kỳ vọng} \\
+\midrule
+\endfirsthead
+\multicolumn{3}{@{}l}{\small\itshape (tiếp theo trang trước)}\\
+\toprule
+\textbf{Mã} & \textbf{Thao tác / dữ liệu} & \textbf{Kỳ vọng} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+D01 & Hai XLSX cùng tên, nội dung khác & Đọc độc lập, giữ đúng A/B \\
+D02 & CSV, TSV, JSON phẳng & Đọc theo cấu trúc hợp lệ hoặc báo giới hạn \\
+D03 & Tệp hỏng, định dạng lạ & Báo lỗi; chọn lại được \\
+D04 & Hủy trình chọn & Không tạo nguồn giả \\
+D05 & Đổi tên trang, đảo cột & Cho xác nhận ghép đúng \\
+D06 & Thêm trang/cột B & Ghi nhận cấu trúc thêm \\
+D07 & Đảo hàng theo mã duy nhất & Ghép đúng mã \\
+D08 & Khóa tổ hợp & Không nhầm tổ hợp khác \\
+D09 & Khóa thiếu hoặc trùng & Không ghép đoán \\
+D10 & Mã 001 và 1 & Khác theo định danh nghiêm ngặt \\
+D11 & Tên hoa/thường, khoảng trắng & Tương đương nếu bật quy tắc \\
+D12 & Dung sai âm và chênh lệch tại biên & Từ chối ngưỡng âm; xử lý đúng biên \\
+D13 & Bộ dữ liệu Bảng~\ref{tab:nguonA}--\ref{tab:ketquachuan} & Phân loại và địa chỉ đúng \\
+D14 & Hủy chạy; mở chi tiết & Trạng thái phù hợp; không dùng kết quả cũ \\
+D15 & Ảnh bảng rõ, chữ Latin & Có bảng để rà soát \\
+D16 & Ảnh mờ, dấu tiếng Việt & Đánh dấu ô cần xác nhận \\
+D17 & Ảnh có ô gộp & Cho kiểm tra và chỉnh cấu trúc \\
+D18 & Xuất PDF, CSV, JSON & Mở được, nội dung đúng phạm vi \\
+D19 & Đổi cấu hình rồi xuất & Yêu cầu chạy lại nếu kết quả cũ \\
+D20 & Mở và xóa phiên & Không còn phiên đã xóa \\
+D21 & Tắt lưu nội dung ô; thử thời hạn & Chi tiết hạn chế đúng chính sách \\
+D22 & Áp dụng quy tắc mẫu & Cấu hình thay đổi đúng lựa chọn \\
+D23 & So SHA-256 tệp trước/sau & Tệp nguồn không đổi \\
+D24 & Chế độ máy bay; từ chối quyền & Xử lý rõ ràng; không treo \\
+D25 & 100--10.000 hàng, 10 cột & Ghi thời gian, bộ nhớ, giới hạn \\
+D26 & ARM64, API 24/36 và trung gian & Cài và kiểm tra luồng chính \\
+\end{longtable}
+
+Trạng thái D01--D26: chưa thực hiện trên thiết bị. Khi nghiệm thu, bổ
+sung cột kết quả thực tế, đạt/không đạt, thiết bị, ngày chạy và bằng
+chứng (ảnh hoặc tệp xuất).

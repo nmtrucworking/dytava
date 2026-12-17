@@ -1,0 +1,103 @@
+digraph ERD {
+    graph [rankdir = LR; splines = polyline; nodesep = 0.65; ranksep = 1.0; bgcolor = "white"; pad = 0.3; outputorder = edgesfirst;];
+    
+    node [shape = plain; fontname = "Times New Roman"; fontsize = 12; fontcolor = "black"; color = "black";];
+    
+    edge [color = "black"; penwidth = 1.0; arrowsize = 0.8; dir = both;];
+    STUDENT [label = <
+        <TABLE BORDER="1" CELLBORDER="0"
+        CELLSPACING="0" CELLPADDING="6">
+        <TR>
+        <TD COLSPAN="3"><B>STUDENT</B></TD>
+        </TR>
+        <HR/>
+        <TR>
+        <TD>PK</TD>
+        <TD ALIGN="LEFT">student_id</TD>
+        <TD ALIGN="LEFT">INT</TD>
+        </TR>
+        <TR>
+        <TD></TD>
+        <TD ALIGN="LEFT">full_name</TD>
+        <TD ALIGN="LEFT">VARCHAR</TD>
+        </TR>
+        <TR>
+        <TD>UK</TD>
+        <TD ALIGN="LEFT">email</TD>
+        <TD ALIGN="LEFT">VARCHAR</TD>
+        </TR>
+        </TABLE>
+        >;];
+    
+    COURSE [label = <
+        <TABLE BORDER="1" CELLBORDER="0"
+        CELLSPACING="0" CELLPADDING="6">
+        <TR>
+        <TD COLSPAN="3"><B>COURSE</B></TD>
+        </TR>
+        <HR/>
+        <TR>
+        <TD>PK</TD>
+        <TD ALIGN="LEFT">course_id</TD>
+        <TD ALIGN="LEFT">INT</TD>
+        </TR>
+        <TR>
+        <TD></TD>
+        <TD ALIGN="LEFT">course_name</TD>
+        <TD ALIGN="LEFT">VARCHAR</TD>
+        </TR>
+        <TR>
+        <TD></TD>
+        <TD ALIGN="LEFT">credits</TD>
+        <TD ALIGN="LEFT">INT</TD>
+        </TR>
+        </TABLE>
+        >;];
+    
+    ENROLLMENT [label = <
+        <TABLE BORDER="1" CELLBORDER="0"
+        CELLSPACING="0" CELLPADDING="6">
+        <TR>
+        <TD COLSPAN="3"><B>ENROLLMENT</B></TD>
+        </TR>
+        <HR/>
+        <TR>
+        <TD>PK</TD>
+        <TD ALIGN="LEFT">enrollment_id</TD>
+        <TD ALIGN="LEFT">INT</TD>
+        </TR>
+        <TR>
+        <TD>FK</TD>
+        <TD ALIGN="LEFT">student_id</TD>
+        <TD ALIGN="LEFT">INT</TD>
+        </TR>
+        <TR>
+        <TD>FK</TD>
+        <TD ALIGN="LEFT">course_id</TD>
+        <TD ALIGN="LEFT">INT</TD>
+        </TR>
+        <TR>
+        <TD></TD>
+        <TD ALIGN="LEFT">enrolled_at</TD>
+        <TD ALIGN="LEFT">DATE</TD>
+        </TR>
+        </TABLE>
+        >;];
+    
+    subgraph {
+        rank = same;
+        STUDENT;
+        COURSE;
+    }
+    STUDENT -> ENROLLMENT [
+    dir=both,
+    arrowtail=teetee,
+    arrowhead=crowodot
+];
+
+COURSE -> ENROLLMENT [
+    dir=both,
+    arrowtail=teetee,
+    arrowhead=crowodot
+];
+}

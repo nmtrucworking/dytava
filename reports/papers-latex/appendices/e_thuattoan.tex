@@ -1,0 +1,1288 @@
+\chapter{Thuật toán}
+\label{app:thuattoan}
+
+Phụ lục này trình bày đặc tả kỹ thuật đầy đủ của các thuật toán cốt lõi được tóm tắt tại Mục~\ref{sec:thuattoan}, theo cấu trúc thống nhất gồm mô hình hóa bài toán, phương pháp xử lý, công thức toán học, điều kiện quyết định, mã giả thuật toán và phân tích độ phức tạp.
+
+\textbf{Ghi chú về phạm vi và phương pháp xác minh.} Các cơ chế HSRA, chuẩn hóa ngữ nghĩa và tái dựng bảng OCR là những phương pháp tích hợp kỹ thuật được thiết kế cho Dytava dựa trên các thuật toán nền tảng đã công bố (LIS, Needleman--Wunsch, LCS, Levenshtein, Homography, Disjoint Set Union). Đặc tả dưới đây được tổng hợp từ mã nguồn tham chiếu tại commit \code{5468f4082bfdcaa08a667b5b4f2eb7b4e394f189} kết hợp đối chứng dấu vết trong bản APK khảo sát; các mã giả biểu diễn trừu tượng luồng thuật toán thay vì sao chép từng câu lệnh Dart, và các nhánh biên dịch tùy chọn (như SLANet) không mặc định được xem là đang kích hoạt trong bản nhị phân nếu chưa kiểm chứng cấu hình build. Nội dung tập trung vào các thuật toán nghiệp vụ đối chiếu và OCR, không đi sâu vào chi tiết nội bộ của thư viện đọc định dạng bên thứ ba, bộ truy vấn SQLite hay trình kết xuất tệp báo cáo.
+
+\FloatBarrier
+% =====================================================================
+\section{Thuật toán ánh xạ và ghép bản ghi (HSRA)}
+\label{app:hsra}
+
+Thuật toán \emph{Hybrid Schema Mapping and Record Alignment} (HSRA) xác định mối quan hệ tương ứng giữa các worksheet, trường dữ liệu và bản ghi thuộc hai nguồn đầu vào. Phương pháp kết hợp ánh xạ cấu trúc với ba chế độ ghép: theo khóa định danh, theo trình tự và theo vị trí.
+
+\subsection{Mô hình hóa bài toán}
+
+Cho hai bảng dữ liệu đầu vào:
+\begin{equation}
+\label{eq:e-input}
+T_A = (F_A, R_A), \qquad T_B = (F_B, R_B),
+\end{equation}
+trong đó $F_A, F_B$ là tập trường dữ liệu và $R_A, R_B$ là các dãy bản ghi tương ứng. Tập ánh xạ trường và quan hệ căn chỉnh bản ghi được biểu diễn:
+\begin{equation}
+\label{eq:e-alignment}
+M \subseteq F_A \times F_B, \qquad
+\mathcal{A} \subseteq \bigl(R_A \cup \{\bot\}\bigr) \times \bigl(R_B \cup \{\bot\}\bigr),
+\end{equation}
+trong đó $\bot$ biểu thị phía không có bản ghi đối ứng. Các bản ghi chưa đủ căn cứ xác định quan hệ được lưu trong tập $\mathcal{U}$, tách biệt với tập sự kiện thay đổi cấu trúc $\mathcal{E}$.
+
+\subsection{Ánh xạ cấu trúc và lựa chọn phương thức ghép}
+
+\paragraph{Ánh xạ worksheet}
+Các worksheet được ánh xạ theo thứ tự ưu tiên: ánh xạ thủ công, tên chính xác hoặc tên chuẩn hóa có ý nghĩa và duy nhất, sau đó đến độ tương đồng cấu trúc:
+\begin{equation}
+\label{eq:e-sheet-score}
+S(W_A, W_B) = 0.75\,S_h + 0.15\,S_w + 0.10\,S_t,
+\end{equation}
+trong đó:
+\begin{equation}
+\label{eq:e-sheet-components}
+S_h = \frac{2\,|H_A \cap H_B|}{|H_A| + |H_B|}, \qquad
+S_w = \frac{\min(p,q)}{\max(p,q)}, \qquad
+S_t =
+\begin{cases}
+\dfrac{\dsame}{\dknown}, & \dknown > 0,\\[8pt]
+0.5, & \text{otherwise}.
+\end{cases}
+\end{equation}
+Ở đây $H_A, H_B$ là tập tiêu đề cột có ý nghĩa sau chuẩn hóa; $p, q$ là số lượng cột; $\dsame$ và $\dknown$ lần lượt là số trường tương ứng có cùng kiểu dữ liệu và có kiểu dữ liệu xác định ở cả hai phía. Điểm tương đồng bằng $0$ nếu không tồn tại tiêu đề có ý nghĩa chung. Kiểu dữ liệu đại diện được suy luận từ tối đa $64$ bản ghi đầu tiên của mỗi worksheet. Điều kiện tự động ánh xạ theo cấu trúc:
+\begin{equation}
+\label{eq:e-sheet-accept}
+S \ge 0.80 \ \land\ \Delta_A \ge 0.08 \ \land\ \Delta_B \ge 0.08,
+\end{equation}
+với $\Delta_A, \Delta_B$ là độ chênh lệch điểm so với ứng viên cạnh tranh tốt nhất ở mỗi phía. Các worksheet chưa xác định được đối ứng ở cả hai nguồn yêu cầu người dùng xác nhận trước khi tiếp tục.
+
+\paragraph{Ánh xạ trường dữ liệu}
+Hệ thống xác định trường tương ứng giữa $f \in F_A$ và $g \in F_B$ dựa trên định danh và tiêu đề cột sau chuẩn hóa:
+\begin{equation}
+\label{eq:e-field-match}
+\begin{aligned}
+\Match(f,g) = {} & \bigl[\mathit{id}(f) = \mathit{id}(g)\bigr]\\
+ & \lor \bigl[\nu(\mathit{id}(f)) = \nu(\mathit{id}(g))\bigr]\\
+ & \lor \bigl[\nu(\mathit{label}(f)) = \nu(\mathit{label}(g))\bigr]\\
+ & \lor \bigl[\nu(\mathit{id}(f)) = \nu(\mathit{label}(g))\bigr]\\
+ & \lor \bigl[\nu(\mathit{label}(f)) = \nu(\mathit{id}(g))\bigr],
+\end{aligned}
+\end{equation}
+trong đó $\nu$ là hàm chuyển chữ thường, loại bỏ khoảng trắng đầu cuối, chuẩn hóa dấu phân cách và loại bỏ các ký tự không thuộc tập được hỗ trợ. Tập ánh xạ được kiểm tra tính hợp lệ và quan hệ một--một trước khi cố định cấu hình.
+
+\paragraph{Phát hiện khóa định danh}
+Khóa ứng viên được xác định từ trường do người dùng chỉ định hoặc trường ánh xạ đầu tiên có định danh phù hợp với tập từ khóa như \code{id}, \code{code}, \code{mã}, \code{sku}, \code{uuid}. Các giá trị chuỗi đã cắt khoảng trắng được kiểm tra tính không rỗng và tính duy nhất tại từng nguồn. Phương thức ghép được đề xuất theo tác vụ ở Bảng~\ref{tab:e-matching-mode}.
+
+\begin{longtable}{@{}L{0.25}L{0.75}@{}}
+\caption{Phương thức ghép bản ghi được đề xuất theo tác vụ}\label{tab:e-matching-mode}\\
+\toprule
+\textbf{Tác vụ} & \textbf{Phương thức đề xuất} \\
+\midrule
+\endfirsthead
+\bottomrule
+\endlastfoot
+Compare Files & \code{KEY} nếu có khóa ứng viên hợp lệ và duy nhất; ngược lại \code{ORDERED_SEQUENCE} \\
+Compare Columns & \code{POSITIONAL} \\
+Reconcile & \code{KEY} \\
+\end{longtable}
+
+\paragraph{Suy luận kiểu dữ liệu}
+Đối với mỗi trường đã ánh xạ, hệ thống khảo sát tối đa $200$ bản ghi đầu tiên thuộc nguồn A. Gọi $N$ là số giá trị không rỗng, $N_p$ là số giá trị có hậu tố phần trăm, $N_d$ là số giá trị còn lại có thể phân tích thành số và $k$ là khóa ứng viên:
+\begin{equation}
+\label{eq:e-type-infer}
+\TypeOp(f) =
+\begin{cases}
+\mathrm{Identifier}, & f = k,\\[2pt]
+\mathrm{Percentage}, & N > 0 \land \dfrac{N_p}{N} \ge 0.6,\\[8pt]
+\mathrm{Decimal}, & N > 0 \land \dfrac{N_p + N_d}{N} \ge 0.6,\\[8pt]
+\mathrm{FreeText}, & \text{otherwise}.
+\end{cases}
+\end{equation}
+Đây là cơ chế suy luận dựa trên quy tắc nhằm đề xuất cấu hình ban đầu, không thay thế xác nhận kiểu dữ liệu của toàn bộ trường.
+
+\paragraph{Cấu hình theo từng worksheet}
+Đối với tệp nhiều worksheet, cặp worksheet đang được xem trước sử dụng cấu hình đã xác nhận. Các cặp còn lại được suy luận cấu hình riêng, ưu tiên quy tắc trường đã tồn tại trong cấu hình chính. Worksheet chỉ tồn tại tại một nguồn được đối chiếu với bảng rỗng bằng chế độ vị trí.
+
+\subsection{Cơ chế ghép bản ghi lai}
+
+\paragraph{Ghép theo khóa định danh}
+Với danh sách trường khóa có thứ tự $K = (k_1, \ldots, k_d)$, khóa ghép được tạo bằng cách tuần tự hóa danh sách thành phần khóa đã chuẩn hóa qua $\eta_i$:
+\begin{equation}
+\label{eq:e-composite-key}
+\begin{aligned}
+\kappa_A(r) &= \JSONEncode\Bigl(\bigl[\eta_i\bigl(r[k_i]\bigr)\bigr]_{i=1}^{d}\Bigr),\\
+\kappa_B(r) &= \JSONEncode\Bigl(\bigl[\eta_i\bigl(r[M(k_i)]\bigr)\bigr]_{i=1}^{d}\Bigr).
+\end{aligned}
+\end{equation}
+Hai bảng băm được xây dựng để nhóm các bản ghi:
+\begin{equation}
+\label{eq:e-hash-tables}
+\begin{aligned}
+H_A[k] &= \{\, r \in R_A : \kappa_A(r) = k \,\},\\
+H_B[k] &= \{\, r \in R_B : \kappa_B(r) = k \,\}.
+\end{aligned}
+\end{equation}
+Một cặp bản ghi được xác lập khi khóa tương ứng xuất hiện đúng một lần tại mỗi nguồn ($|H_A[k]| = |H_B[k]| = 1$). Các trường hợp khóa trùng, khóa thiếu hoặc không hợp lệ được phân loại riêng.
+
+\paragraph{Ghép theo trình tự}
+Phương pháp kết hợp \emph{Unique Anchor Matching}, \emph{Longest Increasing Subsequence} (LIS) và quy hoạch động \emph{Needleman--Wunsch}. Tập trường sử dụng để căn chỉnh được xác định:
+\begin{equation}
+\label{eq:e-exclude-ordinal}
+M' =
+\begin{cases}
+M \setminus \Mord, & M \setminus \Mord \neq \varnothing,\\
+M, & \text{otherwise},
+\end{cases}
+\end{equation}
+trong đó $\Mord$ là tập ánh xạ trường số thứ tự được nhận diện dựa trên tên trường và mẫu tối đa $25$ bản ghi đầu tiên tại mỗi nguồn. Chữ ký bản ghi được biểu diễn:
+\begin{equation}
+\label{eq:e-row-sig}
+\sigma_S(r) = \JSONEncode\Bigl(\bigl[v_{S,k}(r)\bigr]_{k=1}^{c}\Bigr), \qquad S \in \{A, B\},
+\end{equation}
+với $c = |M'|$, mỗi $v_{S,k}$ là biểu diễn chuỗi sau khi loại bỏ khoảng trắng đầu cuối. Tập ứng viên mốc duy nhất được xác định:
+\begin{equation}
+\label{eq:e-anchors}
+\mathcal{C} = \left\{\, (i,j) \;\middle|\;
+\begin{aligned}
+&\sigma_A(r_i^A) = \sigma_B(r_j^B),\\
+&\operatorname{freq}_A\bigl(\sigma_A(r_i^A)\bigr) = 1,\ \operatorname{freq}_B\bigl(\sigma_B(r_j^B)\bigr) = 1,\\
+&\neg\operatorname{Blank}(r_i^A)
+\end{aligned}
+\,\right\},
+\end{equation}
+trong đó bản ghi rỗng ($\operatorname{Blank}$) là bản ghi có toàn bộ giá trị tham gia căn chỉnh bằng chuỗi rỗng hoặc dấu gạch ngang. Sau khi sắp xếp ứng viên theo vị trí nguồn A, thuật toán LIS lựa chọn dãy con dài nhất sao cho các chỉ số tương ứng tại nguồn B tăng nghiêm ngặt. Các mốc này phân chia hai dãy bản ghi thành những đoạn căn chỉnh độc lập.
+
+Trên từng đoạn, độ tương đồng giữa hai bản ghi được xác định:
+\begin{equation}
+\label{eq:e-row-sim}
+s(r_i, r_j) =
+\begin{cases}
+1, & \text{cả hai bản ghi rỗng},\\
+0, & \text{chỉ một phía rỗng hoặc } c = 0,\\[4pt]
+\dfrac{1}{c}\displaystyle\sum_{k=1}^{c}\delta(x_k, y_k), & \text{otherwise},
+\end{cases}
+\end{equation}
+trong đó các điều kiện của $\delta(x,y)$ được đánh giá tuần tự:
+\begin{equation}
+\label{eq:e-cell-sim}
+\delta(x, y) =
+\begin{cases}
+1, & x = y,\\
+0.9, & \Lower(x) = \Lower(y),\\
+1, & \text{hai giá trị số bằng nhau},\\
+0, & \text{otherwise}.
+\end{cases}
+\end{equation}
+Chi phí thay thế bản ghi và phương trình quy hoạch động (với chi phí chèn và xóa bằng $1$) có dạng:
+\begin{equation}
+\label{eq:e-sub-cost}
+\Csub(i,j) =
+\begin{cases}
+2\bigl(1 - s(i,j)\bigr), & s(i,j) \ge 0.5,\\
+2.5, & \text{otherwise},
+\end{cases}
+\end{equation}
+\begin{equation}
+\label{eq:e-dp}
+D(i,j) =
+\begin{cases}
+i + j, & i = 0 \lor j = 0,\\[4pt]
+\min
+\begin{cases}
+D(i-1, j-1) + \Csub(i,j)\\
+D(i-1, j) + 1\\
+D(i, j-1) + 1
+\end{cases}
+& i, j > 0.
+\end{cases}
+\end{equation}
+Thuật toán truy vết nghiệm căn chỉnh, ưu tiên phép ghép chéo hợp lệ, sau đó đến xóa và chèn khi chi phí bằng nhau trong phạm vi sai số $10^{-6}$.
+
+\paragraph{Ghép theo vị trí}
+Các bản ghi được ghép theo chỉ số xuất hiện $\mathcal{A} = [(\hat{r}_i^A, \hat{r}_i^B)]_{i=1}^{\max(n,m)}$ (phần vượt kích thước gán $\bot$). Đối với tác vụ so sánh toàn bộ tệp XLSX theo vị trí, hệ thống đối chiếu trực tiếp trên hợp các địa chỉ ô gốc:
+\begin{equation}
+\label{eq:e-addresses}
+L = \Addresses(W_A) \cup \Addresses(W_B).
+\end{equation}
+Các địa chỉ được sắp xếp theo hàng và cột nhằm duy trì tọa độ nguồn, bao gồm những hàng không liên tục và các ô tiêu đề.
+
+\subsection{Kiểm soát tính bất định và ngân sách tính toán}
+
+Các trường hợp không đủ căn cứ ghép bản ghi được gắn mã nguyên nhân theo Bảng~\ref{tab:e-unresolved}.
+
+\begin{longtable}{@{}L{0.42}L{0.58}@{}}
+\caption{Phân loại nguyên nhân bản ghi chưa xác định trong HSRA}\label{tab:e-unresolved}\\
+\toprule
+\textbf{Mã nguyên nhân} & \textbf{Điều kiện kích hoạt} \\
+\midrule
+\endfirsthead
+\bottomrule
+\endlastfoot
+\code{KEY_INVALID} & Khóa thiếu, rỗng, kiểu không được hỗ trợ hoặc OCR chưa xác nhận \\
+\code{KEY_DUPLICATE} & Khóa xuất hiện nhiều lần tại ít nhất một nguồn \\
+\code{ABSENCE_NOT_PROVEN_}\allowbreak\code{INVALID_KEYS} & Khóa chỉ xuất hiện một phía nhưng phía đối ứng có khóa không hợp lệ \\
+\code{SEQUENCE_WORK_LIMIT} & Đoạn căn chỉnh vượt ngân sách tính toán \\
+\end{longtable}
+
+Ngân sách tính toán tích lũy trong mỗi lần căn chỉnh bảng theo trình tự được giới hạn bởi:
+\begin{equation}
+\label{eq:e-budget}
+B_{\mathrm{used}} = \sum_{l \in \Qacc} n_l\, m_l \max(1, c) \le 400\,000.
+\end{equation}
+Những đoạn vượt ngân sách được đánh dấu chưa xác định, không tự động chuyển sang ghép theo vị trí. Lưu ý rằng các bản ghi bị biểu diễn thành chèn và xóa trong chế độ trình tự phản ánh kết quả căn chỉnh có ràng buộc thứ tự, không nhất thiết chứng minh sự biến mất hoặc xuất hiện của thực thể trong nghiệp vụ.
+
+\subsection{Mã giả thuật toán}
+
+Quy trình tổng hợp của HSRA được trình bày tại Thuật toán~\ref{alg:hsra}. Trong đó, \textsc{ResolveWorksheetPairs} có thể tạo cặp gồm một worksheet và một phía không tồn tại; \textsc{ResolveScopedConfiguration} duy trì cấu hình chính đối với cặp xem trước và suy luận cấu hình riêng cho các cặp còn lại; nhánh so sánh theo địa chỉ ô gốc không đi qua bước ghép bản ghi thông thường.
+
+\begin{algorithm}[htbp]
+\caption{Hybrid Schema Mapping and Record Alignment (HSRA)}
+\label{alg:hsra}
+\small
+\begin{algorithmic}[1]
+\Require Input snapshots $T_A, T_B$, configuration $C$
+\Ensure Aggregated comparison result $R$
+\Procedure{HSRA}{$T_A, T_B, C$}
+  \State $P \gets \Call{ValidateAndFreeze}{T_A, T_B, C}$
+  \State $W \gets \Call{ResolveWorksheetPairs}{P}$
+  \If{$W$ is incomplete}
+    \State \textbf{raise} \textsc{SheetMappingRequired}
+  \EndIf
+  \State $R \gets \varnothing$
+  \ForAll{pair $(W_A, W_B) \in W$}
+    \State \Call{ReplaceAbsentWorksheetWithEmptyTable}{{}}
+    \State $C_i \gets \Call{ResolveScopedConfiguration}{P, W_A, W_B}$
+    \State $M \gets C_i.\mathit{mappings}$;\ $\mathcal{U} \gets \varnothing$
+    \If{$\Call{IsOriginalCellComparison}{P, C_i}$}
+      \State $R_i \gets \Call{CompareOriginalWorksheetCells}{W_A, W_B, C_i}$
+    \Else
+      \Switch{$C_i.\mathit{mode}$}
+        \Case{\textsc{Key}}
+          \State $(\mathcal{A}, \mathcal{U}) \gets \Call{CompositeKeyMatch}{W_A, W_B, C_i}$
+        \EndCase
+        \Case{\textsc{OrderedSequence}}
+          \State $F \gets \Call{ExcludeOrdinalFields}{M}$
+          \If{$F = \varnothing$} $F \gets M$ \EndIf
+          \State $L \gets \Call{FindUniqueAnchors}{W_A, W_B, F}$
+          \State $L \gets \Call{LongestIncreasingSubsequence}{L}$
+          \State $(\mathcal{A}, \mathcal{U}) \gets \Call{BoundedNeedlemanWunsch}{W_A, W_B, F, L, 400\,000}$
+        \EndCase
+        \Case{\textsc{Positional}}
+          \State $\mathcal{A} \gets \Call{MatchByRowPosition}{W_A, W_B}$
+        \EndCase
+      \EndSwitch
+      \State $\mathcal{E}, \mathcal{V} \gets \Call{ClassifyAndCompare}{\mathcal{A}, \mathcal{U}, M, C_i}$
+      \State $R_i \gets \Call{AssembleResult}{\mathcal{A}, \mathcal{U}, \mathcal{E}, \mathcal{V}}$
+    \EndIf
+    \State \Call{AppendWorksheetStructuralEvents}{$R_i$}
+    \State $R.\mathrm{append}(R_i)$
+  \EndFor
+  \State \Return \Call{AggregateResults}{$R$}
+\EndProcedure
+\end{algorithmic}
+\end{algorithm}
+
+\noindent\emph{Thành phần mã nguồn tham chiếu:} \codepath{mobile/lib/domain/smart_proposal_engine.dart}, \codepath{packages/excelcompare_core/lib/src/sheet_mapping.dart}, \codepath{mobile/lib/infrastructure/mobile_comparison_port.dart}.
+
+\FloatBarrier
+% =====================================================================
+\section{Thuật toán chuẩn hóa và so sánh ngữ nghĩa}
+\label{app:semantic}
+
+Sau khi xác định các bản ghi tương ứng, Dytava đối chiếu giá trị tại các trường đã ánh xạ nhằm phân biệt sự khác biệt về cách biểu diễn với sự khác biệt thực sự về giá trị theo chính sách. Hệ thống kết hợp so sánh tự động theo đặc điểm dữ liệu, so sánh theo kiểu ngữ nghĩa được chỉ định và so sánh giá trị vật lý lưu trong ô bảng tính.
+
+\subsection{Mô hình hóa bài toán}
+
+Cho một cặp ô dữ liệu:
+\begin{equation}
+\label{eq:e-cell-pair}
+v_A = (k_A, x_A, m_A), \qquad v_B = (k_B, x_B, m_B),
+\end{equation}
+trong đó $k_A, k_B$ là kiểu vật lý của ô; $x_A, x_B$ là biểu diễn giá trị gốc (\emph{raw lexeme}); $m_A, m_B$ là thông tin bổ sung về nguồn, ảnh nhúng và trạng thái xác nhận OCR; $P_f$ là chính sách đối chiếu của trường $f$. Phép chuẩn hóa và kết quả đối chiếu được mô hình hóa:
+\begin{equation}
+\label{eq:e-norm-decision}
+N(v, P_f) \to \hat{v} \cup \{\bot\}, \qquad
+Q(v_A, v_B, P_f) = (s, \hat{v}_A, \hat{v}_B, \rho),
+\end{equation}
+với $\hat{v}$ là giá trị chuẩn hóa, $\bot$ biểu thị trường hợp không thể chuẩn hóa hợp lệ, $s$ là trạng thái kết quả và $\rho$ là thông tin giải thích, mã quy tắc hoặc nguyên nhân chưa xác định.
+
+\subsection{Lựa chọn bộ máy so sánh}
+
+Dytava triển khai ba bộ máy đối chiếu giá trị như Bảng~\ref{tab:e-engines}.
+
+\begin{longtable}{@{}L{0.38}L{0.62}@{}}
+\caption{Các bộ máy đối chiếu giá trị ô trong Dytava}\label{tab:e-engines}\\
+\toprule
+\textbf{Bộ máy} & \textbf{Phạm vi xử lý} \\
+\midrule
+\endfirsthead
+\bottomrule
+\endlastfoot
+\code{WebCellEngine} & So sánh tự động và so sánh định danh, văn bản theo chính sách \\
+\code{SemanticPolicyEngine} & So sánh theo quy tắc ngữ nghĩa được chỉ định, gồm số, phần trăm và Boolean \\
+\code{compareSpreadsheetValues} & So sánh giá trị vật lý của ô bảng tính \\
+\end{longtable}
+
+Quy tắc phân luồng bộ máy được xác định:
+\begin{equation}
+\label{eq:e-engine-select}
+E(v_A, v_B, P_f) =
+\begin{cases}
+E_{\mathrm{spreadsheet}}, & \text{original cell comparison},\\
+E_{\mathrm{spreadsheet}}, & P_f.\mathrm{webAuto} \land k_A = k_B = \mathrm{number},\\
+E_{\mathrm{auto}}, & P_f.\mathrm{webAuto},\\
+E_{\mathrm{explicit}}, & P_f.\mathrm{type} \in \{\mathrm{identifier}, \mathrm{text}\},\\
+E_{\mathrm{semantic}}, & \text{otherwise},
+\end{cases}
+\end{equation}
+trong đó $E_{\mathrm{explicit}}$ là chế độ so sánh kiểu được chỉ định của \code{WebCellEngine}. Cơ chế này bảo toàn giá trị vật lý của ô XLSX đồng thời hỗ trợ đối chiếu dữ liệu từ các nguồn có biểu diễn khác nhau.
+
+\subsection{Chuẩn hóa văn bản và định danh}
+
+\paragraph{Chuẩn hóa văn bản}
+Hệ thống hỗ trợ các phép biến đổi cơ sở:
+\begin{equation}
+\label{eq:e-text-norm}
+N_{\mathrm{trim}}(x) = \operatorname{Trim}(x), \quad
+N_{\mathrm{space}}(x) = \operatorname{CollapseWhitespace}(x), \quad
+N_{\mathrm{case}}(x) = \Lower(x).
+\end{equation}
+Trong chế độ tự động, hệ thống lần lượt kiểm tra sự bằng nhau sau khi cắt khoảng trắng đầu cuối, thu gọn khoảng trắng liên tiếp và chuẩn hóa chữ hoa/thường. Trong chế độ văn bản được chỉ định, việc chuẩn hóa tuân theo tùy chọn khoảng trắng biên và phân biệt hoa thường của trường.
+
+\paragraph{Chuẩn hóa định danh}
+Đối với trường định danh, hệ thống mặc định bảo toàn chữ số $0$ đứng đầu nhằm tránh làm thay đổi ý nghĩa mã nghiệp vụ:
+\begin{equation}
+\label{eq:e-id-norm}
+N_{\mathrm{id}}(x) = N_{\mathrm{case}}^{*}\Bigl(N_{\mathrm{zero}}^{*}\bigl(N_{\mathrm{trim}}^{*}(x)\bigr)\Bigr),
+\end{equation}
+trong đó dấu $*$ biểu thị phép biến đổi chỉ kích hoạt khi chính sách tương ứng được bật. Ví dụ, hai giá trị \code{00125} và \code{125} không được mặc định xem là tương đương khi bật bảo toàn số $0$ đầu chuỗi. Các trường khóa định danh không áp dụng dung sai số học.
+
+\subsection{Chuẩn hóa và so sánh dữ liệu số}
+
+\paragraph{Chuẩn hóa số thập phân}
+Hệ thống sử dụng số học thập phân (\emph{Decimal Arithmetic}) để hạn chế sai số biểu diễn dấu phẩy động:
+\begin{equation}
+\label{eq:e-dec-parse}
+N_{\mathrm{decimal}}(x, P_f) = \operatorname{DecimalParse}(x, P_f).
+\end{equation}
+Ở chế độ tự động, những biểu diễn mơ hồ về dấu phân cách, phân số hoặc vượt giới hạn độ chính xác an toàn (giới hạn $15$ chữ số theo quy tắc kiểm tra chuỗi) được đánh dấu chưa xác định. Ở chế độ ngữ nghĩa chỉ định, định dạng số được phân tích theo chính sách miền của từng nguồn A và B; giá trị số vật lý sử dụng dấu chấm thập phân độc lập với định dạng hiển thị.
+
+\paragraph{Dung sai tuyệt đối và dung sai hiệu dụng}
+Với độ chênh lệch $\Delta_{\mathrm{abs}} = |\hat{v}_A - \hat{v}_B|$ và dung sai tuyệt đối $\varepsilon_{\mathrm{abs}} \ge 0$, điều kiện tương đương chuẩn là:
+\begin{equation}
+\label{eq:e-abs-tol}
+\hat{v}_A \sim \hat{v}_B \iff |\hat{v}_A - \hat{v}_B| \le \varepsilon_{\mathrm{abs}}.
+\end{equation}
+Riêng bộ máy \code{compareSpreadsheetValues} sử dụng ngưỡng dung sai hiệu dụng kết hợp dung sai tương đối mặc định $\varepsilon_{\mathrm{rel}} = 10^{-12}$:
+\begin{equation}
+\label{eq:e-eff-tol}
+\varepsilon_{\mathrm{eff}} = \max\Bigl(\varepsilon_{\mathrm{abs}},\ \varepsilon_{\mathrm{rel}}\max\bigl(|\hat{v}_A|, |\hat{v}_B|\bigr)\Bigr), \qquad
+\hat{v}_A \sim \hat{v}_B \iff |\hat{v}_A - \hat{v}_B| \le \varepsilon_{\mathrm{eff}}.
+\end{equation}
+Cơ chế này xử lý sai lệch rất nhỏ do lưu trữ hoặc tính toán nội bộ của bảng tính; dung sai tương đối không áp dụng đồng nhất cho mọi bộ máy so sánh.
+
+\subsection{Chuẩn hóa các kiểu dữ liệu khác}
+
+\paragraph{Dữ liệu phần trăm}
+Chuỗi có hậu tố phần trăm được quy đổi về dạng thập phân (ví dụ $N_{\%}(25\%) = N_{\%}(0.25) = 0.25$):
+\begin{equation}
+\label{eq:e-percent}
+N_{\%}(x) =
+\begin{cases}
+\operatorname{DecimalParse}(x_{\mathrm{num}}) / 100, & x \text{ có hậu tố } \%,\\
+\operatorname{DecimalParse}(x), & \text{otherwise}.
+\end{cases}
+\end{equation}
+
+\paragraph{Dữ liệu Boolean}
+Trong chế độ tự động, giá trị đầu vào sau khi chuyển chữ thường và cắt khoảng trắng được đối sánh qua hai tập bí danh:
+\begin{equation}
+\label{eq:e-bool}
+N_{\mathrm{bool}}(x) =
+\begin{cases}
+\mathrm{true}, & x \in B_{\mathrm{true}},\\
+\mathrm{false}, & x \in B_{\mathrm{false}},\\
+\bot, & \text{otherwise},
+\end{cases}
+\end{equation}
+với $B_{\mathrm{true}} = \{\text{true}, 1, \text{yes}, \text{có}, \text{đúng}, \text{y}, \text{t}, \text{active}\}$ và $B_{\mathrm{false}} = \{\text{false}, 0, \text{no}, \text{không}, \text{sai}, \text{n}, \text{f}, \text{inactive}\}$. Nếu không nhận diện được cặp Boolean ở chế độ tự động, hệ thống tiếp tục thử các cơ chế so sánh khác.
+
+\paragraph{Dữ liệu ngày tháng và giá trị rỗng}
+Nhánh tự động chuyển đổi mẫu chuỗi \code{YYYY-MM-DD} và \code{DD/MM/YYYY} về định dạng ISO qua $N_{\mathrm{date}}(x) = \operatorname{ISODate}(x)$; ngày có năm hai chữ số thuộc trường hợp cần xác nhận (đây là chuẩn hóa theo mẫu chuỗi, không phải bộ phân tích lịch tổng quát). Với dữ liệu thiếu, hệ thống phân biệt tập kiểu vật lý $\mathcal{K}_{\mathrm{null}} = \{\mathrm{missing}, \mathrm{blank}, \mathrm{jsonNull}\}$, đồng thời dùng tùy chọn \code{distinctNullZero} để kiểm soát việc phân biệt ô rỗng với giá trị $0$.
+
+\subsection{So sánh công thức và nội dung hình ảnh}
+
+\paragraph{Chuẩn hóa cú pháp công thức}
+Trong bộ máy tự động, hai chuỗi bắt đầu bằng dấu \code{=} được chuẩn hóa bằng cách loại bỏ tiền tố tương thích \code{_xlfn.} và \code{_xlws.}, đổi dấu phân cách đối số từ \code{;} sang \code{,}, loại bỏ khoảng trắng và chuyển chữ hoa ở ngoài chuỗi trích dẫn. Hai công thức được xem là tương đương cú pháp khi $N_{\mathrm{formula}}(f_A) = N_{\mathrm{formula}}(f_B)$ (cơ chế này không tính lại giá trị công thức Excel và không chứng minh tương đương đại số tổng quát).
+
+\paragraph{So sánh nội dung ảnh nhúng}
+Đối với hai ô chứa hình ảnh có dãy byte $I_A, I_B$ và hàm băm nội dung $h(I)$:
+\begin{equation}
+\label{eq:e-image-eq}
+\operatorname{EqualImage}(I_A, I_B) =
+\begin{cases}
+1, & h(I_A) = h(I_B) \ \land\ |I_A| = |I_B| \ \land\ I_A = I_B,\\
+0, & \text{otherwise}.
+\end{cases}
+\end{equation}
+Nếu thiếu dữ liệu nhị phân hoặc định dạng không được hỗ trợ, kết quả được đánh dấu \code{UNRESOLVED}. Phương pháp này chỉ kiểm tra đồng nhất nhị phân, không sử dụng perceptual hashing hay mô hình thị giác học sâu.
+
+\subsection{Mã giả thuật toán}
+
+Thuật toán~\ref{alg:semantic} mô tả luồng phân phối và đối chiếu giá trị ô. Nhánh \textsc{AutoSemanticCompare} kiểm tra tuần tự nội dung đặc biệt, tính hợp lệ của dung sai, trạng thái rà soát OCR, giá trị nguyên bản và các quy tắc chuẩn hóa theo thứ tự ưu tiên của \code{WebCellEngine}.
+
+\begin{algorithm}[htbp]
+\caption{Semantic and Spreadsheet Value Comparison}
+\label{alg:semantic}
+\small
+\begin{algorithmic}[1]
+\Require Source cells $a, b$, field rule $P_f$, global policy $G$, comparison context $C$
+\Ensure Comparison decision $Q$
+\Procedure{CompareValue}{$a, b, P_f, G, C$}
+  \State $Q \gets \Call{CompareSpecialCellContent}{a, b}$
+  \If{$Q \neq \mathrm{null}$} \Return $Q$ \EndIf
+  \If{$C.\mathit{originalCellComparison}$}
+    \State $Q \gets \Call{CompareSpreadsheetValues}{a, b, P_f, G}$
+  \ElsIf{$P_f.\mathit{webAuto}$}
+    \If{$\Call{Kind}{a} = \textsc{Number}$ \textbf{and} $\Call{Kind}{b} = \textsc{Number}$}
+      \State $Q \gets \Call{CompareSpreadsheetNumbers}{a, b, P_f}$
+    \Else
+      \State $Q \gets \Call{AutoSemanticCompare}{a, b, P_f, G}$
+    \EndIf
+  \ElsIf{$P_f.\mathit{type} \in \{\textsc{Identifier}, \textsc{FreeText}\}$}
+    \State $Q \gets \Call{ExplicitTextOrIdentifierCompare}{a, b, P_f, G}$
+  \Else
+    \State $x \gets \Call{Normalize}{a, P_f, \textsc{ASide}}$;\ $y \gets \Call{Normalize}{b, P_f, \textsc{BSide}}$
+    \If{$x = \bot$ \textbf{or} $y = \bot$}
+      \State \Return \textsc{Unresolved}
+    \EndIf
+    \State $Q \gets \Call{ClassifySemanticEquality}{a, b, x, y, P_f}$
+  \EndIf
+  \State \Return $Q$
+\EndProcedure
+\end{algorithmic}
+\end{algorithm}
+
+\noindent\emph{Thành phần mã nguồn tham chiếu:} \codepath{packages/excelcompare_core/lib/src/web_comparison.dart}, \codepath{packages/excelcompare_core/lib/src/semantic_poc.dart}.
+
+\FloatBarrier
+% =====================================================================
+\section{Thuật toán phát hiện và phân loại sai khác}
+\label{app:classify}
+
+Thuật toán phân loại kết quả đối chiếu tại bốn cấp độ: ô dữ liệu, bản ghi, trường dữ liệu và worksheet, giúp tách biệt sự thay đổi giá trị với sự thay đổi cấu trúc nguồn dữ liệu.
+
+\subsection{Phân loại sai khác cấp ô}
+
+Tập trạng thái kết quả cấp ô là $\mathcal{S} = \{\mathrm{EXACT},\allowbreak\ \mathrm{EQUIVALENT},\allowbreak\ \mathrm{DIFFERENT},\allowbreak\ \mathrm{UNRESOLVED}\}$ (Bảng~\ref{tab:e-cell-states}). Với các vị từ quyết định $U(a,b,P)$ (chưa đủ căn cứ kết luận), $X(a,b,P)$ (giống chính xác) và $E(a,b,P)$ (tương đương theo chính sách) của bộ máy đang áp dụng, hàm phân loại tổng quát tuân theo sơ đồ Hình~\ref{fig:4.2} và phương trình~\eqref{eq:ch4-status}.
+
+\begin{longtable}{@{}L{0.25}L{0.75}@{}}
+\caption{Ý nghĩa bốn trạng thái kết quả đối chiếu cấp ô}\label{tab:e-cell-states}\\
+\toprule
+\textbf{Trạng thái} & \textbf{Ý nghĩa nghiệp vụ} \\
+\midrule
+\endfirsthead
+\bottomrule
+\endlastfoot
+\code{EXACT} & Giá trị thỏa điều kiện giống chính xác \\
+\code{EQUIVALENT} & Giá trị tương đương theo quy tắc chuẩn hóa hoặc dung sai \\
+\code{DIFFERENT} & Giá trị không thỏa điều kiện tương đương \\
+\code{UNRESOLVED} & Không đủ điều kiện xác định kết quả hợp lệ \\
+\end{longtable}
+
+\subsection{Phát hiện sai khác cấu trúc}
+
+Gọi $\pi_A(M), \pi_B(M)$ là phép chiếu tập ánh xạ trường $M$ về nguồn A và B. Tập trường và bản ghi chỉ tồn tại một phía được xác định:
+\begin{equation}
+\label{eq:e-unmapped}
+\begin{aligned}
+F_A^{-} &= F_A \setminus \pi_A(M), & F_B^{-} &= F_B \setminus \pi_B(M),\\
+R_A^{-} &= \{\, r_A : (r_A, \bot) \in \mathcal{A} \,\}, & R_B^{-} &= \{\, r_B : (\bot, r_B) \in \mathcal{A} \,\}.
+\end{aligned}
+\end{equation}
+Các bản ghi thuộc nhóm chưa xác định $\mathcal{U}$ không bị đưa vào nhóm thêm hoặc xóa chỉ vì không tìm được đối ứng. Nhãn sự kiện cấu trúc theo chiều $A \to B$ được quy định tại Bảng~\ref{tab:e-structural}; khi đảo chiều sang $B \to A$, hai nhãn \code{ADDED} và \code{REMOVED} được hoán đổi tương ứng.
+
+\begin{longtable}{@{}L{0.28}L{0.36}L{0.36}@{}}
+\caption{Phân loại sự kiện thay đổi cấu trúc theo chiều đối chiếu $A \to B$}\label{tab:e-structural}\\
+\toprule
+\textbf{Đối tượng} & \textbf{Chỉ tồn tại tại A ($A \to B$)} & \textbf{Chỉ tồn tại tại B ($A \to B$)} \\
+\midrule
+\endfirsthead
+\bottomrule
+\endlastfoot
+Worksheet & \code{SHEET_REMOVED} & \code{SHEET_ADDED} \\
+Trường dữ liệu & \code{FIELD_REMOVED} & \code{FIELD_ADDED} \\
+Bản ghi & \code{ROW_REMOVED} & \code{ROW_ADDED} \\
+\end{longtable}
+
+Trong nhánh ghép bản ghi thông thường, các trường thuộc $F_A^-, F_B^-$ vừa tạo sự kiện cấu trúc vừa sinh kết quả ô \code{DIFFERENT} trên những hàng đã ghép với mã quy tắc \code{schema/missing_column}; ngược lại, các bản ghi thuộc $R_A^-, R_B^-$ không tạo cặp ô giả để so sánh. Riêng nhánh XLSX theo địa chỉ ô gốc đối chiếu trên toàn bộ hợp địa chỉ $L$ và gán kiểu \code{missing} cho phía không tồn tại.
+
+\subsection{Kiểm soát trường số thứ tự}
+
+Trường số thứ tự có thể thay đổi do chèn, xóa hoặc dịch chuyển hàng mà không phản ánh thay đổi nghiệp vụ. Khi tùy chọn \code{treatOrdinalAsMetadata} ($P_{\mathrm{metadata}} = 1$) được bật, trạng thái \code{DIFFERENT} tại trường số thứ tự hợp lệ được chuyển thành \code{EQUIVALENT} với mã quy tắc \code{metadata/ordinal_renumbered}:
+\begin{equation}
+\label{eq:e-ordinal-meta}
+s' =
+\begin{cases}
+\mathrm{EQUIVALENT}, &
+  \begin{aligned}[c]
+  &f \in F_{\mathrm{ordinal}} \ \land\ s = \mathrm{DIFFERENT}\\
+  &\land\ P_{\mathrm{metadata}} = 1 \ \land\ \operatorname{ValidKind}(a,b),
+  \end{aligned}\\[10pt]
+s, & \text{otherwise},
+\end{cases}
+\end{equation}
+trong đó $\operatorname{ValidKind}(a,b)$ yêu cầu cả hai ô không thuộc kiểu ảnh nhúng hoặc nội dung không được hỗ trợ.
+
+\subsection{Mã giả thuật toán}
+
+Thuật toán~\ref{alg:classify} đặc tả quy trình phân loại đa cấp cho nhánh đối chiếu bản ghi.
+
+\begin{algorithm}[htbp]
+\caption{Multi-level Difference Classification}
+\label{alg:classify}
+\small
+\begin{algorithmic}[1]
+\Require Aligned records $\mathcal{A}$, unresolved records $\mathcal{U}$, field mappings $M$, configuration $C$
+\Ensure Cell results $\mathcal{V}$, structural changes $\mathcal{E}$, unresolved records $\mathcal{U}$
+\Procedure{ClassifyDifferences}{$\mathcal{A}, \mathcal{U}, M, C$}
+  \State $\mathcal{V} \gets \varnothing$;\ $\mathcal{E} \gets \Call{DetectUnmappedFields}{M, C.\mathit{direction}}$
+  \ForAll{alignment $(a, b) \in \mathcal{A}$}
+    \If{$\Call{IsUnresolved}{a, b}$}
+      \State \Call{PreserveUnresolvedRecord}{$\mathcal{U}, a, b$}
+      \State \textbf{continue}
+    \EndIf
+    \If{$a = \bot$ \textbf{or} $b = \bot$}
+      \State $\mathcal{E}.\mathrm{add}\bigl(\Call{ClassifyRowChange}{a, b, C.\mathit{direction}}\bigr)$
+      \State \textbf{continue}
+    \EndIf
+    \ForAll{$(f, g) \in M$}
+      \State $x \gets \Call{GetCellOrMissing}{a, f}$;\ $y \gets \Call{GetCellOrMissing}{b, g}$
+      \State $Q \gets \Call{CompareValue}{x, y, C.\mathit{rules}[f], C}$
+      \If{$\Call{IsOrdinalMetadata}{f, Q, x, y, C}$}
+        \State $Q \gets \textsc{Equivalent}$;\ $Q.\mathit{ruleId} \gets \text{\code{metadata/ordinal_renumbered}}$
+      \EndIf
+      \State $\mathcal{V}.\mathrm{add}\bigl(\Call{CreateCellResult}{x, y, Q}\bigr)$
+    \EndFor
+    \State $\mathcal{V}.\mathrm{addAll}\bigl(\Call{CreateMissingColumnDifferences}{a, b, M}\bigr)$
+  \EndFor
+  \State \Return $(\mathcal{V}, \mathcal{E}, \mathcal{U})$
+\EndProcedure
+\end{algorithmic}
+\end{algorithm}
+
+\noindent\emph{Thành phần mã nguồn tham chiếu:} \codepath{mobile/lib/infrastructure/mobile_comparison_port.dart}, \codepath{mobile/lib/infrastructure/worksheet_cell_comparison.dart}.
+
+\FloatBarrier
+% =====================================================================
+\section{Thuật toán phân tích sai khác văn bản}
+\label{app:textdiff}
+
+Khi hai giá trị văn bản được kết luận có sai khác, Dytava kết hợp tiền tố--hậu tố chung trên Unicode scalar, thuật toán \emph{Longest Common Subsequence} (LCS) cấp token và khoảng cách chỉnh sửa \emph{Levenshtein} để chỉ rõ vị trí thay đổi. Các cơ chế này chỉ phục vụ hiển thị bằng chứng, không thay đổi kết luận đối chiếu ngữ nghĩa đã xác lập.
+
+\subsection{Xác định vùng sai khác theo ký tự Unicode}
+
+Cho hai dãy Unicode scalar $X = (x_1, \ldots, x_n)$ và $Y = (y_1, \ldots, y_m)$. Độ dài tiền tố chung $p$ và độ dài hậu tố chung $q$ (sau khi cắt tiền tố) được xác định:
+\begin{equation}
+\label{eq:e-prefix-suffix}
+\begin{aligned}
+p &= \max\bigl\{\, k : 0 \le k \le \min(n,m) \ \land\ x_i = y_i,\ \forall i \in [1,k] \,\bigr\},\\
+q &= \max\bigl\{\, k : 0 \le k \le \min(n-p, m-p) \ \land\ x_{n-i+1} = y_{m-i+1},\ \forall i \in [1,k] \,\bigr\}.
+\end{aligned}
+\end{equation}
+Hai vùng sai khác liên tục theo chỉ số từ $1$ (bao gồm hai đầu) là $\Delta_X = X[p+1 : n-q]$ và $\Delta_Y = Y[p+1 : m-q]$, với vị trí sai khác đầu tiên $\operatorname{Position}_{\mathrm{diff}} = p + 1$ (Hình~\ref{fig:e-prefix-suffix}). Nếu có nhiều điểm thay đổi rời rạc bên trong chuỗi, chúng được gom chung vào lát cắt này thay vì liệt kê chuỗi phép biến đổi tối thiểu.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\small]
+  \draw[fill=gray!12] (0,1.0) rectangle (3.0,1.6) node[midway] {Tiền tố chung ($p$)};
+  \draw[fill=black!22] (3.0,1.0) rectangle (7.2,1.6) node[midway] {$\Delta_X = X[p+1 : n-q]$};
+  \draw[fill=gray!12] (7.2,1.0) rectangle (10.4,1.6) node[midway] {Hậu tố chung ($q$)};
+  \node[left] at (-0.2,1.3) {Chuỗi $X$:};
+
+  \draw[fill=gray!12] (0,0.0) rectangle (3.0,0.6) node[midway] {Tiền tố chung ($p$)};
+  \draw[fill=black!22] (3.0,0.0) rectangle (6.1,0.6) node[midway] {$\Delta_Y = Y[p+1 : m-q]$};
+  \draw[fill=gray!12] (6.1,0.0) rectangle (9.3,0.6) node[midway] {Hậu tố chung ($q$)};
+  \node[left] at (-0.2,0.3) {Chuỗi $Y$:};
+
+  \draw[dashed, semithick] (3.0,-0.3) -- (3.0,1.9);
+  \node[above] at (3.0,1.9) {\footnotesize $\operatorname{Position}_{\mathrm{diff}} = p+1$};
+\end{tikzpicture}
+\caption{Xác định vùng sai khác liên tục dựa trên tiền tố và hậu tố chung}\label{fig:e-prefix-suffix}
+\end{figure}
+
+\subsection{Phân tích sai khác cấp token bằng LCS}
+
+Văn bản được tách thành hai dãy token $A = (a_1, \ldots, a_u)$ và $B = (b_1, \ldots, b_v)$ gồm từ, khoảng trắng và cụm dấu câu (bảo toàn ký tự phân cách để tái hiện nguyên vẹn chuỗi gốc). Độ dài dãy con chung dài nhất được tính bằng quy hoạch động:
+\begin{equation}
+\label{eq:e-lcs}
+L(i,j) =
+\begin{cases}
+0, & i = 0 \lor j = 0,\\
+L(i-1, j-1) + 1, & a_i = b_j,\\
+\max\bigl(L(i-1, j),\ L(i, j-1)\bigr), & a_i \neq b_j.
+\end{cases}
+\end{equation}
+Khi truy vết trên ma trận $L$ mà hai hướng có cùng giá trị, bộ xử lý ưu tiên giảm chỉ số nguồn B. Quá trình này chịu giới hạn ngân sách $u v \le 250\,000$; nếu vượt ngưỡng, toàn bộ hai chuỗi được đánh dấu là vùng thay đổi thay vì cấp phát bảng quy hoạch động.
+
+\subsection{Tính độ tương đồng văn bản bằng Levenshtein}
+
+Khoảng cách chỉnh sửa Levenshtein trên dãy Unicode scalar với chi phí chèn, xóa, thay thế đơn vị được xác định bởi:
+\begin{equation}
+\label{eq:e-levenshtein}
+D_L(i,j) =
+\begin{cases}
+i + j, & i = 0 \lor j = 0,\\[4pt]
+\min
+\begin{cases}
+D_L(i-1, j) + 1\\
+D_L(i, j-1) + 1\\
+D_L(i-1, j-1) + \mathbb{I}[x_i \neq y_j]
+\end{cases}
+& i, j > 0,
+\end{cases}
+\end{equation}
+từ đó suy ra điểm tương đồng văn bản trên thang $[0, 100]$:
+\begin{equation}
+\label{eq:e-text-sim}
+S_{\mathrm{text}}(X,Y) =
+\begin{cases}
+100, & X = Y,\\
+0, & n = 0 \lor m = 0,\\
+\bot, & n m > 10^6,\\[4pt]
+\operatorname{Round}\!\left[100\left(1 - \dfrac{D_L(n,m)}{\max(n,m)}\right)\right], & \text{otherwise},
+\end{cases}
+\end{equation}
+với $\bot$ biểu thị trường hợp vượt ngân sách $10^6$ phép tính. Điểm này chỉ đo khoảng cách chỉnh sửa ký tự, không đại diện cho độ tin cậy tương đương ngữ nghĩa.
+
+\subsection{Mã giả thuật toán}
+
+Thuật toán~\ref{alg:textdiff} tổng hợp ba cơ chế phân tích sai khác văn bản (trong triển khai thực tế, từng thành phần có thể được gọi độc lập theo yêu cầu hiển thị màn hình chi tiết).
+
+\begin{algorithm}[htbp]
+\caption{Detailed Text Difference Analysis}
+\label{alg:textdiff}
+\small
+\begin{algorithmic}[1]
+\Require Text values $X, Y$
+\Ensure Character difference $C$, token difference $W$ and similarity $S$
+\Procedure{AnalyzeTextDifference}{$X, Y$}
+  \State $C \gets \Call{FindCommonPrefixAndSuffix}{X, Y}$
+  \State $A \gets \Call{TokenizePreservingSeparators}{X}$;\ $B \gets \Call{TokenizePreservingSeparators}{Y}$
+  \If{$\Call{Length}{A} \times \Call{Length}{B} \le 250\,000$}
+    \State $T \gets \Call{BuildLCSTable}{A, B}$
+    \State $W \gets \Call{TracebackChangedTokens}{T, A, B}$
+  \Else
+    \State $W \gets \Call{MarkEntireTextsAsChanged}{X, Y}$
+  \EndIf
+  \State $n \gets \Call{UnicodeScalarLength}{X}$;\ $m \gets \Call{UnicodeScalarLength}{Y}$
+  \If{$X = Y$} $S \gets 100$
+  \ElsIf{$n = 0$ \textbf{or} $m = 0$} $S \gets 0$
+  \ElsIf{$n \times m > 1\,000\,000$} $S \gets \mathrm{null}$
+  \Else
+    \State $d \gets \Call{LevenshteinDistance}{X, Y}$
+    \State $S \gets \Call{Round}{100 \times \bigl(1 - d / \max(n, m)\bigr)}$
+  \EndIf
+  \State \Return $(C, W, S)$
+\EndProcedure
+\end{algorithmic}
+\end{algorithm}
+
+\noindent\emph{Thành phần mã nguồn tham chiếu:} \codepath{mobile/lib/domain/text_difference.dart}, \codepath{mobile/lib/domain/word_difference.dart}.
+
+\FloatBarrier
+% =====================================================================
+\section{Thuật toán thống kê và tổng hợp kết quả}
+\label{app:aggregate}
+
+Sau quá trình đối chiếu, hệ thống tổng hợp kết quả tại cấp ô, bản ghi, worksheet và toàn bộ workbook, duy trì ranh giới rõ ràng giữa sai khác giá trị, sai khác cấu trúc và trường hợp chưa xác định.
+
+\subsection{Thống kê kết quả cấp ô}
+
+Cho tập kết quả đối chiếu ô $\mathcal{V} = \{v_1, v_2, \ldots, v_N\}$ với tổng số phần tử $N = |\mathcal{V}|$. Số lượng kết quả thuộc trạng thái $s \in \mathcal{S}$ được tính qua hàm chỉ báo $\mathbb{I}[\cdot]$:
+\begin{equation}
+\label{eq:e-status-count}
+N_s = \sum_{i=1}^{N} \mathbb{I}\bigl[\operatorname{Status}(v_i) = s\bigr], \qquad
+N = N_{\mathrm{exact}} + N_{\mathrm{equivalent}} + N_{\mathrm{different}} + N_{\mathrm{unresolved}}.
+\end{equation}
+
+\subsection{Tính toán các chỉ số đối chiếu}
+
+Tỷ lệ giống chính xác và tỷ lệ đồng thuận (\emph{Agreement Rate}) được định nghĩa:
+\begin{equation}
+\label{eq:e-rates}
+\begin{aligned}
+R_{\mathrm{exact}} &=
+\begin{cases}
+\dfrac{N_{\mathrm{exact}}}{N} \times 100\%, & N > 0,\\[6pt]
+\bot, & N = 0,
+\end{cases}\\[6pt]
+R_{\mathrm{agreement}} &=
+\begin{cases}
+\dfrac{N_{\mathrm{exact}} + N_{\mathrm{equivalent}}}{N} \times 100\%, & N > 0,\\[6pt]
+\bot, & N = 0.
+\end{cases}
+\end{aligned}
+\end{equation}
+Trong mã nguồn, hai trường \code{exactRate} và \code{agreementRate} lưu giá trị thực trong đoạn $[0,1]$ và quy đổi sang phần trăm khi hiển thị. Bảng~\ref{tab:e-rate-example} minh họa cách thống kê trên $1.000$ kết quả đối chiếu giả định (không phải số liệu kiểm thử APK), cho $R_{\mathrm{exact}} = 85{,}0\%$ và $R_{\mathrm{agreement}} = 97{,}0\%$. Cần phân biệt $R_{\mathrm{agreement}}$ với độ chính xác dự báo (\emph{Accuracy}) của thuật toán: chỉ số này đo mức độ thống nhất giữa hai nguồn theo chính sách đối chiếu, không đo tỷ lệ dự đoán đúng của bộ phân loại.
+
+\begin{longtable}{@{}L{0.34}C{0.33}C{0.33}@{}}
+\caption{Ví dụ minh họa thống kê với $1.000$ kết quả đối chiếu ô giả định}\label{tab:e-rate-example}\\
+\toprule
+\textbf{Trạng thái} & \textbf{Số lượng ô} & \textbf{Tỷ trọng} \\
+\midrule
+\endfirsthead
+\bottomrule
+\endlastfoot
+\code{EXACT} & $850$ & $85\%$ \\
+\code{EQUIVALENT} & $120$ & $12\%$ \\
+\code{DIFFERENT} & $20$ & $2\%$ \\
+\code{UNRESOLVED} & $10$ & $1\%$ \\
+\midrule
+\textbf{Tổng ($N$)} & $\mathbf{1.000}$ & $R_{\mathrm{exact}} = 85{,}0\%$; $R_{\mathrm{agreement}} = 97{,}0\%$ \\
+\end{longtable}
+
+\subsection{Tổng hợp kết quả đa worksheet}
+
+Với workbook gồm $s$ đơn vị đối chiếu worksheet $R_i = (\mathcal{V}_i, \mathcal{A}_i, \mathcal{E}_i, \mathcal{U}_i)$, kết quả toàn workbook là phép nối bảo toàn phần tử từng trang:
+\begin{equation}
+\label{eq:e-workbook-concat}
+\mathcal{V} = \bigoplus_{i=1}^{s} \mathcal{V}_i, \qquad
+\mathcal{A} = \bigoplus_{i=1}^{s} \mathcal{A}_i, \qquad
+\mathcal{E} = \bigoplus_{i=1}^{s} \mathcal{E}_i, \qquad
+\mathcal{U} = \bigoplus_{i=1}^{s} \mathcal{U}_i.
+\end{equation}
+Tổng số bản ghi ghép thành công và tỷ lệ đồng thuận toàn workbook (khi $\sum_{i=1}^{s} N_i > 0$) được xác định:
+\begin{equation}
+\label{eq:e-workbook-rate}
+N_{\mathrm{matched}} = \sum_{i=1}^{s} N_{\mathrm{matched},i}, \qquad
+R_{\mathrm{agreement}} = \frac{\sum_{i=1}^{s}\bigl(N_{\mathrm{exact},i} + N_{\mathrm{equivalent},i}\bigr)}{\sum_{i=1}^{s} N_i} \times 100\%.
+\end{equation}
+Như vậy, $R_{\mathrm{agreement}}$ toàn workbook được tính theo tổng trọng số số ô đối chiếu thay vì lấy trung bình cộng đơn giản của tỷ lệ từng worksheet.
+
+\subsection{Mã giả thuật toán}
+
+Quy trình tổng hợp kết quả đa worksheet được mô tả tại Thuật toán~\ref{alg:aggregate}.
+
+\begin{algorithm}[htbp]
+\caption{Comparison Result Aggregation}
+\label{alg:aggregate}
+\small
+\begin{algorithmic}[1]
+\Require Worksheet comparison results $R_1, \ldots, R_s$
+\Ensure Aggregated result $R$
+\Procedure{AggregateResults}{$R_1, \ldots, R_s$}
+  \State $\mathcal{V} \gets \varnothing$;\ $\mathcal{A} \gets \varnothing$;\ $\mathcal{E} \gets \varnothing$;\ $\mathcal{U} \gets \varnothing$;\ $\mathit{matched} \gets 0$
+  \ForAll{$R_i$}
+    \State $\mathcal{V} \gets \mathcal{V} \oplus R_i.\mathit{cells}$;\ $\mathcal{A} \gets \mathcal{A} \oplus R_i.\mathit{alignedRows}$
+    \State $\mathcal{E} \gets \mathcal{E} \oplus R_i.\mathit{structuralChanges}$;\ $\mathcal{U} \gets \mathcal{U} \oplus R_i.\mathit{unresolvedRecords}$
+    \State $\mathit{matched} \gets \mathit{matched} + R_i.\mathit{matchedRecords}$
+  \EndFor
+  \State $\mathit{counts} \gets \Call{InitializeStatusCounters}{{}}$
+  \ForAll{$v \in \mathcal{V}$}
+    \State $\mathit{counts}[\Call{Status}{v}] \gets \mathit{counts}[\Call{Status}{v}] + 1$
+  \EndFor
+  \State $N \gets \Call{Length}{\mathcal{V}}$
+  \If{$N = 0$}
+    \State $\mathit{exactRate} \gets \mathrm{null}$;\ $\mathit{agreementRate} \gets \mathrm{null}$
+  \Else
+    \State $\mathit{exactRate} \gets \mathit{counts}[\textsc{Exact}] / N$
+    \State $\mathit{agreementRate} \gets \bigl(\mathit{counts}[\textsc{Exact}] + \mathit{counts}[\textsc{Equivalent}]\bigr) / N$
+  \EndIf
+  \State \Return $\Call{Result}{\mathcal{V}, \mathcal{A}, \mathcal{E}, \mathcal{U}, \mathit{matched}, \mathit{counts}, \mathit{rates}}$
+\EndProcedure
+\end{algorithmic}
+\end{algorithm}
+
+\noindent\emph{Thành phần mã nguồn tham chiếu:} \codepath{mobile/lib/domain/workflow.dart} (lớp \code{ComparisonResult}).
+
+\FloatBarrier
+% =====================================================================
+\section{Thuật toán xử lý ảnh và tái dựng bảng OCR}
+\label{app:ocr}
+
+Đối với dữ liệu đầu vào dạng hình ảnh, Dytava kết hợp Google ML Kit Text Recognition v2 với các thuật toán tiền xử lý phối cảnh, phân vùng ảnh thích ứng, phân tích hình học, phát hiện lưới đường kẻ và kiểm soát độ tin cậy để gắn đúng từng chuỗi nhận dạng vào hàng, cột và ô dữ liệu.
+
+\subsection{Mô hình hóa bài toán}
+
+Cho ảnh đầu vào $I \in \mathbb{R}^{H \times W \times C}$ ($H, W, C$ là chiều cao, chiều rộng và số kênh màu) và tập token nhận dạng OCR:
+\begin{equation}
+\label{eq:ocr-input}
+\mathcal{T} = \{t_1, t_2, \ldots, t_n\}, \qquad t_i = (s_i, P_i, c_i, l_i),
+\end{equation}
+trong đó $s_i$ là nội dung văn bản, $P_i$ là đa giác bao quanh, $c_i$ là độ tin cậy do bộ nhận dạng cung cấp (có thể bằng $\bot$ nếu chưa xác định) và $l_i$ là chỉ số dòng OCR. Mục tiêu của thuật toán là chuyển $\mathcal{T}$ thành bảng dữ liệu có cấu trúc:
+\begin{equation}
+\label{eq:e-ocr-grid}
+G = [g_{ij}]_{r \times c},
+\end{equation}
+với mỗi ô $g_{ij}$ lưu nội dung nhận dạng, tọa độ hình học, nguồn gốc dữ liệu, điểm tin cậy và danh sách cảnh báo rủi ro.
+
+\subsection{Tiền xử lý ảnh và hiệu chỉnh phối cảnh}
+
+Ảnh đầu vào được kiểm tra định dạng, chỉnh hướng, xoay/lật theo cấu hình, cắt vùng bảng, hiệu chỉnh phối cảnh và tăng tương phản khi cần. Với bốn đỉnh vùng bảng $P = (p_0, p_1, p_2, p_3)$, phép biến đổi phối cảnh (\emph{Projective Transformation}) sử dụng ma trận Homography $\mathbf{H}$ để ánh xạ tọa độ chuẩn hóa $(u, v) \in [0, 1]^2$ của bảng phẳng về tọa độ lấy mẫu $(x, y)$ trên ảnh nguồn (Hình~\ref{fig:e-homography}):
+\begin{equation}
+\label{eq:e-homography}
+\mathbf{H} =
+\begin{bmatrix}
+h_{11} & h_{12} & h_{13}\\
+h_{21} & h_{22} & h_{23}\\
+h_{31} & h_{32} & 1
+\end{bmatrix},
+\qquad
+x = \frac{h_{11}u + h_{12}v + h_{13}}{h_{31}u + h_{32}v + 1},
+\qquad
+y = \frac{h_{21}u + h_{22}v + h_{23}}{h_{31}u + h_{32}v + 1}.
+\end{equation}
+Giá trị điểm ảnh đầu ra được tính bằng nội suy song tuyến tính (\emph{bilinear interpolation}), đồng thời phép ánh xạ ngược được giữ lại để truy vết tọa độ từng ô về ảnh gốc.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\small, arr/.style={-{Stealth[length=2.2mm]}, semithick}]
+  % Ảnh nghiêng
+  \draw[fill=gray!8] (0,0) rectangle (4.2,2.6);
+  \draw[thick, fill=white] (0.5,0.4) -- (3.7,0.2) -- (3.4,2.2) -- (0.9,2.3) -- cycle;
+  \fill (0.9,2.3) circle (1.4pt) node[above left] {\footnotesize $p_0$};
+  \fill (3.4,2.2) circle (1.4pt) node[above right] {\footnotesize $p_1$};
+  \fill (3.7,0.2) circle (1.4pt) node[below right] {\footnotesize $p_2$};
+  \fill (0.5,0.4) circle (1.4pt) node[below left] {\footnotesize $p_3$};
+  \node[below] at (2.1,-0.1) {\footnotesize Ảnh nguồn $(x,y)$};
+
+  \draw[arr] (4.6,1.3) -- node[above] {$\mathbf{H}^{-1}$} node[below] {\footnotesize nội suy} (6.4,1.3);
+
+  % Bảng phẳng chuẩn hóa
+  \draw[thick, fill=gray!6] (6.8,0.2) rectangle (10.6,2.4);
+  \foreach \yy in {0.75,1.3,1.85} \draw[gray] (6.8,\yy) -- (10.6,\yy);
+  \foreach \xx in {8.0,9.3} \draw[gray] (\xx,0.2) -- (\xx,2.4);
+  \node[below] at (8.7,-0.1) {\footnotesize Vùng bảng phẳng $(u,v) \in [0,1]^2$};
+\end{tikzpicture}
+\caption{Hiệu chỉnh phối cảnh vùng bảng từ tứ giác ảnh nguồn sang lưới phẳng}\label{fig:e-homography}
+\end{figure}
+
+\subsection{Phân vùng ảnh thích ứng}
+
+Để tránh thu nhỏ ảnh độ phân giải cao làm mất nét chữ nhỏ, hệ thống chia ảnh thành các vùng con có biên chồng lấn theo tham số mặc định ở Bảng~\ref{tab:e-tiling} (Hình~\ref{fig:e-tiling}).
+
+\begin{table}[htbp]
+\centering
+\caption{Tham số mặc định của cơ chế phân vùng ảnh thích ứng}\label{tab:e-tiling}
+\begin{tabular}{@{}L{0.62}L{0.38}@{}}
+\toprule
+\textbf{Tham số} & \textbf{Giá trị mặc định} \\
+\midrule
+Cạnh tối đa của vùng ảnh ($L$) & $2.048$~px \\
+Độ chồng lấn danh nghĩa ($o$) & $192$~px \\
+Bước dịch chuyển thông thường ($s = L - o$) & $1.856$~px \\
+Số vùng tối đa & $64$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Với chiều dài ảnh $D$ theo một trục, tọa độ bắt đầu vùng kế tiếp là $x_{k+1} = \min(x_k + s,\ D - L)$ cho đến khi phủ kín trục. Sau khi nhận dạng trên từng vùng, tọa độ token được dịch ngược về hệ quy chiếu ảnh tiền xử lý ($x' = x + x_{\mathrm{tile}}$, $y' = y + y_{\mathrm{tile}}$). Hai hộp bao $B_1, B_2$ từ hai vùng kề nhau được nhận diện là kết quả trùng vị trí khi đồng thời thỏa:
+\begin{equation}
+\label{eq:e-tile-dedup}
+\frac{|B_1 \cap B_2|}{\min\bigl(|B_1|, |B_2|\bigr)} \ge 0.80
+\qquad \text{và} \qquad
+\frac{\min\bigl(|B_1|, |B_2|\bigr)}{\max\bigl(|B_1|, |B_2|\bigr)} \ge 0.65,
+\end{equation}
+với $|B|$ là diện tích hộp bao. Khi trùng vị trí, hệ thống ưu tiên giữ token nằm xa biên vùng cắt hơn thay vì chỉ chọn theo điểm tin cậy OCR; chuỗi đọc khác biệt được lưu làm phương án thay thế để phục vụ rà soát.
+
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}[font=\small]
+  \draw[thick] (0,0.3) rectangle (10.2,1.6);
+  \draw[fill=gray!15, fill opacity=0.6] (0,0.3) rectangle (4.4,1.6);
+  \draw[fill=gray!30, fill opacity=0.5] (3.5,0.3) rectangle (7.9,1.6);
+  \draw[dashed] (3.5,0.0) -- (3.5,2.0);
+  \draw[dashed] (4.4,0.0) -- (4.4,2.0);
+  \draw[<->] (0,1.85) -- node[above, pos=0.42] {\footnotesize Cạnh $L = 2.048$~px} (4.4,1.85);
+  \draw[<->] (3.5,0.05) -- node[below] {\footnotesize $o = 192$~px} (4.4,0.05);
+  \draw[<->] (0,-0.55) -- node[below] {\footnotesize Bước trượt $s = L - o = 1.856$~px} (3.5,-0.55);
+  \draw[dotted] (0,0.3) -- (0,-0.6);
+  \draw[dotted] (3.5,-0.38) -- (3.5,-0.6);
+  \node at (1.75,0.95) {\footnotesize Vùng $k$};
+  \node at (6.15,0.95) {\footnotesize Vùng $k+1$};
+  \node at (9.05,0.95) {\footnotesize $\cdots\ (D)$};
+\end{tikzpicture}
+\caption{Phân vùng ảnh có phần chồng lấn $o$ để bảo toàn ký tự nằm gần biên cắt}\label{fig:e-tiling}
+\end{figure}
+
+\subsection{Tái dựng cấu trúc bảng bằng hình học}
+
+\paragraph{Phân nhóm hàng}
+Gọi $\tilde{h}$ là trung vị chiều cao hộp bao token và $y_i^c = (y_i^{\mathrm{top}} + y_i^{\mathrm{bottom}})/2$ là tâm đứng của token $t_i$. Token được gán vào nhóm hàng $G_r$ có tâm gần nhất nếu khoảng cách không vượt ngưỡng $\tau_y$ (ngược lại mở nhóm hàng mới), sau đó cập nhật tâm hàng $\mu_r$:
+\begin{equation}
+\label{eq:e-row-cluster}
+\tau_y = \max(6,\ 0.55\,\tilde{h}), \qquad
+\mu_r = \frac{1}{|G_r|} \sum_{t_i \in G_r} y_i^c.
+\end{equation}
+
+\paragraph{Ghép các token liền kề và suy luận cột}
+Trong từng hàng $r$ (có trung vị chiều cao token $\tilde{h}_r$), các token được sắp tăng theo trục ngang và ghép nối thành một đoạn dữ liệu nếu khoảng cách ngang không vượt ngưỡng $\tau_{\mathrm{merge}}$:
+\begin{equation}
+\label{eq:e-token-merge}
+\tau_x = \max(8,\ 0.85\,\tilde{h}_r), \qquad
+\tau_{\mathrm{merge}} =
+\begin{cases}
+1.15\,\tau_x, & \text{cùng dòng OCR},\\
+0.75\,\tau_x, & \text{otherwise}.
+\end{cases}
+\end{equation}
+Hàng có số đoạn dữ liệu lớn nhất (ưu tiên hàng có độ rộng đoạn cực đại nhỏ hơn khi hòa) được chọn làm mẫu dựng tâm các vùng cột $\mu_j$ (hoặc dựng theo số cột do người dùng chỉ định). Mỗi đoạn dữ liệu có tâm ngang $x_i^c$ được gán vào cột tối ưu:
+\begin{equation}
+\label{eq:e-col-assign}
+j^* = \argmin_{j} |x_i^c - \mu_j|.
+\end{equation}
+
+\subsection{Phát hiện bảng có đường kẻ}
+
+Song song với nhánh token, hệ thống tính độ sáng điểm ảnh $Y(x,y) = 0.2126R + 0.7152G + 0.0722B$, coi các điểm thỏa $Y(x,y) < 120$ là điểm tối và chiếu mật độ theo hai phương:
+\begin{equation}
+\label{eq:e-line-proj}
+P_h(y) = \frac{1}{W}\sum_{x=1}^{W} \mathbb{I}\bigl[Y(x,y) < 120\bigr], \qquad
+P_v(x) = \frac{1}{H}\sum_{y=1}^{H} \mathbb{I}\bigl[Y(x,y) < 120\bigr].
+\end{equation}
+Các tọa độ có mật độ $\ge 0.25$ được gom cụm lân cận để lấy tâm đường kẻ. Trên mỗi đoạn biên $e$, tỷ lệ bao phủ điểm tối $C(e) = N_{\mathrm{dark}}(e)/N_{\mathrm{pixels}}(e)$ được phân ngưỡng theo Bảng~\ref{tab:e-edge-cov}.
+
+\begin{longtable}{@{}L{0.58}L{0.42}@{}}
+\caption{Ngưỡng kiểm tra tỷ lệ bao phủ điểm tối $C(e)$ trên đoạn đường biên}\label{tab:e-edge-cov}\\
+\toprule
+\textbf{Điều kiện cấu trúc} & \textbf{Ngưỡng quyết định} \\
+\midrule
+\endfirsthead
+\bottomrule
+\endlastfoot
+Đường biên ngoài đầy đủ & $C(e) \ge 0.95$ \\
+Đoạn biên xác định tồn tại & $C(e) \ge 0.90$ \\
+Đoạn biên xác định không tồn tại & $C(e) \le 0.10$ \\
+Đoạn biên không rõ ràng & $0.10 < C(e) < 0.90$ \\
+\end{longtable}
+
+Các ô kề nhau có vách ngăn chung thỏa $C(e) \le 0.10$ được hợp nhất bằng cấu trúc tập hợp rời nhau (\emph{Disjoint Set Union} -- DSU). Một thành phần liên thông $\mathcal{G}$ chỉ được công nhận là vùng ô gộp hợp lệ khi tạo thành hình chữ nhật hoàn chỉnh:
+\begin{equation}
+\label{eq:e-merged-rect}
+|\mathcal{G}| = \operatorname{rowSpan}(\mathcal{G}) \times \operatorname{colSpan}(\mathcal{G});
+\end{equation}
+nếu vi phạm hoặc có biên mơ hồ, hệ thống từ chối xác nhận lưới đường kẻ đó.
+
+\subsection{Gán token vào ô và lựa chọn phương pháp tái dựng}
+
+Với hộp bao token $B_t$ và vùng ô $C_j$, tỷ lệ bao phủ là $a(t,j) = |B_t \cap C_j|/|B_t|$ và ô tốt nhất là $j^* = \argmax_j a(t,j)$. Gọi $a_1 \ge a_2$ là hai tỷ lệ bao phủ cao nhất; trạng thái gán token được phân loại:
+\begin{equation}
+\label{eq:e-token-assign}
+\operatorname{Assign}(t) =
+\begin{cases}
+\mathrm{UNASSIGNED}, & a_1 < 0.5,\\
+\mathrm{AMBIGUOUS}, & a_1 \ge 0.5 \ \land\ (a_1 < 0.8 \lor a_2 > 0.2),\\
+\mathrm{ASSIGNED}, & \text{otherwise}.
+\end{cases}
+\end{equation}
+Bộ định tuyến thích ứng (\code{AdaptiveRouter}) lựa chọn phương án tái dựng theo sơ đồ Hình~\ref{fig:e-router} và Bảng~\ref{tab:e-router}.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  font=\small,
+  dec/.style={diamond, aspect=2.4, draw, inner sep=1.5pt, align=center, fill=gray!6},
+  res/.style={draw, rounded corners=2pt, minimum width=3.3cm, minimum height=7.5mm, align=center, fill=white},
+  arr/.style={-{Stealth[length=2mm]}, semithick}
+]
+  \node[dec] (d1) {Có lưới đường kẻ $S$\\và không ép số cột?};
+  \node[dec, below=6mm of d1] (d2) {Mọi token đều\\$\mathrm{ASSIGNED}$?};
+  \node[dec, below=6mm of d2] (d3) {Khớp lưới hình học\\và không có ô gộp?};
+  \node[res, right=16mm of d1] (r1) {\texttt{geometric}};
+  \node[res, right=16mm of d2] (r2) {\texttt{structuralReview}};
+  \node[res, below=6mm of d3] (r3) {\texttt{ruledGrid}};
+
+  \draw[arr] (d1) -- node[above]{\footnotesize Không} (r1);
+  \draw[arr] (d1) -- node[left]{\footnotesize Có} (d2);
+  \draw[arr] (d2) -- node[above]{\footnotesize Không} (r2);
+  \draw[arr] (d2) -- node[left]{\footnotesize Có} (d3);
+  \draw[arr] (d3.east) -| node[pos=0.25, below]{\footnotesize Không} (r2.south);
+  \draw[arr] (d3) -- node[left]{\footnotesize Có} (r3);
+\end{tikzpicture}
+\caption{Cơ chế định tuyến lựa chọn phương pháp tái dựng bảng thích ứng}\label{fig:e-router}
+\end{figure}
+
+\begin{longtable}{@{}L{0.26}L{0.74}@{}}
+\caption{Ba phương thức định tuyến tái dựng cấu trúc bảng OCR}\label{tab:e-router}\\
+\toprule
+\textbf{Phương thức} & \textbf{Điều kiện áp dụng} \\
+\midrule
+\endfirsthead
+\bottomrule
+\endlastfoot
+\code{geometric} & Không có cấu trúc đường kẻ bổ sung hoặc người dùng chủ động chỉ định số cột \\
+\code{ruledGrid} & Gán token đầy đủ, cấu trúc nhất quán với nhánh hình học và không chứa ô gộp \\
+\code{structuralReview} & Có token chưa gán/mơ hồ, xuất hiện ô gộp hoặc bất đồng cấu trúc giữa hai nhánh \\
+\end{longtable}
+
+\subsection{Đánh giá độ tin cậy và rủi ro ngữ nghĩa}
+
+Trên mỗi ô $g$, điểm tin cậy văn bản và điểm gán hình học được tính theo cực tiểu của các token thành phần:
+\begin{equation}
+\label{eq:e-ocr-conf}
+c_{\mathrm{text}}(g) = \min_{t_i \in g,\ c_i \neq \bot} c_i, \qquad
+c_{\mathrm{assignment}}(g) = \min_{t_i \in g} a(t_i, j^*),
+\end{equation}
+trong đó nhánh đường kẻ giữ $c_{\mathrm{text}}(g) = \bot$ nếu bất kỳ token nào trong ô thiếu điểm tin cậy. Đây là các chỉ số chẩn đoán nội bộ, không phải xác suất đúng đã hiệu chuẩn thống kê. Hệ thống kiểm tra 11 điều kiện rủi ro ngữ nghĩa tại Bảng~\ref{tab:e-ocr-risks} để gắn cờ yêu cầu người dùng rà soát mà không tự ý sửa văn bản nhận dạng.
+
+\begin{longtable}{@{}L{0.34}L{0.66}@{}}
+\caption{Danh mục điều kiện phát hiện rủi ro ngữ nghĩa trên bảng OCR}\label{tab:e-ocr-risks}\\
+\toprule
+\textbf{Mã rủi ro} & \textbf{Điều kiện kích hoạt chính} \\
+\midrule
+\endfirsthead
+\multicolumn{2}{@{}l}{\small\itshape (tiếp theo trang trước)}\\
+\toprule
+\textbf{Mã rủi ro} & \textbf{Điều kiện kích hoạt chính} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+\code{lowConfidence} & Điểm tin cậy văn bản nhỏ hơn $0{,}85$ \\
+\code{diacritics} & Bất thường dấu tiếng Việt hoặc văn bản có dấu nhưng điểm chưa xác định / dưới $0{,}92$ \\
+\code{typeOutlier} & Giá trị phi số nằm trong cột có tỷ lệ giá trị dạng số từ $65\%$ trở lên \\
+\code{blank} & Không phát hiện nội dung văn bản trong ô \\
+\code{rowShape} & Số ô nhận dạng được trong hàng thấp hơn mức phổ biến của bảng \\
+\code{spansColumns} & Token hoặc đoạn dữ liệu tràn sang vùng cột lân cận \\
+\code{characterAmbiguity} & Xung đột giữa các vùng chồng lấn hoặc chứa cặp ký tự dễ nhầm (\code{O/0}, \code{l/1}) \\
+\code{numericFormat} & Biểu diễn số có dấu phân cách hàng nghìn/thập phân mơ hồ hoặc bất thường \\
+\code{criticalNumeric} & Giá trị âm, tỷ lệ phần trăm hoặc ký hiệu khoa học cần xác nhận thủ công \\
+\code{ambiguousDate} & Biểu thức ngày--tháng có thể diễn giải theo nhiều thứ tự khác nhau \\
+\code{structureDisagreement} & Nhánh hình học và nhánh đường kẻ cho cấu trúc lưới không nhất quán \\
+\end{longtable}
+
+\subsection{Kiểm tra tính toàn vẹn và giới hạn tài nguyên xử lý OCR}
+
+Sau khi người dùng rà soát và chỉnh sửa, bảng $G_{\mathrm{reviewed}}$ được cố định biên nhận toàn vẹn bằng mã băm:
+\begin{equation}
+\label{eq:e-ocr-sha}
+h_{\mathrm{reviewed}} = \operatorname{SHA256}\Bigl(\operatorname{UTF8}\bigl(\JSONEncode(G_{\mathrm{reviewed}})\bigr)\Bigr).
+\end{equation}
+Bộ \code{OcrReviewValidator} đối kiểm năm nhóm thông tin: mã băm ảnh nguồn, phiên bản trích xuất và cấu trúc bảng, tọa độ hàng/cột cùng đa giác nguồn, nội dung văn bản đã xác nhận, và quan hệ ô gộp cùng kích thước bảng; dữ liệu chỉ được gắn cờ \code{ocrReviewed} khi vượt qua toàn bộ kiểm tra này. Để bảo vệ thiết bị di động, pipeline áp đặt các ngưỡng tài nguyên mặc định tại Bảng~\ref{tab:e-ocr-budget} (trong đó ngưỡng $30$~giây áp dụng cho từng công đoạn có cấu hình timeout, không phải cam kết tổng thời gian toàn phiên).
+
+\begin{longtable}{@{}L{0.62}L{0.38}@{}}
+\caption{Ngưỡng giới hạn tài nguyên mặc định của pipeline OCR}\label{tab:e-ocr-budget}\\
+\toprule
+\textbf{Tham số kiểm soát tài nguyên} & \textbf{Giới hạn mặc định} \\
+\midrule
+\endfirsthead
+\bottomrule
+\endlastfoot
+Kích thước ảnh giải mã tối đa & $12$~MP \\
+Dung lượng tệp ảnh mã hóa tối đa & $40$~MiB \\
+Tổng số token OCR tối đa & $30.000$ \\
+Tổng số ô dữ liệu tái dựng tối đa & $20.000$ \\
+Số vùng ảnh chia cắt tối đa & $64$ \\
+Timeout áp dụng cho từng giai đoạn xử lý & $30$~giây \\
+\end{longtable}
+
+\subsection{Mã giả thuật toán và nguồn triển khai}
+
+Toàn bộ luồng xử lý ảnh và tái dựng bảng được tổng hợp trong Thuật toán~\ref{alg:ocr}, với danh sách tệp mã nguồn tham chiếu tương ứng ở Bảng~\ref{tab:e-ocr-files}.
+
+\begin{algorithm}[htbp]
+\caption{Adaptive OCR and Table Reconstruction}
+\label{alg:ocr}
+\small
+\begin{algorithmic}[1]
+\Require Image $I$, preprocessing settings $P$, resource budget $B$
+\Ensure Validated OCR table $G$ with provenance
+\Procedure{OcrTableReconstruction}{$I, P, B$}
+  \State \Call{ValidateImageAndResourceBudget}{$I, B$}
+  \State $I' \gets \Call{PreprocessAndRectify}{I, P}$
+  \State $Q \gets \Call{PlanOverlappingTiles}{I', 2048, 192, 64}$;\ $\mathcal{T} \gets \varnothing$
+  \ForAll{tile $q \in Q$}
+    \State $\mathcal{T}_q \gets \Call{RecognizeTextWithMLKit}{q}$
+    \State $\mathcal{T}_q \gets \Call{RestoreFrameCoordinates}{\mathcal{T}_q, q}$
+    \State $\mathcal{T}.\mathrm{append}(\mathcal{T}_q)$;\ \Call{CheckTokenBudget}{$\mathcal{T}, B$}
+  \EndFor
+  \State $\mathcal{T} \gets \Call{MergeOverlappingTokenReadings}{\mathcal{T}}$
+  \State $S \gets \Call{DetectRuledTableStructure}{I'}$
+  \State $S \gets \Call{ResolveOptionalStructureEvidence}{S}$
+  \State $G_{\mathrm{geo}} \gets \Call{ReconstructGeometricGrid}{\mathcal{T}}$;\ \Call{CheckCellBudget}{$G_{\mathrm{geo}}, B$}
+  \If{$S$ is unavailable \textbf{or} $\Call{TargetColumnsSpecified}{{}}$}
+    \State $G \gets G_{\mathrm{geo}}$
+  \Else
+    \State $G_s, A \gets \Call{AssignTokensToCells}{\mathcal{T}, S}$
+    \If{$A$ contains unassigned or ambiguous tokens}
+      \State $G \gets \Call{FlagStructuralReview}{G_{\mathrm{geo}}}$
+    \Else
+      \State $G \gets G_s$
+      \If{$\Call{StructureDisagrees}{G_{\mathrm{geo}}, S}$ \textbf{or} $\Call{HasMergedCells}{S}$}
+        \State $G \gets \Call{FlagStructuralReview}{G}$
+      \EndIf
+    \EndIf
+  \EndIf
+  \State $G \gets \Call{EvaluateConfidenceAndSemanticRisks}{G}$
+  \State $G \gets \Call{UserReviewAndCorrection}{G}$
+  \State $G \gets \Call{BindSourceProvenance}{G, I}$;\ \Call{ValidateReviewReceipts}{$G$}
+  \State \Return $G$
+\EndProcedure
+\end{algorithmic}
+\end{algorithm}
+
+\begin{longtable}{@{}L{0.32}L{0.68}@{}}
+\caption{Ánh xạ các thành phần xử lý OCR sang tệp mã nguồn tham chiếu}\label{tab:e-ocr-files}\\
+\toprule
+\textbf{Thành phần} & \textbf{Đường dẫn mã nguồn trong dự án} \\
+\midrule
+\endfirsthead
+\bottomrule
+\endlastfoot
+Tiền xử lý ảnh & \codepath{mobile/lib/ocr/infrastructure/ocr_image_preprocessor.dart} \\
+Biến đổi Homography & \codepath{mobile/lib/ocr/domain/projective_transform.dart} \\
+Phân vùng ảnh thích ứng & \codepath{mobile/lib/ocr/application/adaptive_tiling.dart} \\
+Tái dựng bảng hình học & \codepath{mobile/lib/ocr/domain/ocr_table_reconstructor.dart} \\
+Phát hiện lưới đường kẻ & \codepath{mobile/lib/ocr/infrastructure/geometric_structure_adapter.dart} \\
+Gán token vào ô & \codepath{mobile/lib/ocr/application/cell_assignment.dart} \\
+Định tuyến thích ứng & \codepath{mobile/lib/ocr/application/adaptive_router.dart} \\
+Kiểm tra rủi ro ngữ nghĩa & \codepath{mobile/lib/ocr/domain/semantic_risk_validator.dart} \\
+Xác thực biên nhận rà soát & \codepath{mobile/lib/ocr/domain/ocr_review_validator.dart} \\
+\end{longtable}
+
+\FloatBarrier
+% =====================================================================
+\section{Phân tích độ phức tạp thuật toán}
+\label{app:complexity}
+
+Độ phức tạp của bộ máy đối chiếu phụ thuộc vào kích thước nguồn dữ liệu, số lượng trường ánh xạ, phương thức ghép bản ghi, độ dài chuỗi văn bản và độ phân giải hình ảnh đầu vào.
+
+\subsection{Hệ thống ký hiệu phân tích}
+
+Các đại lượng kích thước đầu vào dùng trong phân tích tiệm cận được định nghĩa tại Bảng~\ref{tab:e-comp-symbols}.
+
+\begin{longtable}{@{}L{0.20}L{0.80}@{}}
+\caption{Các đại lượng kích thước sử dụng trong phân tích độ phức tạp}\label{tab:e-comp-symbols}\\
+\toprule
+\textbf{Ký hiệu} & \textbf{Ý nghĩa} \\
+\midrule
+\endfirsthead
+\bottomrule
+\endlastfoot
+$w_A, w_B$ & Số worksheet của hai nguồn A và B \\
+$n, m$ & Số bản ghi của hai bảng đang xét \\
+$p, q$ & Số trường dữ liệu (cột) của hai bảng \\
+$d$ & Số thành phần khóa định danh \\
+$c$ & Số trường tham gia căn chỉnh chuỗi ($c = |M'|$) \\
+$h$ & Số ứng viên mốc chung duy nhất \\
+$t$ & Số cặp bản ghi ghép thành công \\
+$n_l, m_l$ & Kích thước đoạn căn chỉnh thứ $l$ \\
+$u$ & Số địa chỉ ô phân biệt trong hợp $L$ \\
+$N$ & Tổng số kết quả đối chiếu ô \\
+$a, b$ & Số token văn bản của hai chuỗi \\
+$L_A, L_B$ & Số Unicode scalar của hai chuỗi \\
+$H, W$ & Chiều cao và chiều rộng ảnh (tính theo điểm ảnh) \\
+$T, G$ & Số token OCR và số ô của lưới bảng OCR \\
+\end{longtable}
+
+\subsection{Độ phức tạp của các thuật toán ánh xạ và ghép bản ghi}
+
+\paragraph{Ánh xạ trường dữ liệu}
+Với mỗi trường thuộc nguồn A, quá trình tìm trường tương ứng trong nguồn B và lưu tập ánh xạ có chi phí:
+\begin{equation}
+\label{eq:e-comp-map}
+T_{\mathrm{mapping}} = O(pq), \qquad S_{\mathrm{mapping}} = O(p).
+\end{equation}
+
+\paragraph{Ghép theo khóa định danh}
+Quá trình tạo khóa tổ hợp, xây dựng bảng băm ($T_{\mathrm{group}} = O\bigl((n+m)d\bigr)$) và sắp xếp $t$ cặp ghép thành công theo chỉ số nguồn A ($T_{\mathrm{sort}} = O(t \log t)$), tính cả bước lập ánh xạ tra cứu trường, cho độ phức tạp kỳ vọng:
+\begin{equation}
+\label{eq:e-comp-key}
+T_{\mathrm{key}} = O\bigl(p + (n+m)d + t\log t\bigr), \qquad
+S_{\mathrm{key}} = O\bigl(p + (n+m)d\bigr).
+\end{equation}
+
+\paragraph{Ghép theo trình tự}
+Chi phí gồm tạo chữ ký bản ghi $T_{\mathrm{signature}} = O\bigl((n+m)c\bigr)$, tìm dãy mốc bằng LIS với tìm kiếm nhị phân $T_{\mathrm{LIS}} = O(h\log h)$, và quy hoạch động trên từng đoạn được chấp nhận $T_{\mathrm{DP},l} = O(n_l m_l c)$:
+\begin{equation}
+\label{eq:e-comp-seq}
+\begin{aligned}
+T_{\mathrm{sequence}} &= O\!\left((n+m)(c+1) + h\log h + \sum_{l \in \Qacc} n_l m_l \max(1, c)\right),\\
+S_{\mathrm{sequence}} &= O\!\left((n+m)(c+1) + h + \max_{l \in \Qacc} (n_l m_l)\right).
+\end{aligned}
+\end{equation}
+Nếu không có mốc chia đoạn và bỏ ngưỡng giới hạn, quy hoạch động suy biến về $O(nmc)$; trong thực tế thành phần tổng được khóa cứng bởi $\sum_{l \in \Qacc} n_l m_l \max(1, c) \le 400\,000$ (giới hạn này chưa bao gồm chi phí tuyến tính tạo chữ ký và LIS). Dù Needleman--Wunsch chỉ cần hai hàng lưu chi phí, ma trận hướng truy vết kích thước $n_l \times m_l$ vẫn được giữ để khôi phục dãy căn chỉnh.
+
+\paragraph{Ghép theo vị trí}
+Căn chỉnh theo chỉ số hàng và đối chiếu hợp địa chỉ ô gốc lần lượt có độ phức tạp:
+\begin{equation}
+\label{eq:e-comp-pos}
+T_{\mathrm{position}} = O\bigl(\max(n, m)\bigr), \qquad
+T_{\mathrm{address}} = O(u \log u).
+\end{equation}
+
+\subsection{Độ phức tạp của các thuật toán phân tích văn bản}
+
+Bảng~\ref{tab:e-comp-text} tổng hợp chi phí của ba bước phân tích văn bản (trong đó Levenshtein chỉ duy trì hai hàng quy hoạch động theo chiều dài chuỗi B bên cạnh hai mảng Unicode scalar đầu vào). Bảng~\ref{tab:e-quad-growth} minh họa tốc độ tăng bậc hai so với tuyến tính, giải thích lý do phải áp đặt ngưỡng cắt $250.000$ cho LCS và $10^6$ cho Levenshtein trên thiết bị di động.
+
+\begin{longtable}{@{}L{0.38}L{0.31}L{0.31}@{}}
+\caption{Độ phức tạp thời gian và bộ nhớ phụ trợ của các thuật toán phân tích văn bản}\label{tab:e-comp-text}\\
+\toprule
+\textbf{Thuật toán} & \textbf{Thời gian} & \textbf{Bộ nhớ phụ trợ} \\
+\midrule
+\endfirsthead
+\bottomrule
+\endlastfoot
+Common Prefix--Suffix & $O(L_A + L_B)$ & $O(L_A + L_B)$ \\
+Token-level LCS & $O(ab)$ & $O(ab)$ \\
+Levenshtein Distance & $O(L_A L_B)$ & $O(L_A + L_B)$ \\
+\end{longtable}
+
+\begin{longtable}{@{}C{0.30}C{0.35}C{0.35}@{}}
+\caption{Minh họa tốc độ tăng trưởng chi phí tuyến tính và bậc hai theo kích thước $N$}\label{tab:e-quad-growth}\\
+\toprule
+\textbf{Kích thước $N$} & \textbf{Bậc tuyến tính ($N$)} & \textbf{Bậc hai ($N^2$)} \\
+\midrule
+\endfirsthead
+\bottomrule
+\endlastfoot
+$10$ & $10$ & $100$ \\
+$50$ & $50$ & $2.500$ \\
+$100$ & $100$ & $10.000$ \\
+$200$ & $200$ & $40.000$ \\
+$500$ & $500$ & $250.000$ \\
+$1.000$ & $1.000$ & $1.000.000$ \\
+\end{longtable}
+
+\subsection{Độ phức tạp của các thành phần xử lý OCR}
+
+Các phép duyệt điểm ảnh trong tiền xử lý và chiếu độ sáng có chi phí $T_{\mathrm{image}} = O(HW)$. Bước gom token thành hàng duyệt qua các cụm hàng hiện hữu nên đạt $T_{\mathrm{rowGrouping}} = O(T^2)$ trong trường hợp xấu nhất; bước gán token vào lưới ô có cận trên $T_{\mathrm{assignment}} = O(TG)$ khi nhiều vùng hàng/ô cùng giao với token. Tổng thời gian toàn pipeline được tách thành:
+\begin{equation}
+\label{eq:e-comp-ocr}
+T_{\mathrm{OCR}} = T_{\mathrm{preprocess}} + T_{\mathrm{recognition}} + T_{\mathrm{reconstruction}} + T_{\mathrm{validation}},
+\end{equation}
+trong đó $T_{\mathrm{recognition}}$ phụ thuộc kiến trúc mạng suy luận nội bộ của Google ML Kit, số vùng cắt và phần cứng thiết bị nên không biểu diễn bằng một công thức tiệm cận đóng.
+
+\subsection{Bảng tổng hợp độ phức tạp toàn hệ thống}
+
+Bảng~\ref{tab:e-complexity-summary} tổng hợp độ phức tạp thời gian của toàn bộ $17$ thuật toán và cơ chế xử lý trong Dytava (giả định tra cứu bảng băm tốn thời gian hằng số kỳ vọng; chi phí thao tác trên từng chuỗi, khóa, số Decimal hay mảng byte còn tỷ lệ với độ dài biểu diễn của phần tử đó).
+
+\begin{longtable}{@{}L{0.40}L{0.60}@{}}
+\caption{Tổng hợp độ phức tạp thời gian của các thuật toán trong Dytava}\label{tab:e-complexity-summary}\\
+\toprule
+\textbf{Thuật toán / cơ chế} & \textbf{Độ phức tạp thời gian} \\
+\midrule
+\endfirsthead
+\multicolumn{2}{@{}l}{\small\itshape (tiếp theo trang trước)}\\
+\toprule
+\textbf{Thuật toán / cơ chế} & \textbf{Độ phức tạp thời gian} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+Worksheet Mapping & Phụ thuộc $w_A, w_B$, số trường và bước đối chiếu ứng viên cạnh tranh \\
+Column Mapping & $O(pq)$ \\
+Candidate Key Validation & $O(n + m)$ \\
+Composite Key Matching & $O\bigl(p + (n+m)d + t\log t\bigr)$ kỳ vọng \\
+Record Signature Construction & $O\bigl((n+m)c\bigr)$ \\
+Unique Anchor Matching & $O(n + m)$ kỳ vọng sau khi tạo chữ ký \\
+Longest Increasing Subsequence (LIS) & $O(h \log h)$ \\
+Needleman--Wunsch (trên đoạn $l$) & $O(n_l m_l c)$ với tổng ngân sách $\le 400.000$ \\
+Row Positional Matching & $O\bigl(\max(n, m)\bigr)$ \\
+Cell Address Alignment & $O(u \log u)$ \\
+Common Prefix--Suffix & $O(L_A + L_B)$ \\
+Token-level LCS & $O(ab)$ với ngân sách $ab \le 250.000$ \\
+Levenshtein Distance & $O(L_A L_B)$ với ngân sách $L_A L_B \le 10^6$ \\
+Cell Status Counting & $O(N)$ \\
+Image Preprocessing & $O(HW)$ đối với phép duyệt điểm ảnh \\
+OCR Row Grouping & $O(T^2)$ trong trường hợp xấu nhất \\
+OCR Cell Assignment & $O(TG)$ trong trường hợp xấu nhất \\
+\end{longtable}

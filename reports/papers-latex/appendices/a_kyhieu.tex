@@ -1,0 +1,54 @@
+\chapter{Danh mục ký hiệu}
+\label{app:kyhieu}
+
+Bảng~\ref{tab:kyhieu} tổng hợp hệ thống ký hiệu toán học được sử dụng thống nhất trong Mục~\ref{sec:thuattoan} và Phụ lục~\ref{app:thuattoan}.
+
+\begin{longtable}{@{}L{0.26}L{0.74}@{}}
+\caption{Các ký hiệu toán học sử dụng trong báo cáo}\label{tab:kyhieu}\\
+\toprule
+\textbf{Ký hiệu} & \textbf{Ý nghĩa} \\
+\midrule
+\endfirsthead
+\multicolumn{2}{@{}l}{\small\itshape (tiếp theo trang trước)}\\
+\toprule
+\textbf{Ký hiệu} & \textbf{Ý nghĩa} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+$T_A, T_B$ & Bảng dữ liệu nguồn A (mốc) và nguồn B (đối chiếu) \\
+$F_A, F_B$; $R_A, R_B$ & Tập các trường dữ liệu và dãy bản ghi của hai bảng \\
+$W_A, W_B$; $w_A, w_B$ & Worksheet thuộc nguồn A, B và số lượng worksheet mỗi nguồn \\
+$M$, $M'$, $\Mord$ & Tập ánh xạ trường; tập trường căn chỉnh; tập ánh xạ trường số thứ tự \\
+$K = (k_1,\ldots,k_d)$ & Danh sách có thứ tự $d$ trường khóa định danh \\
+$P$, $P_f$ & Kế hoạch đối chiếu đã cố định; chính sách đối chiếu của trường $f$ \\
+$C$, $C_i$ & Cấu hình đối chiếu tổng thể và cấu hình theo phạm vi cặp worksheet thứ $i$ \\
+$\mathcal{A}, \mathcal{V}, \mathcal{E}, \mathcal{U}$ & Dãy bản ghi căn chỉnh, kết quả ô, sự kiện sai khác cấu trúc và bản ghi chưa xác định \\
+$\bot$ & Phía không có đối tượng đối ứng hoặc giá trị không xác định / vượt ngân sách \\
+$S(W_A, W_B)$; $S_h, S_w, S_t$ & Điểm tương đồng cấu trúc worksheet và ba thành phần tiêu đề, độ rộng, kiểu dữ liệu \\
+$H_A, H_B$; $\Delta_A, \Delta_B$ & Tập tiêu đề cột chuẩn hóa có ý nghĩa; độ chênh lệch điểm với ứng viên cạnh tranh \\
+$\nu(x)$, $\eta_i$ & Hàm chuẩn hóa định danh/tiêu đề cột; hàm chuẩn hóa thành phần khóa thứ $i$ \\
+$\kappa_A(r), \kappa_B(r)$; $H_A[k], H_B[k]$ & Khóa tổ hợp tuần tự hóa của bản ghi $r$ và hai bảng băm nhóm bản ghi theo khóa $k$ \\
+$\sigma_S(r)$, $\mathcal{C}$ & Chữ ký chuỗi của bản ghi tại nguồn $S \in \{A,B\}$ và tập ứng viên mốc duy nhất \\
+$s(r_i, r_j)$, $\delta(x,y)$ & Độ tương đồng giữa hai bản ghi và độ tương đồng cơ sở giữa hai giá trị ô \\
+$\Csub(i,j)$, $D(i,j)$ & Chi phí thay thế bản ghi và ma trận quy hoạch động Needleman--Wunsch \\
+$v = (k, x, m)$, $\hat{v}$ & Bộ ba biểu diễn ô (kiểu vật lý, giá trị gốc, siêu dữ liệu) và giá trị sau chuẩn hóa \\
+$Q(v_A, v_B, P_f)$ & Quyết định đối chiếu ô gồm trạng thái $s$, cặp giá trị chuẩn hóa và giải thích $\rho$ \\
+$\varepsilon_{\mathrm{abs}}, \varepsilon_{\mathrm{rel}}, \varepsilon_{\mathrm{eff}}$ & Dung sai tuyệt đối, dung sai tương đối ($10^{-12}$) và ngưỡng dung sai hiệu dụng \\
+$\mathcal{S}$ & Tập bốn trạng thái kết quả ô $\{\mathrm{EXACT}, \mathrm{EQUIVALENT}, \mathrm{DIFFERENT}, \mathrm{UNRESOLVED}\}$ \\
+$D_L(i,j)$, $S_{\mathrm{text}}(X,Y)$ & Khoảng cách chỉnh sửa Levenshtein và điểm tương đồng văn bản trên thang $[0,100]$ \\
+$N$, $N_s$ & Tổng số kết quả đối chiếu ô và số lượng ô thuộc trạng thái $s \in \mathcal{S}$ \\
+$R_{\mathrm{exact}}, R_{\mathrm{agreement}}$ & Tỷ lệ giống chính xác và tỷ lệ đồng thuận (\emph{Agreement Rate}) \\
+$\bigoplus$ & Phép nối kết quả bảo toàn phần tử giữa các đơn vị đối chiếu worksheet \\
+$I \in \mathbb{R}^{H \times W \times C}$ & Ảnh đầu vào có chiều cao $H$, chiều rộng $W$ và $C$ kênh màu \\
+$\mathcal{T} = \{t_i\}$, $G = [g_{ij}]_{r \times c}$ & Tập token nhận dạng OCR và lưới bảng dữ liệu tái dựng kích thước $r \times c$ \\
+$\mathbf{H}$ & Ma trận biến đổi phối cảnh Homography $3 \times 3$ \\
+$L, o, s$ & Cạnh tối đa vùng cắt ảnh ($2.048$~px), độ chồng lấn ($192$~px) và bước trượt ($1.856$~px) \\
+$\tau_y, \tau_x, \tau_{\mathrm{merge}}$ & Ngưỡng phân cụm hàng, khoảng cách ngang cơ sở và ngưỡng ghép token OCR \\
+$C(e)$, $a(t,j)$ & Tỷ lệ phủ điểm tối trên đoạn biên $e$ và tỷ lệ diện tích hộp bao token $t$ giao với ô $j$ \\
+$h_{\mathrm{reviewed}}$ & Mã băm SHA-256 xác thực toàn vẹn dữ liệu bảng OCR đã rà soát \\
+$n, m$; $p, q$; $c$; $h$; $t$; $u$ & Số bản ghi; số trường; số trường căn chỉnh; số mốc; số cặp ghép; số địa chỉ ô \\
+$n_l, m_l$; $\Qacc$; $B_{\mathrm{used}}$ & Kích thước đoạn căn chỉnh $l$; tập đoạn trong ngân sách; ngân sách quy hoạch động \\
+$L_A, L_B$; $a, b$; $T, G$ & Số Unicode scalar; số token văn bản; số token OCR và số ô lưới OCR \\
+$TP, FP, FN$ & Số ô sai khác phát hiện đúng, báo sai và bỏ sót trong đánh giá thực nghiệm \\
+\end{longtable}

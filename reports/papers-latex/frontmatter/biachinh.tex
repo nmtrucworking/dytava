@@ -1,0 +1,51 @@
+% ---------------- Khung viền trang bìa ----------------
+% Lệnh \coverframe vẽ khung đôi quanh trang và đặt hoa văn ở bốn góc
+% (hoa văn lấy từ bản Word gốc: figures/image60.jpeg).
+\newcommand{\coverframe}{%
+\begin{tikzpicture}[remember picture,overlay]
+  \def\m{1.2cm}
+  \draw[line width=2.2pt,color=black!85]
+    ([xshift=\m,yshift=-\m]current page.north west) rectangle
+    ([xshift=-\m,yshift=\m]current page.south east);
+  \draw[line width=0.6pt,color=black!85]
+    ([xshift=\m+4pt,yshift=-\m-4pt]current page.north west) rectangle
+    ([xshift=-\m-4pt,yshift=\m+4pt]current page.south east);
+  \node[anchor=north east,inner sep=0pt] at ([xshift=-\m+6pt,yshift=-\m+6pt]current page.north east)
+    {\includegraphics[width=2.2cm]{image60.jpeg}};
+  \node[anchor=north west,inner sep=0pt] at ([xshift=\m-6pt,yshift=-\m+6pt]current page.north west)
+    {\reflectbox{\includegraphics[width=2.2cm]{image60.jpeg}}};
+  \node[anchor=south east,inner sep=0pt] at ([xshift=-\m+6pt,yshift=\m-6pt]current page.south east)
+    {\scalebox{1}[-1]{\includegraphics[width=2.2cm]{image60.jpeg}}};
+  \node[anchor=south west,inner sep=0pt] at ([xshift=\m-6pt,yshift=\m-6pt]current page.south west)
+    {\rotatebox{180}{\includegraphics[width=2.2cm]{image60.jpeg}}};
+\end{tikzpicture}}
+
+% ---------------- Nội dung bìa (dùng chung cho bìa chính và bìa phụ) ----------------
+\newcommand{\covercontent}{%
+\begin{center}
+  \fontsize{14}{18}\selectfont
+  \textbf{TRƯỜNG ĐẠI HỌC NGUYỄN TẤT THÀNH}\\[2pt]
+  \textbf{KHOA CÔNG NGHỆ THÔNG TIN}\\[1.2cm]
+  \includegraphics[width=3.3cm]{image11.png}\\[1.2cm]
+  {\fontsize{24}{30}\selectfont\textbf{TIỂU LUẬN}}\\[6pt]
+  {\fontsize{18}{24}\selectfont\textbf{LẬP TRÌNH THIẾT BỊ DI ĐỘNG}}\\[1.4cm]
+  {\fontsize{17}{24}\selectfont\textbf{
+   XÂY DỰNG ỨNG DỤNG HỖ TRỢ SO SÁNH VÀ\\
+   PHÁT HIỆN SAI KHÁC DỮ LIỆU BẢNG TÍNH\\
+   TRÊN THIẾT BỊ DI ĐỘNG BẰNG FLUTTER}}\\[1.6cm]
+  \fontsize{13}{18}\selectfont
+  \begin{tabular}{@{}l@{\hspace{6pt}}c@{\hspace{6pt}}l@{}}
+    \textbf{Giảng viên hướng dẫn} & \textbf{:} & \textbf{ThS. LÝ QUANG VINH}\\
+    \textbf{Sinh viên thực hiện}  & \textbf{:} & \textbf{NGUYỄN MINH TRÚC}\\
+    \textbf{MSSV}                 & \textbf{:} & \textbf{2400003987}\\
+    \textbf{Khoá}                 & \textbf{:} & \textbf{24}\\
+    \textbf{Chuyên ngành}         & \textbf{:} & \textbf{Hệ thống Thông tin}\\
+  \end{tabular}
+  \vfill
+  \textbf{Tp HCM, tháng 12 năm 2026}
+\end{center}}
+
+\begin{titlepage}
+\coverframe
+\covercontent
+\end{titlepage}

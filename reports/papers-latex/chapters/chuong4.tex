@@ -1,0 +1,518 @@
+\chapter{XÂY DỰNG VÀ TRIỂN KHAI ỨNG DỤNG DYTAVA}
+
+\section{Môi trường phát triển}
+
+\textbf{Cấu hình môi trường Flutter SDK và Dart SDK.} Để xây dựng lại
+ứng dụng cần Flutter SDK, Dart SDK đi kèm, bộ công cụ Android và môi
+trường Java phù hợp với cấu hình Gradle của dự án. Bản APK chứa bộ máy
+Flutter và mã Dart đã biên dịch; thông tin đóng gói xác nhận Android
+Gradle Plugin 9.1.0. Phiên bản Flutter, Dart, Gradle Wrapper và Java
+dùng để tạo đúng bản 1.0.0 chưa được xác minh. Khi có mã nguồn, cần chạy
+flutter -\/-version, flutter doctor -v và đối chiếu tệp pubspec.lock,
+gradle-wrapper.properties trước khi tạo bản mới. Quy trình thiết lập và
+đóng gói tham chiếu tài liệu Flutter \cite{ref25}.
+
+\textbf{Visual Studio Code.} Visual Studio Code có thể dùng để viết
+Dart, quản lý thư mục và gỡ lỗi cùng tiện ích Flutter. Android Studio hỗ
+trợ quản lý SDK, thiết bị ảo và phân tích tài nguyên. Báo cáo trình bày
+quy trình tái tạo bằng các công cụ này, không xác nhận môi trường cụ thể
+từng dùng để tạo APK.
+
+\textbf{Thiết bị và trình giả lập.} APK chỉ chứa thư viện gốc arm64-v8a
+nên thiết bị hoặc máy ảo dùng để thử phải hỗ trợ ABI này. Máy ảo x86\_64
+không mặc nhiên chạy được bản hiện tại. API tối thiểu là 24; API mục
+tiêu là 36. Cần thử trên ít nhất hai cấu hình RAM khác nhau và có thiết
+bị thực để đánh giá thao tác ảnh, hiệu năng và vòng đời.
+
+\textbf{Cấu hình dự án và các thư viện phụ thuộc}
+
+\begin{longtable}{@{}L{0.280}L{0.720}@{}}
+\caption{Thông tin bản đóng gói}\label{tab:4.1}\\
+\toprule
+\textbf{Thuộc tính} & \textbf{Giá trị xác minh từ APK} \\
+\midrule
+\endfirsthead
+\multicolumn{2}{@{}l}{\small\itshape (tiếp theo trang trước)}\\
+\toprule
+\textbf{Thuộc tính} & \textbf{Giá trị xác minh từ APK} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+Tên ứng dụng & Dytava \\
+Mã gói & app.dytava.mobile \\
+Phiên bản / mã phiên bản & 1.0.0 / 2001 \\
+API tối thiểu / mục tiêu / biên dịch & 24 / 36 / 36 \\
+Kiến trúc bộ xử lý & arm64-v8a \\
+Android Gradle Plugin & 9.1.0 \\
+Kích thước tệp & 35.546.259 byte (khoảng 33,90 MiB) \\
+Thành phần chính & classes.dex, classes2.dex, libapp.so, libflutter.so, libdartjni.so, libmlkit\_google\_ocr\_pipeline.so \\
+\end{longtable}
+
+\section{Tổ chức mã nguồn}
+
+\textbf{Cấu trúc thư mục dự án.} Các đường dẫn sau được phục dựng từ
+chuỗi trong libapp.so. Danh sách không phải cây thư mục đầy đủ của kho
+GitHub; quá trình biên dịch có thể loại bỏ thành phần không dùng.
+
+\begin{longtable}{@{}L{0.27}L{0.50}L{0.23}@{}}
+\caption{Nhóm đường dẫn mã được nhận diện}\label{tab:4.2}\\
+\toprule
+\textbf{Nhóm} & \textbf{Tệp đại diện} & \textbf{Trách nhiệm} \\
+\midrule
+\endfirsthead
+\multicolumn{3}{@{}l}{\small\itshape (tiếp theo trang trước)}\\
+\toprule
+\textbf{Nhóm} & \textbf{Tệp đại diện} & \textbf{Trách nhiệm} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+application & workflow\_\allowbreak{}controller.dart & Điều phối quy trình \\
+features/\allowbreak{}workflow/\allowbreak{}screens & source\_\allowbreak{}selection\_\allowbreak{}view.dart; preview\_\allowbreak{}and\_\allowbreak{}ocr\_\allowbreak{}view.dart; mapping\_\allowbreak{}and\_\allowbreak{}policy\_\allowbreak{}view.dart & Các bước nhập, rà soát và cấu hình \\
+features/\allowbreak{}results & difference\_\allowbreak{}detail\_\allowbreak{}view.dart; result\_\allowbreak{}diff\_\allowbreak{}helpers.dart & Chi tiết và bằng chứng sai khác \\
+features/\allowbreak{}history; settings; export & session\_\allowbreak{}history\_\allowbreak{}view.dart; presets\_\allowbreak{}view.dart; export\_\allowbreak{}screen\_\allowbreak{}view.dart & Lịch sử, tùy chọn và báo cáo \\
+domain & workflow.dart; workbook\_\allowbreak{}comparison.dart; smart\_\allowbreak{}proposal\_\allowbreak{}engine.dart & Mô hình và quy tắc nghiệp vụ \\
+infrastructure & mobile\_\allowbreak{}input\_\allowbreak{}port.dart; mobile\_\allowbreak{}comparison\_\allowbreak{}port.dart; mobile\_\allowbreak{}export\_\allowbreak{}port.dart & Kết nối chức năng với hạ tầng \\
+infrastructure/\allowbreak{}database & comparison\_\allowbreak{}database.dart; result\_\allowbreak{}query\_\allowbreak{}repository.dart; session\_\allowbreak{}serializer.dart & Lưu, truy vấn và tuần tự hóa phiên \\
+ocr & mlkit\_\allowbreak{}ocr\_\allowbreak{}adapter.dart; ocr\_\allowbreak{}table\_\allowbreak{}reconstructor.dart; adaptive\_\allowbreak{}router.dart & Nhận dạng và dựng bảng \\
+design\_\allowbreak{}system; l10n & dytava\_\allowbreak{}theme.dart; dytava\_\allowbreak{}components.dart; app\_\allowbreak{}localizations.dart & Giao diện dùng chung và bản địa hóa \\
+excelcompare\_\allowbreak{}core/\allowbreak{}src & sheet\_\allowbreak{}mapping.dart; web\_\allowbreak{}comparison.dart; semantic\_\allowbreak{}poc.dart & Thành phần đối chiếu dùng chung \\
+\end{longtable}
+
+\textbf{Phân chia mô-đun.} Bộ điều phối tổ chức phiên làm việc. Bộ nhập
+chịu trách nhiệm chuyển nguồn thành dữ liệu có thể xem trước. Bộ đối
+chiếu nhận cấu hình và sinh kết quả; bộ lưu trữ phục vụ lịch sử và truy
+vấn; bộ xuất tạo tệp. Nhóm OCR được tách riêng thành thành phần ứng
+dụng, nghiệp vụ và hạ tầng. Sự phân chia giúp thay đổi cách nhập hoặc
+xuất mà không nhất thiết sửa toàn bộ giao diện, mặc dù mức độ độc lập
+của mã chưa được xác nhận bằng đọc nguồn.
+
+\textbf{Tổ chức các thành phần dùng chung.} Các tệp dytava\_colors.dart,
+dytava\_theme.dart, dytava\_components.dart và dytava\_asset.dart cho
+thấy bộ thành phần dùng chung. Tài nguyên biểu tượng được tổ chức theo
+chức năng và định dạng tệp. Cách tổ chức này hỗ trợ tái sử dụng nhãn
+trạng thái, thẻ quy tắc, nút và phản hồi lỗi giữa các màn hình.
+
+\section{Xây dựng các chức năng của ứng dụng}
+
+\textbf{Màn hình trang chủ.} Trang chủ cung cấp điểm bắt đầu đối chiếu
+và truy cập phiên gần đây. Dấu vết home\_screen\_view.dart,
+recent\_comparison\_card.dart và launch\_screen.dart thể hiện các thành
+phần tương ứng. Khi chưa có phiên, tài nguyên
+recent-empty-illustration.webp có thể dùng để minh họa trạng thái rỗng.
+
+\textbf{Chọn và nhập tệp dữ liệu.} Màn hình chọn nguồn phân biệt bản gốc
+A và bản cập nhật B. FileUploadService, MobileInputPort và
+android\_file\_picker là các dấu hiệu liên quan nhập tệp. Cần giữ nhãn
+từng bên, đọc nội dung thay vì chỉ so tên tệp, xác nhận thứ tự trước khi
+tiếp tục. Định dạng ảnh chuyển sang quy trình nhận dạng. Tệp không hợp
+lệ phải có khả năng chọn lại.
+
+\textbf{Phân tích và hiển thị nội dung tệp.} Sau khi đọc nguồn, người
+dùng xem thông tin bảng và hàng tiêu đề. Dấu vết
+preview\_and\_ocr\_view.dart, xlsx\_cell\_content.dart và thư viện
+archive/xml/csv phù hợp với xử lý dữ liệu bảng. XLSX là gói gồm các
+thành phần XML \cite{ref8}; đọc ô phải lưu ý kiểu, chuỗi dùng chung và ô
+gộp. Quy tắc hiển thị ô gộp ở APK là giữ giá trị ô trên cùng bên trái,
+không tự sao chép xuống các ô khác.
+
+\textbf{Ánh xạ cấu trúc bảng tính.} Nhóm smart\_proposal\_engine.dart,
+sheet\_mapping.dart, sheet\_mapping\_review.dart và
+mapping\_and\_policy\_view.dart hỗ trợ bước đề xuất và xác nhận ghép.
+Mỗi trang của A có thể được ghép với trang tương ứng ở B hoặc đánh dấu
+chỉ có ở A; các trang B không ghép cũng cần được ghi nhận. Tương tự với
+cột. Cần tránh so cột mã với cột số lượng chỉ vì chúng cùng vị trí.
+
+\textbf{Thiết lập quy tắc và kiểu dữ liệu.} Bộ quy tắc cung cấp so sánh
+nghiêm ngặt, chuẩn hóa văn bản và số với dung sai nếu thích hợp. Dấu vết
+APK có tùy chọn quy tắc mẫu, kiểm tra ngưỡng không âm và cấm dung sai
+cho định danh. Ví dụ dùng dung sai 0,01 để so số tiền chỉ phù hợp nếu
+nghiệp vụ cho phép sai lệch làm tròn; không áp dụng cho mã hoặc số lượng
+cần bằng tuyệt đối.
+
+\textbf{Xử lý và so sánh dữ liệu.} Bộ điều phối chuyển kế hoạch ghép đã
+xác nhận sang MobileComparisonPort; nhóm workbook\_comparison.dart,
+worksheet\_cell\_comparison.dart và excelcompare\_core biểu diễn các
+phần đối chiếu. Tiến trình được trình bày qua progress\_view.dart. Cần
+đảm bảo cấu hình được giữ nhất quán trong suốt phiên, ngăn thao tác xuất
+khi kết quả chưa hợp lệ.
+
+\textbf{Thống kê và hiển thị sai khác.} Kết quả lưu tổng số ô, số giống
+chính xác, tương đương, khác và chưa xác định; bảng structural\_changes
+lưu loại thay đổi, phía và mã bản ghi. Thống kê không được gộp hàng
+thêm/bớt thành số ô khác nếu không có định nghĩa rõ. Tỷ lệ giống cần ghi
+mẫu số, nhất là khi có trường hợp chưa xác định.
+
+\textbf{Xem chi tiết sai khác.} Màn hình chi tiết sử dụng thông tin giá
+trị hai bên, địa chỉ, quy tắc và giải thích. Các tệp
+text\_difference.dart, word\_difference.dart và
+text\_difference\_evidence.dart là dấu vết hỗ trợ trình bày khác biệt
+văn bản. Khi giới hạn hiển thị văn bản dài được áp dụng, kết luận đối
+chiếu vẫn giữ nguyên theo thông báo trong APK. Trường địa chỉ của hai
+nguồn cần được hiển thị độc lập.
+
+\textbf{Xuất và chia sẻ báo cáo.} Các bộ xuất xác nhận qua tên tệp
+pdf\_report\_exporter.dart, merged\_diff\_pdf\_exporter.dart,
+csv\_exporter.dart và json\_exporter.dart. PDF phù hợp để đọc, CSV và
+JSON phù hợp để xử lý tiếp. Phạm vi xuất phải gắn với phiên kết quả đã
+chọn, đặc biệt nếu người dùng đang áp dụng bộ lọc. Chuỗi giao diện có
+lựa chọn xem trước, lưu thiết bị và thông báo hoàn tất. Thực tế nội dung
+từng định dạng cần được kiểm tra bằng mở tệp xuất.
+
+\textbf{Quản lý lịch sử.} ComparisonDatabase lưu thông tin phiên, kết
+quả ô, hàng đã ghép, thay đổi cấu trúc và bản ghi chưa xác định.
+ResultQueryRepository phục vụ truy vấn kết quả; SessionSerializer liên
+quan lưu cấu hình. Có thông báo trước khi hết hạn và tùy chọn lưu văn
+bản ô. Chức năng xóa lịch sử cần kiểm tra cả dữ liệu liên quan và khả
+năng mở lại báo cáo đã xuất, vì báo cáo lưu ngoài vùng ứng dụng có thể
+tồn tại độc lập.
+
+\textbf{Xử lý dữ liệu từ ảnh}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{figures/image36.png}
+\caption{Quy trình nhận dạng và rà soát dữ liệu ảnh}\label{fig:4.1}
+\end{figure}
+
+Quy trình OCR được chia thành lấy ảnh, tiền xử lý, nhận dạng, dựng cấu
+trúc, gán ô, đánh giá và rà soát. APK chứa mô hình nhận dạng chữ Latin
+của ML Kit, thư viện libmlkit\_google\_ocr\_pipeline.so cùng các tệp
+adaptive\_tiling.dart, resource\_budget.dart, cell\_assignment.dart,
+geometric\_structure\_adapter.dart và ocr\_table\_reconstructor.dart.
+Những thành phần này cho thấy việc đọc ảnh có logic tổ chức bảng riêng
+thay vì chỉ sao chép toàn bộ văn bản nhận dạng.
+
+Thông tin OcrCell, OcrGrid, CellProvenance và ConfidenceModel cho phép
+mô hình hóa dữ liệu OCR theo ô, tọa độ và độ tin cậy.
+SemanticRiskValidator và OcrReviewValidator liên quan kiểm tra nội dung
+và điều kiện rà soát. Các thông báo yêu cầu xác nhận ô chưa chắc chắn
+trước khi nhập là căn cứ nghiệp vụ quan trọng. Không đánh giá độ chính
+xác OCR dựa vào sự hiện diện của mô hình; phải thử trên ảnh chụp có kết
+quả chuẩn.
+
+\section{Triển khai các thuật toán cốt lõi}
+\label{sec:thuattoan}
+
+Bộ máy đối chiếu dữ liệu của Dytava được xây dựng theo kiến trúc xử lý nhiều giai đoạn, bao gồm ánh xạ cấu trúc, căn chỉnh bản ghi, chuẩn hóa dữ liệu, so sánh giá trị, phân loại sai khác và tổng hợp kết quả. Đối với nguồn dữ liệu hình ảnh, hệ thống thực hiện thêm quá trình nhận dạng ký tự và tái dựng cấu trúc bảng trước khi chuyển dữ liệu vào bộ máy đối chiếu (Hình~\ref{fig:4.pipeline}). Các thuật toán được tổ chức thành những thành phần độc lập nhằm hỗ trợ nhiều cấu trúc dữ liệu, duy trì khả năng truy vết, kiểm soát các trường hợp không đủ căn cứ kết luận và đáp ứng các ràng buộc tài nguyên tính toán trên thiết bị di động.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  node distance=5mm and 6mm,
+  font=\small,
+  box/.style={draw, rounded corners=2pt, align=center, minimum height=9mm, inner xsep=5pt, fill=gray!6},
+  optbox/.style={draw, dashed, rounded corners=2pt, align=center, minimum height=9mm, inner xsep=5pt, fill=white},
+  arr/.style={-{Stealth[length=2.2mm]}, semithick}
+]
+  \node[box] (in) {Nguồn dữ liệu A, B\\{\footnotesize (XLSX, CSV, TSV, JSON)}};
+  \node[optbox, right=8mm of in] (ocr) {Tiền xử lý \& tái dựng bảng OCR\\{\footnotesize (Ảnh $\to$ Lưới đã rà soát $G$)}};
+  \node[box, below=6mm of $(in.south)!0.5!(ocr.south)$, text width=11.0cm] (hsra)
+    {\textbf{1. Ánh xạ cấu trúc \& ghép bản ghi lai (HSRA)}\\{\footnotesize Ghép worksheet $\cdot$ Ánh xạ trường $M$ $\cdot$ Khóa băm / Trình tự (Anchor + LIS + NW) / Vị trí}};
+  \node[box, below=5mm of hsra, text width=11.0cm] (norm)
+    {\textbf{2. Chuẩn hóa \& so sánh ngữ nghĩa}\\{\footnotesize \texttt{WebCellEngine} $\cdot$ \texttt{SemanticPolicyEngine} $\cdot$ \texttt{compareSpreadsheetValues}}};
+  \node[box, below=5mm of norm.south west, anchor=north west, text width=5.0cm, minimum height=14mm] (cls)
+    {\textbf{3. Phân loại sai khác đa cấp}\\{\footnotesize Ô ($\mathcal{S}$) $\cdot$ Cấu trúc ($\mathcal{E}$) $\cdot$ Bất định ($\mathcal{U}$)}};
+  \node[box, below=5mm of norm.south east, anchor=north east, text width=5.0cm, minimum height=14mm] (txt)
+    {\textbf{4. Bằng chứng văn bản}\\{\footnotesize Prefix--Suffix $\cdot$ LCS $\cdot$ Levenshtein}};
+  \node[box, below=6mm of $(cls.south)!0.5!(txt.south)$, text width=11.0cm] (agg)
+    {\textbf{5. Thống kê \& tổng hợp đa worksheet}\\{\footnotesize Bảo toàn tổng ô $N$, tỷ lệ giống $R_{\mathrm{exact}}$, tỷ lệ đồng thuận $R_{\mathrm{agreement}}$ $\to$ Báo cáo \& SQLite}};
+
+  \draw[arr] (in.south) |- ([yshift=2.5mm]hsra.north) -- (hsra.north);
+  \draw[arr] (ocr.south) |- ([yshift=2.5mm]hsra.north);
+  \draw[arr] (hsra) -- (norm);
+  \draw[arr] (norm.south -| cls.north) -- (cls.north);
+  \draw[arr] (cls.east) -- (txt.west);
+  \draw[arr] (cls.south) -- (agg.north -| cls.south);
+  \draw[arr] (txt.south) -- (agg.north -| txt.south);
+\end{tikzpicture}
+\caption{Kiến trúc xử lý nhiều giai đoạn của các thuật toán cốt lõi trong Dytava}\label{fig:4.pipeline}
+\end{figure}
+
+Về phạm vi phương pháp, HSRA, cơ chế so sánh ngữ nghĩa và pipeline OCR là các kiến trúc tích hợp kỹ thuật được triển khai trong Dytava trên nền các thuật toán cơ sở đã công bố (như LIS, Needleman--Wunsch, LCS, Levenshtein, Homography và Disjoint Set Union). Nội dung đặc tả được tổng hợp từ mã nguồn tham chiếu của dự án (commit \code{5468f4082bfdcaa08a667b5b4f2eb7b4e394f189}) đối chiếu với dấu vết trong bản APK khảo sát; các nhánh biên dịch tùy chọn như bộ nhận dạng cấu trúc SLANet không được mặc định xem là đang kích hoạt trong APK nếu chưa xác minh cấu hình dựng bản phát hành. Để đảm bảo tính cô đọng của báo cáo chính, mục này chỉ trình bày mô hình hóa cốt lõi và các nguyên lý quyết định chính; toàn bộ hệ thống công thức chi tiết, bảng quy tắc biên, sáu mã giả thuật toán và phân tích độ phức tạp đầy đủ được trình bày tại Phụ lục~\ref{app:thuattoan} theo cấu trúc ở Bảng~\ref{tab:4.alg-map}.
+
+\begin{longtable}{@{}L{0.11}L{0.59}L{0.30}@{}}
+\caption{Tổ chức các nhóm thuật toán cốt lõi và tham chiếu phụ lục}\label{tab:4.alg-map}\\
+\toprule
+\textbf{Mục} & \textbf{Nhóm thuật toán và cơ chế chính} & \textbf{Đặc tả đầy đủ} \\
+\midrule
+\endfirsthead
+\bottomrule
+\endlastfoot
+4.4.1 & Ánh xạ worksheet/trường, phát hiện khóa, suy luận kiểu, ghép khóa băm, mốc duy nhất + LIS + Needleman--Wunsch, ghép vị trí & Mục~\ref{app:hsra} (Thuật toán~\ref{alg:hsra}) \\
+4.4.2 & Chuẩn hóa văn bản/định danh, số học thập phân, dung sai tuyệt đối và tương đối, phần trăm, Boolean, ngày, công thức, băm ảnh & Mục~\ref{app:semantic} (Thuật toán~\ref{alg:semantic}) \\
+4.4.3 & Phân loại 4 trạng thái ô, phát hiện sai khác cấu trúc theo chiều $A\leftrightarrow B$, xử lý trường số thứ tự như siêu dữ liệu & Mục~\ref{app:classify} (Thuật toán~\ref{alg:classify}) \\
+4.4.4 & Tiền tố--hậu tố chung trên Unicode scalar, LCS cấp token có giới hạn ngân sách, độ tương đồng Levenshtein & Mục~\ref{app:textdiff} (Thuật toán~\ref{alg:textdiff}) \\
+4.4.5 & Kiểm đếm trạng thái, tỷ lệ giống chính xác, tỷ lệ đồng thuận, tổng hợp kết quả đa worksheet & Mục~\ref{app:aggregate} (Thuật toán~\ref{alg:aggregate}) \\
+4.4.6 & Homography, phân vùng chồng lấn, ML Kit OCR, tái dựng hình học, phát hiện lưới đường kẻ + DSU, kiểm tra rủi ro, SHA-256 & Mục~\ref{app:ocr} (Thuật toán~\ref{alg:ocr}) \\
+4.4.7 & Độ phức tạp thời gian, không gian bộ nhớ phụ trợ và các ngưỡng ngân sách tính toán trên thiết bị di động & Mục~\ref{app:complexity} (Bảng~\ref{tab:e-complexity-summary}) \\
+\end{longtable}
+
+\subsection{Thuật toán ánh xạ và ghép bản ghi (HSRA)}
+\label{subsec:hsra}
+
+Thuật toán \emph{Hybrid Schema Mapping and Record Alignment} (HSRA) xác định mối quan hệ tương ứng giữa các worksheet, trường dữ liệu và bản ghi thuộc hai nguồn $T_A=(F_A,R_A)$ và $T_B=(F_B,R_B)$ trước khi so sánh giá trị. Kết quả gồm tập ánh xạ trường $M \subseteq F_A \times F_B$ và quan hệ căn chỉnh bản ghi:
+\begin{equation}
+\label{eq:ch4-alignment}
+\mathcal{A} \subseteq \bigl(R_A \cup \{\bot\}\bigr) \times \bigl(R_B \cup \{\bot\}\bigr),
+\end{equation}
+trong đó $\bot$ biểu thị phía không có bản ghi đối ứng. Mỗi bản ghi chỉ được ghép tối đa một đối ứng; các trường hợp không đủ căn cứ kết luận được tách riêng vào tập chưa xác định $\mathcal{U}$ thay vì gộp vào tập thay đổi cấu trúc $\mathcal{E}$.
+
+\textbf{Ánh xạ cấu trúc và suy luận cấu hình.} Ở cấp worksheet, hệ thống ưu tiên ánh xạ thủ công, sau đó đến trùng tên chuẩn hóa duy nhất và điểm tương đồng cấu trúc kết hợp tiêu đề cột ($S_h$), tỷ lệ số cột ($S_w$) và độ tương thích kiểu dữ liệu trên tối đa 64 bản ghi đầu ($S_t$):
+\begin{equation}
+\label{eq:ch4-sheet-score}
+S(W_A,W_B) = 0.75\,S_h + 0.15\,S_w + 0.10\,S_t.
+\end{equation}
+Cặp worksheet chỉ được tự động ghép khi $S \ge 0.80$ và độ chênh lệch so với ứng viên cạnh tranh tốt nhất ở cả hai phía thỏa $\Delta_A, \Delta_B \ge 0.08$; các trường hợp mơ hồ bắt buộc người dùng xác nhận. Ở cấp trường, \code{SmartProposalEngine} đối sánh định danh và nhãn cột qua hàm chuẩn hóa $\nu$, kiểm tra khóa ứng viên (tính không rỗng và duy nhất ở cả hai nguồn) để đề xuất chế độ \code{KEY}, \code{ORDERED_SEQUENCE} hoặc \code{POSITIONAL}, đồng thời suy luận kiểu dữ liệu ban đầu (\code{Identifier}, \code{Percentage}, \code{Decimal}, \code{FreeText}) trên tối đa 200 bản ghi mẫu.
+
+\textbf{Ba chế độ ghép bản ghi lai và kiểm soát bất định.} Tùy cấu hình từng cặp worksheet đã cố định trong \code{FrozenPlan}, HSRA thực thi một trong ba cơ chế (chi tiết tại Mục~\ref{app:hsra}):
+\begin{itemize}
+  \item \emph{Ghép theo khóa định danh (\code{KEY}):} tuần tự hóa danh sách thành phần khóa đã chuẩn hóa thành khóa tổ hợp $\kappa_A(r), \kappa_B(r)$ và lập hai bảng băm $H_A[k], H_B[k]$. Cặp bản ghi chỉ được xác lập khi $|H_A[k]| = |H_B[k]| = 1$; các bản ghi có khóa rỗng/chưa rà soát OCR (\code{KEY_INVALID}), khóa trùng (\code{KEY_DUPLICATE}) hoặc không chứng minh được sự vắng mặt do phía đối ứng có khóa lỗi (\code{ABSENCE_NOT_PROVEN_INVALID_KEYS}) được đưa vào $\mathcal{U}$.
+  \item \emph{Ghép theo trình tự (\code{ORDERED_SEQUENCE}):} loại bỏ các trường số thứ tự $\Mord$, tạo chữ ký chuỗi để tìm các mốc chung duy nhất (\emph{Unique Anchors}) rồi trích dãy mốc bảo toàn thứ tự bằng LIS nhằm chia bảng thành các đoạn độc lập. Trên từng đoạn $l$ kích thước $n_l \times m_l$, thuật toán chạy quy hoạch động Needleman--Wunsch với chi phí chèn/xóa bằng $1$ và chi phí thay thế phụ thuộc độ tương đồng bản ghi $s(r_i,r_j)$, dưới ràng buộc ngân sách tích lũy:
+  \begin{equation}
+  \label{eq:ch4-budget}
+  B_{\mathrm{used}} = \sum_{l \in \Qacc} n_l\, m_l \max(1, c) \le 400\,000.
+  \end{equation}
+  Các đoạn vượt ngân sách được gắn mã \code{SEQUENCE_WORK_LIMIT} trong $\mathcal{U}$, không tự động chuyển sang ghép theo vị trí.
+  \item \emph{Ghép theo vị trí (\code{POSITIONAL}):} căn chỉnh trực tiếp theo chỉ số hàng, hoặc đối chiếu trên hợp địa chỉ ô gốc $L = \Addresses(W_A)\cup\Addresses(W_B)$ khi so sánh toàn bộ worksheet XLSX nhằm bảo toàn hàng thưa và tọa độ gốc.
+\end{itemize}
+
+\subsection{Thuật toán chuẩn hóa và so sánh ngữ nghĩa}
+\label{subsec:chuanhoa}
+
+Sau khi xác lập cặp bản ghi, mỗi cặp ô trên các trường đã ánh xạ được biểu diễn dưới dạng $v_A=(k_A,x_A,m_A)$ và $v_B=(k_B,x_B,m_B)$, gồm kiểu vật lý $k$, biểu diễn thô $x$ và siêu dữ liệu nguồn/OCR $m$. Quá trình chuẩn hóa theo chính sách trường $P_f$ là ánh xạ $N(v,P_f)\to \hat{v}\cup\{\bot\}$ (với $\bot$ chỉ lỗi phân tích), từ đó sinh quyết định đối chiếu $Q(v_A,v_B,P_f)=(s,\hat{v}_A,\hat{v}_B,\rho)$ kèm mã giải thích $\rho$.
+
+Hệ thống phân luồng xử lý qua ba bộ máy: \code{compareSpreadsheetValues} (bảo toàn giá trị vật lý của ô bảng tính và cặp số trong chế độ tự động), \code{WebCellEngine} (chế độ tự động đa kiểu hoặc chế độ chỉ định cho định danh và văn bản) và \code{SemanticPolicyEngine} (so sánh số, phần trăm, Boolean theo quy tắc tường minh). Các cơ chế chuẩn hóa trọng tâm gồm (chi tiết tại Mục~\ref{app:semantic}):
+\begin{itemize}
+  \item \emph{Văn bản và định danh:} hỗ trợ cắt khoảng trắng biên, thu gọn khoảng trắng liên tiếp và chuyển chữ thường theo chính sách. Riêng trường định danh mặc định bảo toàn chữ số $0$ đứng đầu (ví dụ \code{00125} khác \code{125}) và cấm áp dụng dung sai số học.
+  \item \emph{Số thập phân và dung sai:} sử dụng số học thập phân (\emph{Decimal Arithmetic}, giới hạn an toàn 15 chữ số ở nhánh tự động) để tránh sai số dấu phẩy động. Hai giá trị chuẩn hóa $\hat{v}_A, \hat{v}_B$ được xem là tương đương khi $|\hat{v}_A - \hat{v}_B| \le \varepsilon_{\mathrm{abs}}$ (nhánh chính sách tường minh) hoặc thỏa ngưỡng hiệu dụng kết hợp dung sai tương đối $\varepsilon_{\mathrm{rel}} = 10^{-12}$ đối với ô số bảng tính:
+  \begin{equation}
+  \label{eq:ch4-tol}
+  |\hat{v}_A - \hat{v}_B| \le \varepsilon_{\mathrm{eff}} = \max\Bigl(\varepsilon_{\mathrm{abs}},\ \varepsilon_{\mathrm{rel}}\max\bigl(|\hat{v}_A|, |\hat{v}_B|\bigr)\Bigr).
+  \end{equation}
+  \item \emph{Kiểu đặc thù, công thức và ảnh nhúng:} quy đổi hậu tố phần trăm về giá trị thập phân ($25\% \mapsto 0.25$); ánh xạ tập bí danh Boolean song ngữ (\code{true/1/có/đúng} và \code{false/0/không/sai}); chuẩn hóa mẫu ngày \code{YYYY-MM-DD}, \code{DD/MM/YYYY} về ISO (đánh dấu cần xác nhận với năm hai chữ số); phân biệt các trạng thái rỗng $\mathcal{K}_{\mathrm{null}}=\{\mathrm{missing},\mathrm{blank},\mathrm{jsonNull}\}$ kết hợp tùy chọn \code{distinctNullZero}; chuẩn hóa cú pháp chuỗi công thức Excel (không tính lại giá trị); và kiểm tra đồng nhất nhị phân của ảnh nhúng qua mã băm, kích thước cùng nội dung byte.
+\end{itemize}
+
+\subsection{Thuật toán phát hiện và phân loại sai khác}
+\label{subsec:phanloai}
+
+Kết quả đối chiếu được phân loại tách biệt ở cấp giá trị ô và cấp cấu trúc (Mục~\ref{app:classify}). Ở cấp ô, mỗi cặp giá trị được xếp vào một trong bốn trạng thái $\mathcal{S} = \{\mathrm{EXACT}, \mathrm{EQUIVALENT}, \mathrm{DIFFERENT}, \mathrm{UNRESOLVED}\}$ theo thứ tự ưu tiên kiểm tra tính bất định $U(a,b,P)$, giống nguyên bản $X(a,b,P)$ và tương đương ngữ nghĩa $E(a,b,P)$ như Hình~\ref{fig:4.2}:
+\begin{equation}
+\label{eq:ch4-status}
+\operatorname{Status}(a,b,P) =
+\begin{cases}
+\mathrm{UNRESOLVED}, & U(a,b,P),\\
+\mathrm{EXACT}, & X(a,b,P),\\
+\mathrm{EQUIVALENT}, & E(a,b,P),\\
+\mathrm{DIFFERENT}, & \text{ngược lại}.
+\end{cases}
+\end{equation}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  font=\small,
+  dec/.style={diamond, aspect=2.3, draw, inner sep=2pt, align=center, fill=gray!6},
+  res/.style={draw, rounded corners=2pt, minimum width=3.1cm, minimum height=7.5mm, align=center, fill=white},
+  arr/.style={-{Stealth[length=2mm]}, semithick}
+]
+  \node[dec] (u) {Thiếu căn cứ\\$U(a,b,P)$?};
+  \node[dec, below=6mm of u] (x) {Giống nguyên bản\\$X(a,b,P)$?};
+  \node[dec, below=6mm of x] (e) {Thỏa quy tắc / dung sai\\$E(a,b,P)$?};
+  \node[res, right=18mm of u] (ru) {\texttt{UNRESOLVED}};
+  \node[res, right=18mm of x] (rx) {\texttt{EXACT}};
+  \node[res, right=18mm of e] (re) {\texttt{EQUIVALENT}};
+  \node[res, below=6mm of e] (rd) {\texttt{DIFFERENT}};
+
+  \draw[arr] (u) -- node[above]{\footnotesize Có} (ru);
+  \draw[arr] (u) -- node[left]{\footnotesize Không} (x);
+  \draw[arr] (x) -- node[above]{\footnotesize Có} (rx);
+  \draw[arr] (x) -- node[left]{\footnotesize Không} (e);
+  \draw[arr] (e) -- node[above]{\footnotesize Có} (re);
+  \draw[arr] (e) -- node[left]{\footnotesize Không} (rd);
+\end{tikzpicture}
+\caption{Sơ đồ quyết định phân loại kết quả đối chiếu ô}\label{fig:4.2}
+\end{figure}
+
+Ở cấp cấu trúc, các worksheet lẻ phía, trường không thuộc ảnh chiếu ánh xạ ($F_A^- = F_A \setminus \pi_A(M)$, $F_B^- = F_B \setminus \pi_B(M)$) và bản ghi chỉ xuất hiện một bên trong $\mathcal{A}$ ($R_A^-, R_B^-$) được gắn nhãn \code{SHEET_ADDED/REMOVED}, \code{FIELD_ADDED/REMOVED} và \code{ROW_ADDED/REMOVED} phụ thuộc chiều đối chiếu $A\to B$ hay $B\to A$. Bản ghi thuộc $\mathcal{U}$ không bị suy diễn thành hàng thêm hoặc bớt; bản ghi đơn phía không sinh cặp ô giả, trong khi cột thiếu đối ứng sinh thêm dấu vết \code{DIFFERENT} với mã \code{schema/missing_column} trên các hàng đã ghép. Ngoài ra, nếu bật \code{treatOrdinalAsMetadata}, sự thay đổi số thứ tự đơn thuần do chèn/xóa hàng trên các ô hợp lệ được chuyển từ \code{DIFFERENT} sang \code{EQUIVALENT} kèm mã \code{metadata/ordinal_renumbered}.
+
+\subsection{Thuật toán phân tích sai khác văn bản}
+\label{subsec:textdiff}
+
+Khi hai ô văn bản được kết luận là khác nhau, Dytava cung cấp lớp phân tích chi tiết để làm nổi bật vùng thay đổi trên giao diện mà không làm thay đổi kết luận ngữ nghĩa ban đầu (Mục~\ref{app:textdiff}):
+\begin{enumerate}
+  \item \emph{Vùng sai khác ký tự liên tục:} cắt tiền tố chung độ dài $p$ và hậu tố chung độ dài $q$ trên hai dãy Unicode scalar $X, Y$ để trích lát cắt khác biệt $\Delta_X = X[p+1 : n-q]$, $\Delta_Y = Y[p+1 : m-q]$ cùng vị trí sai khác đầu tiên $p+1$.
+  \item \emph{Sai khác cấp token bằng LCS:} tách từ nhưng bảo toàn khoảng trắng và dấu câu thành hai dãy $A$ ($u$ token) và $B$ ($v$ token), giải quy hoạch động dãy con chung dài nhất khi thỏa ngân sách $uv \le 250\,000$ (nếu vượt ngưỡng, đánh dấu toàn bộ chuỗi thay đổi).
+  \item \emph{Độ tương đồng Levenshtein:} tính khoảng cách chỉnh sửa $D_L(n,m)$ trên Unicode scalar khi $nm \le 10^6$ và chuẩn hóa về thang điểm $S_{\mathrm{text}}(X,Y) = \operatorname{Round}\bigl[100\bigl(1 - D_L(n,m)/\max(n,m)\bigr)\bigr]$ (trả về $\bot$ nếu vượt ngân sách).
+\end{enumerate}
+
+\subsection{Thuật toán thống kê và tổng hợp kết quả}
+\label{subsec:thongke}
+
+Trên tập kết quả đối chiếu ô $\mathcal{V}$ kích thước $N = |\mathcal{V}|$, bộ tổng hợp kiểm đếm số lượng từng trạng thái $N_s = \sum_{i=1}^{N}\mathbb{I}[\operatorname{Status}(v_i)=s]$, bảo đảm hằng đẳng thức nhất quán:
+\begin{equation}
+\label{eq:ch4-count-invariant}
+N = N_{\mathrm{exact}} + N_{\mathrm{equivalent}} + N_{\mathrm{different}} + N_{\mathrm{unresolved}}.
+\end{equation}
+Khi $N > 0$, hệ thống xác định \emph{tỷ lệ giống chính xác} và \emph{tỷ lệ đồng thuận} (\emph{Agreement Rate}):
+\begin{equation}
+\label{eq:ch4-rates}
+R_{\mathrm{exact}} = \frac{N_{\mathrm{exact}}}{N}\times 100\%, \qquad
+R_{\mathrm{agreement}} = \frac{N_{\mathrm{exact}} + N_{\mathrm{equivalent}}}{N}\times 100\%,
+\end{equation}
+và gán $\bot$ khi $N = 0$ để tránh báo cáo $100\%$ giả tạo. Cần lưu ý $R_{\mathrm{agreement}}$ phản ánh tỷ trọng ô thống nhất giữa hai nguồn theo chính sách đã chọn, không phải độ chính xác dự báo (\emph{Accuracy}) của thuật toán. Với sổ tính gồm $s$ đơn vị đối chiếu worksheet $R_i = (\mathcal{V}_i, \mathcal{A}_i, \mathcal{E}_i, \mathcal{U}_i)$, kết quả toàn workbook được nối bảo toàn thứ tự ($\mathcal{V} = \bigoplus_{i=1}^s \mathcal{V}_i$) và tính $R_{\mathrm{agreement}}$ trên tổng số ô $\sum_{i=1}^s N_i$ thay vì lấy trung bình cộng giản đơn giữa các trang (Mục~\ref{app:aggregate}).
+
+\subsection{Thuật toán xử lý ảnh và tái dựng bảng OCR}
+\label{subsec:ocr}
+
+Đối với ảnh đầu vào $I \in \mathbb{R}^{H \times W \times C}$, pipeline OCR lai chuyển tập token nhận dạng từ Google ML Kit $\mathcal{T} = \{t_i = (s_i, P_i, c_i, l_i)\}_{i=1}^n$ thành lưới ô có cấu trúc $G = [g_{ij}]_{r \times c}$ kèm thông tin nguồn gốc và cảnh báo rủi ro (Mục~\ref{app:ocr}):
+\begin{itemize}
+  \item \emph{Hiệu chỉnh phối cảnh và phân vùng thích ứng:} ánh xạ tứ giác vùng bảng về lưới chuẩn hóa bằng phép biến đổi phối cảnh Homography $\mathbf{H}$ kết hợp nội suy tuyến tính. Với ảnh lớn, hệ thống chia thành tối đa $64$ vùng chồng lấn (cạnh tối đa $L = 2.048$~px, chồng lấn $o = 192$~px, bước trượt $s = 1.856$~px), khôi phục tọa độ toàn cục và khử trùng các hộp bao có tỷ lệ giao $\ge 0.80$ theo nguyên tắc ưu tiên token xa biên vùng cắt.
+  \item \emph{Tái dựng cấu trúc kép và định tuyến thích ứng:} nhánh hình học gom dòng theo ngưỡng $\tau_y = \max(6,\ 0.55\tilde{h})$, ghép đoạn ngang theo $\tau_{\mathrm{merge}}$ và suy luận tâm cột; song song, nhánh đường kẻ tính độ sáng $Y = 0.2126R + 0.7152G + 0.0722B$, lọc mật độ điểm tối ($Y < 120$) để dựng lưới biên và gom vùng ô gộp hình chữ nhật bằng Disjoint Set Union (DSU). Bộ \code{AdaptiveRouter} đối chiếu tỷ lệ bao phủ token--ô $a(t,j) = |B_t \cap C_j|/|B_t|$ để chọn giữa \code{geometric}, \code{ruledGrid} hoặc chuyển sang trạng thái bắt buộc rà soát cấu trúc (\code{structuralReview}) khi có token mơ hồ, ô gộp hay bất đồng cấu trúc.
+  \item \emph{Kiểm soát rủi ro, toàn vẹn rà soát và ngân sách tài nguyên:} hệ thống gắn 11 nhóm cờ chẩn đoán rủi ro (như \code{lowConfidence} $< 0.85$, \code{diacritics} tiếng Việt $< 0.92$, \code{characterAmbiguity}, \code{numericFormat}, \code{ambiguousDate}) để người dùng kiểm chứng. Bảng sau xác nhận được khóa toàn vẹn bằng mã băm $h_{\mathrm{reviewed}} = \operatorname{SHA256}(\operatorname{UTF8}(\JSONEncode(G_{\mathrm{reviewed}})))$ qua \code{OcrReviewValidator}, dưới các ngưỡng bảo vệ bộ nhớ di động (tối đa $12$~MP, $40$~MiB, $30.000$ token, $20.000$ ô, timeout giai đoạn $30$~giây).
+\end{itemize}
+
+\subsection{Tổng hợp độ phức tạp và giới hạn tính toán}
+\label{subsec:complexity}
+
+Bảng~\ref{tab:4.complexity-core} tóm tắt độ phức tạp thời gian, bộ nhớ phụ trợ và cơ chế khống chế chi phí của các thành phần cốt lõi (phân tích chi tiết từng bước nằm tại Mục~\ref{app:complexity}). Nhờ kết hợp lập chỉ mục băm, chia đoạn bằng mốc LIS và áp đặt ngân sách cứng cho các bước quy hoạch động bậc hai, bộ máy đối chiếu tránh được hiện tượng bùng nổ tổ hợp hoặc tràn bộ nhớ trên thiết bị di động nhưng vẫn giữ nguyên tắc không suy diễn kết quả khi vượt ngưỡng tính toán.
+
+\begin{longtable}{@{}L{0.31}L{0.34}L{0.35}@{}}
+\caption{Tóm tắt độ phức tạp và cơ chế giới hạn ngân sách của các thuật toán chính}\label{tab:4.complexity-core}\\
+\toprule
+\textbf{Thành phần thuật toán} & \textbf{Độ phức tạp thời gian / bộ nhớ} & \textbf{Cơ chế kiểm soát trên di động} \\
+\midrule
+\endfirsthead
+\bottomrule
+\endlastfoot
+Ánh xạ trường dữ liệu & $O(pq)$ thời gian; $O(p)$ bộ nhớ & Giới hạn theo số cột thực tế của bảng \\
+Ghép khóa định danh (\code{KEY}) & $O\bigl(p + (n+m)d + t\log t\bigr)$ kỳ vọng; bộ nhớ $O\bigl(p+(n+m)d\bigr)$ & Tra cứu băm hằng số kỳ vọng; tách riêng khóa trùng/lỗi \\
+Ghép trình tự (\code{ORDERED\_SEQ.}) & $O\bigl((n+m)(c+1) + h\log h + \sum_{l\in\Qacc} n_l m_l \max(1,c)\bigr)$ & Chia đoạn bằng LIS; ngân sách $\sum n_l m_l \max(1,c) \le 400\,000$ \\
+Ghép vị trí / địa chỉ ô XLSX & $O(\max(n,m))$ hoặc $O(u\log u)$ & Duyệt tuyến tính hoặc sắp xếp tọa độ ô có dữ liệu \\
+Phân tích sai khác văn bản & Prefix--Suffix $O(L_A+L_B)$; LCS $O(ab)$; Levenshtein $O(L_A L_B)$ & Ngân sách LCS $ab \le 250\,000$; Levenshtein $L_A L_B \le 10^6$ \\
+Thống kê \& tổng hợp kết quả & $O(N)$ thời gian & Duyệt một lượt trên các đơn vị worksheet \\
+Tái dựng bảng OCR & Duyệt ảnh $O(HW)$; gom hàng $O(T^2)$; gán ô $O(TG)$ (xấu nhất) & Tối đa $12$~MP, $64$ vùng, $30.000$ token, $20.000$ ô, timeout $30$~s \\
+\end{longtable}
+
+\section{Tối ưu hiệu năng trên thiết bị di động}
+
+\textbf{Xử lý dữ liệu không đồng bộ.} Đọc tệp, OCR và xuất PDF có thể
+kéo dài. Flutter và Dart cung cấp cơ chế xử lý bất đồng bộ \cite{ref12}. APK
+có màn hình tiến trình, hủy và xuất nền; cần kiểm tra công việc CPU có
+được tách khỏi luồng giao diện hay không. Không thể suy ra mức độ mượt
+chỉ từ tên thành phần.
+
+\textbf{Quản lý bộ nhớ khi đọc tệp lớn.} Một tệp XLSX nén có thể mở rộng
+nhiều lần khi giải nén. OCR cũng tạo bộ đệm ảnh lớn. Các biện pháp đề
+xuất gồm giới hạn kích thước, giảm vùng ảnh, chia ảnh thành vùng, giải
+phóng bản trung gian và tránh sao chép toàn bộ bảng. Dấu vết
+resource\_budget.dart và adaptive\_tiling.dart liên quan kiểm soát tài
+nguyên OCR, chưa xác định ngưỡng cụ thể.
+
+\textbf{Phân trang và hiển thị bảng dữ liệu.} Thành phần
+result\_query\_repository.dart và mobile\_aligned\_grid.dart cho thấy có
+lớp truy vấn và trình bày lưới. Khi số kết quả tăng, chỉ lấy vùng cần
+hiển thị và truy vấn theo bộ lọc có thể giảm áp lực bộ nhớ. Cần đo số
+bản ghi nạp mỗi lần trước khi xác nhận cơ chế phân trang thực tế.
+
+\textbf{Xử lý tiến trình và hủy tác vụ.} Nút hủy phải làm rõ tác vụ đang
+được dừng, không giữ trạng thái thành công giả. Nếu xử lý đã lưu một
+phần, cần loại bỏ hoặc đánh dấu phiên chưa hoàn tất. APK có thông báo
+hủy so sánh và hủy xuất, nhưng chưa kiểm chứng cơ chế dừng thực sự và
+dọn tệp tạm.
+
+\textbf{Quản lý vòng đời ứng dụng.} Khi người dùng chuyển ứng dụng, tác
+vụ có thể tiếp tục hoặc bị tạm dừng tùy cơ chế Android và giới hạn nền.
+Phiên đã lưu có thể được mở lại nếu dữ liệu còn trong thời hạn. Không
+khẳng định khả năng hoàn thành sau khi bị buộc dừng; cần thử tắt màn
+hình, chuyển nền, thiếu bộ nhớ và mở lại. Vòng đời Activity tham chiếu
+Android Developers \cite{ref24}.
+
+\section{Đóng gói và triển khai ứng dụng}
+
+\textbf{Cấu hình đóng gói Android.} Manifest xác nhận compileSdk 36,
+targetSdk 36, minSdk 24 và tên gói app.dytava.mobile. Thành phần
+MainActivity được xuất để hệ điều hành có thể khởi chạy. Trình cung cấp
+ảnh không được xuất công khai và cho phép cấp quyền URI. APK có quyền
+Internet, trạng thái mạng, rung, thông báo và nhận sự kiện khởi động ứng
+dụng. Quyền Internet không tự chứng minh dữ liệu được truyền, cũng không
+chứng minh ứng dụng hoàn toàn ngoại tuyến.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\linewidth]{figures/image95.pdf}
+\caption{Sơ đồ triển khai trên thiết bị Android}\label{fig:4.3}
+\end{figure}
+
+Thiết bị Android ARM64 là nút triển khai, bên trong có môi trường thực
+thi Android và Flutter Engine. APK 1.0.0 đóng gói libapp.so và
+libflutter.so; ứng dụng truy cập cơ sở dữ liệu SQLite, tệp nguồn, tệp
+báo cáo và các dịch vụ Android/ML Kit. Sơ đồ không đưa máy chủ vào kiến
+trúc vì chưa tìm được bằng chứng xác định máy chủ nghiệp vụ. Khả năng
+cài đặt và tương thích từng phiên bản Android phải được kiểm tra trên
+thiết bị.
+
+\textbf{Tạo tệp APK.} Khi có mã nguồn và cấu hình ký, có thể dùng
+flutter pub get, flutter analyze, flutter test, rồi flutter build apk
+-\/-release -\/-target-platform android-arm64. Đường dẫn đầu ra thông
+thường là build/app/outputs/flutter-apk/app-release.apk. Đây là hướng
+dẫn tái tạo; lệnh chính xác của bản đã nộp chưa được cung cấp. Không
+thay khóa ký tùy tiện vì có thể không cập nhật được phiên bản đã cài.
+Lệnh và cấu trúc đầu ra tham chiếu tài liệu phát hành Android của
+Flutter \cite{ref25}.
+
+\textbf{Cài đặt và chạy trên thiết bị thực.} Chuyển APK sang thiết bị
+ARM64 có Android 7.0 trở lên, mở tệp bằng trình quản lý tệp và cấp quyền
+cài từ nguồn tương ứng nếu hệ điều hành yêu cầu. Có thể sử dụng adb
+install -r với thiết bị đã bật gỡ lỗi USB. Nếu báo lỗi chữ ký hoặc không
+tương thích ABI, cần kiểm tra bản đã cài và cấu hình thiết bị; không xóa
+dữ liệu trước khi sao lưu. Báo cáo chưa thực hiện cài đặt trong môi
+trường khảo sát. Tài liệu Flutter \cite{ref25} hướng dẫn xây dựng và cài đặt
+bản phát hành Android.
+
+Hình~\ref{fig:4.4} khái quát quy trình từ mã nguồn đến bản cài đặt Android theo
+tài liệu Flutter \cite{ref25}. Quy trình minh họa điều kiện tái tạo bản APK,
+không phải nhật ký build của bản Dytava 1.0.0.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{figures/image96.png}
+\caption{Quy trình tạo và triển khai bản APK}\label{fig:4.4}
+\figsource{Nguồn: Tác giả vẽ lại theo Flutter, Build and release an Android app \cite{ref25}.}
+\end{figure}
+
+\section{Hướng dẫn sử dụng ứng dụng Dytava}
+
+Quy trình sử dụng được tóm tắt dưới đây theo chức năng đã nhận diện
+trong APK \cite{ref6}. Người dùng cần chuẩn bị thiết bị Android ARM64 đáp
+ứng API tối thiểu 24 và hai nguồn dữ liệu. Hướng dẫn cài đặt, thao tác
+chi tiết, tình huống xử lý và tài liệu minh họa đầy đủ được bố trí tại
+Phụ lục~\ref{app:huongdan}.
+
+Bước 1 -- Cài đặt và khởi chạy: mở APK từ nguồn tin cậy; cấp quyền cài
+đặt nếu được yêu cầu; mở Dytava.
+
+Bước 2 -- Nhập dữ liệu: chọn nguồn A (mốc) và B (đối chiếu); nếu dùng
+ảnh, xác nhận vùng bảng và rà soát các ô OCR.
+
+Bước 3 -- Cấu hình: xem trước, ghép trang/cột, lựa chọn khóa hoặc phương
+thức ghép, thiết lập kiểu dữ liệu và quy tắc so sánh.
+
+Bước 4 -- Đối chiếu: chạy xử lý; kiểm tra thống kê, lọc sai khác, mở
+từng chi tiết và xác minh vị trí, giá trị hai nguồn.
+
+Bước 5 -- Lưu và xuất: chọn phạm vi và định dạng báo cáo, lưu/chia sẻ
+nếu cần; kiểm tra lịch sử, chạy lại khi thay đổi cấu hình.
+
+Các tên thao tác ở trên mô tả nghiệp vụ, không khẳng định tên nút chính
+xác khi chưa có ảnh chụp trên thiết bị. Tài liệu HDSD gốc được chèn tại
+mục~\ref{sec:hdsd-hinhanh}.
+
+\section{Tổng kết chương}
+
+Chương 4 trình bày thông tin bản đóng gói, các nhóm thành phần và quy
+trình chức năng, thuật toán tham chiếu cùng hướng triển khai. Dấu vết mã
+và tài nguyên được sử dụng để mô tả chức năng có căn cứ; những nội dung
+chưa thể kiểm chứng bằng khảo sát tĩnh không được trình bày như kết quả
+thực nghiệm.

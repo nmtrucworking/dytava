@@ -1,0 +1,69 @@
+% =====================================================================
+%  TIỂU LUẬN LẬP TRÌNH THIẾT BỊ DI ĐỘNG
+%  Xây dựng ứng dụng hỗ trợ so sánh và phát hiện sai khác dữ liệu
+%  bảng tính trên thiết bị di động bằng Flutter (Dytava)
+%
+%  Biên dịch:  latexmk        (đã cấu hình XeLaTeX trong .latexmkrc)
+%       hoặc:  xelatex main && xelatex main && xelatex main
+% =====================================================================
+\documentclass[a4paper,oneside]{report}
+\input{preamble}
+
+\begin{document}
+
+% ---------------- PHẦN ĐẦU ----------------
+\hypersetup{pageanchor=false}
+\pagenumbering{gobble}
+\input{frontmatter/biachinh}
+\input{frontmatter/biaphu}
+\hypersetup{pageanchor=true}
+\pagenumbering{roman}
+\setcounter{page}{1}
+\input{frontmatter/nhiemvu}
+\input{frontmatter/loicamon}
+\input{frontmatter/loimodau}
+\input{frontmatter/phieucham}
+
+\tableofcontents
+\clearpage
+\phantomsection\addcontentsline{toc}{chapter}{DANH MỤC BẢNG BIỂU}
+\listoftables
+\clearpage
+\phantomsection\addcontentsline{toc}{chapter}{DANH MỤC HÌNH ẢNH}
+\listoffigures
+\input{frontmatter/viettat}
+
+% ---------------- NỘI DUNG CHÍNH ----------------
+\clearpage
+\pagenumbering{arabic}
+\setcounter{page}{1}
+\input{chapters/chuong1}
+\input{chapters/chuong2}
+\input{chapters/chuong3}
+\input{chapters/chuong4}
+\input{chapters/chuong5}
+\input{chapters/ketluan}
+
+% ---------------- TÀI LIỆU THAM KHẢO ----------------
+\input{references}
+
+% ---------------- PHỤ LỤC ----------------
+\appendix
+\addtocontents{toc}{\protect\setcounter{tocdepth}{1}}
+\titleformat{\chapter}[display]
+  {\centering\bfseries\fontsize{16}{20}\selectfont}
+  {PHỤ LỤC \thechapter}{4pt}{\MakeUppercase}
+\addtocontents{toc}{\protect\renewcommand{\protect\cftchappresnum}{PHỤ LỤC }}
+\addtocontents{toc}{\protect\setlength{\protect\cftchapnumwidth}{6.5em}}
+\setcounter{page}{1}
+\renewcommand{\thepage}{PL\arabic{page}}
+\input{appendices/a_kyhieu}
+\input{appendices/b_yeucau}
+\input{appendices/c_uml}
+\input{appendices/d_thuvien}
+\input{appendices/e_thuattoan}
+\input{appendices/f_kiemthu}
+\input{appendices/g_huongdan}
+\input{appendices/h_apk}
+
+\end{document}

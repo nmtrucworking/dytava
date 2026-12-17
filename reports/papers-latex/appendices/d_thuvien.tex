@@ -1,0 +1,31 @@
+\chapter{Danh sách thư viện, phiên bản và cấu hình}
+\label{app:thuvien}
+
+\begin{longtable}{@{}L{0.30}L{0.34}L{0.36}@{}}
+\caption{Thành phần và phiên bản có thể xác minh}\label{tab:thuvien}\\
+\toprule
+\textbf{Thành phần} & \textbf{Phiên bản hoặc tình trạng} & \textbf{Căn cứ} \\
+\midrule
+\endfirsthead
+\multicolumn{3}{@{}l}{\small\itshape (tiếp theo trang trước)}\\
+\toprule
+\textbf{Thành phần} & \textbf{Phiên bản hoặc tình trạng} & \textbf{Căn cứ} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+Android Gradle Plugin & 9.1.0 & app-metadata.properties \\
+ML Kit text-recognition & 16.0.1 & text-recognition.properties \\
+Flutter / Dart & Chưa xác định phiên bản & libflutter.so, libapp.so \\
+excelcompare\_\allowbreak{}core & Chưa xác định phiên bản & Tên đường dẫn trong libapp.so \\
+archive, xml, csv & Chưa xác định phiên bản & Tên đường dẫn trong libapp.so \\
+pdf, image, crypto & Chưa xác định phiên bản & Tên đường dẫn trong libapp.so \\
+google\_\allowbreak{}mlkit\_\allowbreak{}text\_\allowbreak{}recognition & Chưa xác định phiên bản gói Dart & Tên đường dẫn trong libapp.so \\
+sqflite\_\allowbreak{}common, sqflite\_\allowbreak{}platform\_\allowbreak{}interface & Chưa xác định phiên bản & Tên đường dẫn và SQL \\
+android\_\allowbreak{}file\_\allowbreak{}picker, image\_\allowbreak{}picker & Chưa xác định phiên bản & Tên đường dẫn và manifest \\
+flutter\_\allowbreak{}local\_\allowbreak{}notifications, path\_\allowbreak{}provider & Chưa xác định phiên bản & Tên đường dẫn trong libapp.so \\
+\end{longtable}
+
+Phiên bản thành phần Android không được xem là phiên bản của gói Dart
+tương ứng. Để lập danh sách phụ thuộc đầy đủ, cần mã nguồn và
+\code{pubspec.lock} hoặc dữ liệu báo cáo phụ thuộc Gradle.

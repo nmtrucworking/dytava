@@ -1,0 +1,49 @@
+\chapter{Sơ đồ UML và kiến trúc đầy đủ}
+\label{app:uml}
+
+Các mô hình nghiệp vụ và kiến trúc chính nằm tại Hình~\ref{fig:3.1}--\ref{fig:3.11};
+quy trình OCR và triển khai nằm tại Hình~\ref{fig:4.1}--\ref{fig:4.3}. Phụ lục bổ
+sung mô hình trạng thái phiên cùng hai sơ đồ tuần tự chi tiết cho UC09
+và UC07. Các hình được phục dựng từ phân tích tĩnh APK và đặc tả nghiệp
+vụ, không phải kết quả quan sát toàn bộ luồng chạy.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{figures/image98.png}
+\caption{Sơ đồ trạng thái phiên đối chiếu}\label{fig:B.1}
+\end{figure}
+
+Phiên chuyển từ chưa đủ nguồn sang đã nhập nguồn, sẵn sàng rồi đang đối
+chiếu. Khi xử lý hoàn tất, kết quả hợp lệ cho phép lưu hoặc xuất; lỗi và
+hủy dẫn sang trạng thái riêng. Nếu thay nguồn hoặc quy tắc, kết quả trở
+thành cũ và cần xác nhận lại. Mũi tên tự quay ở trạng thái kết quả hợp
+lệ cho thấy lưu/xuất không nhất thiết thay đổi trạng thái kết quả. Đây
+là mô hình trạng thái đề xuất, không phải danh sách trạng thái nội bộ đã
+dịch ngược.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{figures/image99.png}
+\caption{Sơ đồ tuần tự nhận dạng dữ liệu ảnh (UC09)}\label{fig:B.2}
+\end{figure}
+
+Người dùng chọn ảnh hoặc vùng bảng qua giao diện OCR. Bộ tiền xử lý
+chuẩn hóa ảnh; ML Kit trả nội dung chữ và tọa độ; bộ dựng bảng chuyển
+kết quả thành cấu trúc ô. Giao diện yêu cầu rà soát các ô cần xác nhận
+trước khi trả bảng đã xác nhận. Sơ đồ thể hiện luồng thành công và điểm
+kiểm soát của người dùng; trường hợp ảnh mờ, lỗi hoặc không xác nhận
+được phải xử lý theo đặc tả UC09.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{figures/image100.png}
+\caption{Sơ đồ tuần tự xuất và chia sẻ báo cáo (UC07)}\label{fig:B.3}
+\end{figure}
+
+Người dùng chọn định dạng và phạm vi; giao diện chuyển yêu cầu đến bộ
+điều phối. Bộ điều phối chỉ chuyển kết quả hợp lệ và tùy chọn đến bộ
+xuất, đồng thời phối hợp với Android để lấy vị trí lưu nếu cần. Tệp PDF,
+CSV hoặc JSON được tạo và chuyển sang thao tác lưu hoặc chia sẻ. Trạng
+thái thao tác được trả về giao diện; lỗi, hủy hoặc kết quả cũ không được
+báo là xuất thành công. Trình tự là mô hình logic, có thể thay đổi tùy
+cách Android xử lý trình chọn vị trí.

@@ -1,0 +1,184 @@
+\chapter{TỔNG QUAN ĐỀ TÀI}
+
+\section{Lý do chọn đề tài}
+
+Bảng tính được sử dụng để lập danh sách, quản lý số liệu và chuyển giao
+kết quả giữa các cá nhân, bộ phận. Khi nhiều người cùng xử lý một tập dữ
+liệu, các tệp có thể được gửi lại nhiều lần với tên giống nhau nhưng nội
+dung khác nhau. Chẳng hạn, hai tệp danh sách sinh viên có cùng tên nhưng
+một tệp đã cập nhật điểm hoặc bổ sung sinh viên. Tên tệp và ngày sửa đổi
+không cho biết ô nào bị thay đổi, vì vậy người tiếp nhận vẫn phải kiểm
+tra nội dung trước khi sử dụng.
+
+Panko (1998) tổng hợp các nghiên cứu về sai sót bảng tính và nhận xét
+rằng lỗi có thể xuất hiện ở một vài phần trăm số ô \cite{ref1}. Panko
+và Sprague (1998) tiếp tục nghiên cứu sai sót trong xây dựng và kiểm tra
+một mô hình bảng tính đơn giản \cite{ref2}. Các kết quả này là bằng
+chứng về nhu cầu kiểm soát chất lượng bảng tính, không phải ước lượng tỷ
+lệ sai khác của Dytava hay của mọi doanh nghiệp. Sai khác giữa hai phiên
+bản chỉ phản ánh thay đổi theo tiêu chí đối chiếu, không tự động đồng
+nghĩa với lỗi nghiệp vụ.
+
+Microsoft Spreadsheet Compare cho phép đối chiếu hai sổ tính và trình
+bày kết quả trong lưới hai vùng, đồng thời hỗ trợ xuất kết quả. Tài liệu
+Microsoft giới hạn công cụ ở Excel trên Windows thuộc Microsoft 365 Apps
+for enterprise và các phiên bản tương đương \cite{ref3}. Hình~\ref{fig:1.1}
+minh họa nguyên lý trình bày hai phiên bản và xác định ô thay đổi. Đây
+là đối chứng chức năng; Dytava không đặt mục tiêu thay thế toàn bộ chức
+năng Excel.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{figures/image12.png}
+\caption{Minh họa đối chiếu hai phiên bản bảng tính}\label{fig:1.1}
+\figsource{Nguồn: Tác giả vẽ lại nguyên lý trình bày hai bảng theo Microsoft Support \cite{ref3}; dữ liệu ví dụ tự tạo.}
+\end{figure}
+
+Một yêu cầu khác của đề tài là nhập dữ liệu từ ảnh chụp bảng. Theo tài
+liệu Google ML Kit, công nghệ nhận dạng văn bản hỗ trợ hệ chữ Latin và
+có phương án đóng gói mô hình trực tiếp trong ứng dụng Android
+\cite{ref4}. Khả năng nhận dạng chữ không đồng nghĩa với khôi phục
+chính xác cấu trúc bảng. Ảnh mờ, dấu tiếng Việt, đường kẻ và ô gộp có
+thể làm dữ liệu bị đặt sai vị trí. Vì vậy, đề tài lựa chọn quy trình
+nhận dạng kết hợp rà soát trước khi đối chiếu.
+
+Từ các yêu cầu thực tế của học phần và khả năng của Flutter trên Android
+\cite{ref5}, em lựa chọn xây dựng Dytava, ứng dụng hỗ trợ nhập hai
+nguồn dữ liệu, xác định các phần tương ứng, thống kê mức độ giống và
+khác nhau, truy vết vị trí thay đổi và tạo báo cáo. Bản APK 1.0.0 là đối
+tượng khảo sát chính của báo cáo \cite{ref6}.
+
+\section{Phát biểu bài toán}
+
+Cho hai nguồn A và B, trong đó A là bản gốc hoặc bản được chọn làm mốc,
+B là bản cập nhật. Mỗi nguồn có thể gồm một hoặc nhiều trang tính. Hai
+nguồn không nhất thiết có cùng thứ tự trang, thứ tự cột hoặc thứ tự bản
+ghi. Bài toán yêu cầu xác định những phần có thể ghép tương ứng, so sánh
+giá trị theo quy tắc đã lựa chọn, đồng thời phát hiện phần chỉ xuất hiện
+ở một bên.
+
+Đầu vào gồm tệp hoặc bảng đã được xác nhận từ ảnh, cấu hình ghép trang
+và cột, phương thức ghép hàng, kiểu dữ liệu và quy tắc đối chiếu. Đầu ra
+gồm thông tin tổng hợp, danh sách ô khác nhau, phần thay đổi cấu trúc,
+bản ghi chưa đủ căn cứ ghép và thông tin vị trí nguồn. Ví dụ, mã SP01 ở
+hàng 2 của A có thể nằm ở hàng 5 của B; nếu so theo số hàng thì hai bản
+ghi không liên quan có thể bị ghép nhầm. Khi mã là duy nhất và ổn định,
+việc ghép theo mã giúp tránh nhầm lẫn này. Các thông báo trong APK xác
+nhận có chế độ theo vị trí, theo khóa và nhận diện hàng thêm hoặc bớt
+\cite{ref6}.
+
+Dytava xác định sự khác nhau theo cấu hình, không xác minh dữ liệu nào
+đúng về nghiệp vụ. Người dùng vẫn phải đối chiếu chứng từ gốc nếu cần
+kết luận bên nào sai. Cần tách trường hợp khác giá trị khỏi trường hợp
+chưa xác định do khóa trùng, khóa thiếu hoặc kiểu dữ liệu xung đột.
+
+\section{Mục tiêu nghiên cứu và phát triển}
+
+\textbf{Mục tiêu tổng quát.} Xây dựng ứng dụng di động có khả năng hỗ
+trợ đối chiếu dữ liệu bảng theo quy trình từ nhập liệu đến xuất báo cáo.
+Ứng dụng cần giúp người sử dụng nhận biết thay đổi, có căn cứ kiểm tra
+lại từng vị trí và chủ động quyết định quy tắc so sánh. Mục tiêu triển
+khai là tạo tệp cài đặt Android có thể phân phối trong phạm vi học phần
+\cite{ref6,ref7}.
+
+\textbf{Mục tiêu cụ thể.} Đọc các nguồn bảng tính và dữ liệu dạng bảng,
+cung cấp bước xem trước; ghép trang tính và cột tương ứng; thiết lập
+khóa ghép hàng và quy tắc kiểu dữ liệu; đối chiếu và phân loại kết quả;
+hiển thị vị trí và giá trị hai phía; lưu lịch sử theo chính sách lưu
+giữ; xuất báo cáo theo định dạng phù hợp. Với nguồn ảnh, cần nhận dạng,
+dựng lại bảng và cho phép người dùng rà soát các ô trước khi sử dụng.
+Đây là các nhóm chức năng có dấu vết trong bản đóng gói \cite{ref6}.
+
+\textbf{Tiêu chí đánh giá mức độ hoàn thành}
+
+\begin{longtable}{@{}L{0.10}L{0.31}L{0.59}@{}}
+\caption{Tiêu chí đánh giá sản phẩm}\label{tab:1.1}\\
+\toprule
+\textbf{Mã} & \textbf{Tiêu chí} & \textbf{Căn cứ đánh giá} \\
+\midrule
+\endfirsthead
+\multicolumn{3}{@{}l}{\small\itshape (tiếp theo trang trước)}\\
+\toprule
+\textbf{Mã} & \textbf{Tiêu chí} & \textbf{Căn cứ đánh giá} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+TC01 & Có tệp cài đặt Android & Manifest, thư viện, kiểm tra tính toàn vẹn APK \\
+TC02 & Nhập và xác nhận hai nguồn & Thử XLSX, CSV, TSV, JSON và ảnh; kiểm tra lỗi nhập \\
+TC03 & Ghép cấu trúc và hàng & Kiểm tra đổi thứ tự, khóa trùng, thiếu và cột không ghép \\
+TC04 & Phân loại, thống kê đúng & Đối chiếu với bộ kết quả chuẩn tự xây dựng \\
+TC05 & Truy vết và báo cáo & Kiểm tra vị trí A/B, nội dung và phạm vi xuất \\
+TC06 & An toàn và khả dụng & Kiểm tra tệp gốc, lưu lịch sử, ngoại tuyến và phản hồi \\
+\end{longtable}
+
+Các tiêu chí TC02--TC06 là điều kiện nghiệm thu đề xuất, chưa phải kết
+quả đạt được. Việc tìm thấy thành phần trong APK chỉ chứng minh thành
+phần đã được đóng gói, không thay thế kiểm thử hành vi.
+
+\section{Đối tượng và phạm vi nghiên cứu}
+
+Đối tượng chính là dữ liệu bảng có thể biểu diễn bằng trang tính, hàng,
+cột và ô; quy trình ghép và đối chiếu hai phiên bản; cách trình bày bằng
+chứng sai khác trên thiết bị di động. Đối tượng phần mềm là Dytava
+1.0.0, mã gói app.dytava.mobile, mã phiên bản 2001 \cite{ref6}.
+
+\textbf{Phạm vi chức năng của ứng dụng.} Phạm vi bao gồm nhập dữ liệu từ
+tệp hoặc ảnh, xem trước, ghép cấu trúc, thiết lập quy tắc, thực hiện đối
+chiếu, hiển thị kết quả, xuất và quản lý lịch sử. Tài nguyên APK có biểu
+tượng XLSX, CSV, TSV, JSON, JPG, PNG; bộ xuất có thành phần PDF, CSV và
+JSON. Các định dạng này được đưa vào phạm vi kiểm tra, chưa khẳng định
+mọi biến thể của từng định dạng đều đọc được. Cấu trúc XLSX và CSV được
+mô tả trong ECMA-376 và RFC 4180 \cite{ref8,ref9}; JSON theo RFC 8259
+\cite{ref10}.
+
+\textbf{Phạm vi nền tảng và thiết bị.} Tệp APK chứa libflutter.so,
+libapp.so, tài nguyên Flutter và lớp tích hợp Android; cấu hình tối
+thiểu API 24 (Android 7.0), đích API 36 và thư viện arm64-v8a \cite{ref6}.
+Đây là thông tin của đúng bản APK khảo sát; không suy rộng thành cam kết
+chạy ổn định trên mọi điện thoại Android hoặc iOS. Tài liệu Android mô
+tả cách ứng dụng truy cập tệp thông qua trình chọn tài liệu của hệ điều
+hành \cite{ref11}.
+
+\textbf{Các giới hạn của đề tài.} Ứng dụng không được xem là hệ thống
+kiểm toán tự động hay công cụ xác định dữ liệu đúng tuyệt đối. Báo cáo
+không xác nhận hỗ trợ XLS cũ, tệp mã hóa, tính lại công thức, đối chiếu
+biểu đồ hoặc macro. OCR phụ thuộc chất lượng ảnh và khâu rà soát. Chưa
+có kết quả đo thời gian, bộ nhớ hoặc độ chính xác từ thiết bị thực. Kho
+mã nguồn được cung cấp nhưng không đọc được tại thời điểm lập báo cáo,
+do đó các chi tiết chưa khôi phục từ APK được ghi là mô hình đề xuất
+hoặc cần kiểm chứng \cite{ref6,ref7}.
+
+\section{Phương pháp thực hiện}
+
+Phương pháp gồm phân tích yêu cầu học phần; nghiên cứu tài liệu về sai
+sót bảng tính, định dạng tệp, kiến trúc Flutter và OCR
+\cite{ref1,ref2,ref3,ref4,ref5,ref8,ref9,ref10,ref11}; khảo sát tĩnh APK thông qua manifest, danh sách tài
+nguyên, chuỗi và tên thành phần trong mã đã biên dịch; xây dựng mô hình
+nghiệp vụ và dữ liệu; lập bộ tình huống kiểm thử với kết quả chuẩn.
+Phương pháp khảo sát tĩnh được dùng để xác nhận phạm vi kỹ thuật, còn
+kiểm thử trên thiết bị là bước cần thực hiện để xác nhận hành vi thực
+tế. Sơ đồ UML trong báo cáo là mô hình diễn giải từ bằng chứng, không
+phải bản trích xuất nguyên vẹn mã nguồn.
+
+\section{Ý nghĩa và khả năng ứng dụng thực tiễn}
+
+Dytava có thể hỗ trợ nhân viên đối soát danh sách, sinh viên kiểm tra
+phiên bản dữ liệu bài tập và người phụ trách tổng hợp báo cáo kiểm tra
+thay đổi trước khi chuyển giao. Việc tách sai khác giá trị, thay đổi cấu
+trúc và trường hợp chưa xác định giúp người dùng tập trung vào phần cần
+rà soát thay vì đọc lại toàn bộ bảng. Khả năng xử lý cục bộ là định
+hướng phù hợp với tác vụ trên điện thoại, nhưng cần thử ngoại tuyến và
+giám sát kết nối trước khi đưa ra cam kết bảo mật. Các quyền truy cập
+mạng trong manifest cho thấy không thể chỉ dựa vào lời mô tả giao diện
+để khẳng định ứng dụng không truyền dữ liệu \cite{ref6}.
+
+\section{Bố cục báo cáo}
+
+Báo cáo gồm năm chương: chương 1 xác định vấn đề và phạm vi dựa trên tài
+liệu nghiên cứu, tài liệu kỹ thuật và APK; chương 2 trình bày kiến thức
+nền; chương 3 phân tích nghiệp vụ, đặc tả và thiết kế; chương 4 mô tả
+thành phần triển khai được nhận diện trong bản đóng gói; chương 5 xây
+dựng phương pháp kiểm thử, kết quả khảo sát tĩnh và hướng đánh giá thực
+nghiệm. Phụ lục cung cấp ma trận yêu cầu, sơ đồ, thông tin thư viện, dữ
+liệu kiểm thử, minh họa và thông tin cài đặt.
