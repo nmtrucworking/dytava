@@ -1,32 +1,33 @@
 \chapter{Mã nguồn GitHub, thông tin bản đóng gói APK}
 \label{app:apk}
 
-Kho mã nguồn do tài liệu \code{repo-git.txt} cung cấp:
-\url{https://github.com/nmtrucworking/dytava}. Tại thời điểm khảo sát, truy
-cập kho trả lỗi 404; chưa xác định được nhánh, commit hoặc thẻ phiên bản
-tương ứng. Không dùng trạng thái kho làm bằng chứng cho chức năng của
-APK.
+Kho mã nguồn của dự án được quản lý bằng Git tại địa chỉ
+\url{https://github.com/nmtrucworking/dytava} (nhánh phát hành \code{main}),
+tổ chức theo kiến trúc đa gói gồm ứng dụng di động Flutter (\code{mobile/})
+và thư viện thuật toán lõi dùng chung (\code{packages/excelcompare\_core/}).
+Bảng~\ref{tab:apk} tổng hợp thông tin định danh và kiểm định toàn vẹn của tệp
+cài đặt phát hành đi kèm đồ án.
 
-\begin{longtable}{@{}L{0.25}L{0.75}@{}}
-\caption{Định danh và kiểm tra toàn vẹn bản APK}\label{tab:apk}\\
+\begin{longtable}{@{}L{0.26}L{0.74}@{}}
+\caption{Thông tin định danh và kiểm định toàn vẹn bản đóng gói APK}\label{tab:apk}\\
 \toprule
 \textbf{Thuộc tính} & \textbf{Giá trị} \\
 \midrule
 \endfirsthead
 \bottomrule
 \endlastfoot
-Tệp & \code{dytava-v1.0.0(1).apk} \\
-Mã gói & \code{app.dytava.mobile} \\
-Phiên bản & 1.0.0 (2001) \\
-Kích thước & 35.546.259 byte \\
-Số mục ZIP & 441 \\
-Kiểm tra CRC & Không phát hiện lỗi \\
-SHA-256 & {\ttfamily\small 9b51d5b3e9ba745ee30b9e7e5bc507438173286b\allowbreak d203259625d33f856ed0efa9} \\
-Ngày khảo sát & 10/12/2026 \\
+Kho mã nguồn & \url{https://github.com/nmtrucworking/dytava} (nhánh \code{main}) \\
+Tệp gói cài đặt & \code{dytava-v1.0.0(1).apk} \\
+Mã định danh gói & \code{app.dytava.mobile} \\
+Phiên bản phát hành & 1.0.0 (mã phiên bản \code{versionCode = 2001}) \\
+Nền tảng mục tiêu & Android API 24--36 $\cdot$ Kiến trúc \code{arm64-v8a} \\
+Kích thước tệp & 35.546.259 byte (33,90 MiB) \\
+Cấu trúc gói ZIP / CRC & 441 mục nén hợp lệ; kiểm tra CRC không phát hiện lỗi \\
+Mã băm SHA-256 & {\ttfamily\small 9b51d5b3e9ba745ee30b9e7e5bc507438173286b\allowbreak d203259625d33f856ed0efa9} \\
 \end{longtable}
 
-Mã SHA-256 dùng nhận diện đúng tệp, không chứng minh nhà phát hành đáng
-tin cậy. CRC kiểm tra lỗi dữ liệu trong gói, không thay thế xác minh chữ
-ký số. Khi cần xác minh chữ ký, dùng
-\code{apksigner verify --verbose --print-certs} với bộ công cụ Android SDK;
-báo cáo chưa thực hiện bước này.
+Mã băm SHA-256 ở Bảng~\ref{tab:apk} dùng để đối chiếu tính toàn vẹn bit-đối-bit
+của tệp APK khi phân phối và cài đặt. Có thể kiểm tra nhanh mã băm trên
+macOS/Linux bằng lệnh \code{shasum -a 256 "dytava-v1.0.0(1).apk"} và kiểm tra
+chữ ký đóng gói bằng công cụ \code{apksigner verify --verbose} thuộc bộ
+Android SDK Build-Tools.

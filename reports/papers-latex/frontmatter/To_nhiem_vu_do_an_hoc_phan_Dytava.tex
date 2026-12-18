@@ -8,7 +8,6 @@
 %      \input{To_nhiem_vu_do_an_hoc_phan_Dytava}
 %      \let\DytavaTaskEmbedded\undefined
 %    Khi chèn, tờ nhiệm vụ kế thừa phông, lề và cách đánh số trang của report.
-%    Điền ngày thực hiện và ngày xác nhận trước khi in, ký.
 
 \ifdefined\DytavaTaskEmbedded
   \let\DytavaTaskBegin\relax
@@ -29,6 +28,11 @@
 \DytavaTaskBegin
 
 \clearpage
+\ifdefined\DytavaTaskEmbedded
+  \phantomsection
+  \addcontentsline{toc}{chapter}{TỜ NHIỆM VỤ}%
+  \markboth{TỜ NHIỆM VỤ}{TỜ NHIỆM VỤ}%
+\fi
 \begingroup
 \normalfont\rmfamily
 \linespread{1}\fontsize{12pt}{14.2pt}\selectfont
@@ -37,17 +41,17 @@
 \setlength{\emergencystretch}{2em}
 \raggedbottom
 
-% Thông tin có thể điều chỉnh.
-\newcommand{\DytavaStudent}{NGUYỄN MINH TRÚC}
-\newcommand{\DytavaStudentID}{2400003987}
-\newcommand{\DytavaClass}{24DTH2A}
-\newcommand{\DytavaMajor}{Hệ thống Thông tin}
-\newcommand{\DytavaCourse}{Lập trình thiết bị di động}
-\newcommand{\DytavaSupervisor}{ThS. Lý Quang Vinh}
-\newcommand{\DytavaProjectTitle}{Xây dựng ứng dụng hỗ trợ so sánh và phát hiện sai khác dữ liệu bảng tính trên thiết bị di động bằng Flutter}
-\newcommand{\DytavaStartDate}{\ldots/\ldots/2026}
-\newcommand{\DytavaEndDate}{\ldots/\ldots/2026}
-\newcommand{\DytavaSignDate}{TP. Hồ Chí Minh, ngày \ldots{} tháng \ldots{} năm 2026}
+% Thông tin có thể điều chỉnh (dùng \providecommand để nhận cấu hình từ main.tex nếu có).
+\providecommand{\DytavaStudent}{NGUYỄN MINH TRÚC}
+\providecommand{\DytavaStudentID}{2400003987}
+\providecommand{\DytavaClass}{24DTH2A}
+\providecommand{\DytavaMajor}{Hệ thống Thông tin}
+\providecommand{\DytavaCourse}{Lập trình thiết bị di động}
+\providecommand{\DytavaSupervisor}{ThS. Lý Quang Vinh}
+\providecommand{\DytavaProjectTitle}{Xây dựng ứng dụng hỗ trợ so sánh và phát hiện sai khác dữ liệu bảng tính trên thiết bị di động bằng Flutter}
+\providecommand{\DytavaStartDate}{22/10/2026}
+\providecommand{\DytavaEndDate}{18/12/2026}
+\providecommand{\DytavaSignDate}{TP. Hồ Chí Minh, ngày 18 tháng 12 năm 2026}
 \newcommand{\DytavaSection}[1]{\par\vspace{3pt}\noindent\textbf{#1}\par\nopagebreak}
 \newenvironment{DytavaTaskList}
   {\begin{list}{\textendash}{%
@@ -85,10 +89,7 @@
   \fontsize{15pt}{18pt}\bfseries
   NHIỆM VỤ ĐỒ ÁN HỌC PHẦN\par
 }
-{\centering\fontsize{11pt}{13pt}\selectfont
-  \textit{(Sinh viên đính kèm tờ này vào báo cáo)}\par
-}
-\vspace{4pt}
+\vspace{6pt}
 
 % Thông tin sinh viên và đề tài.
 \noindent\begin{minipage}[t]{0.58\textwidth}

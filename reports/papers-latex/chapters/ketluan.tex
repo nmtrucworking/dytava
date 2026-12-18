@@ -1,17 +1,25 @@
 \unnumberedchapter{KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN}
 
-Dytava 1.0.0 là bản đóng gói Android sử dụng Flutter, hướng đến việc đối
-chiếu hai nguồn dữ liệu bảng. Qua khảo sát APK, báo cáo nhận diện được
-quy trình chọn nguồn, xem trước, ghép trang và cột, ghép hàng, thiết lập
-quy tắc, phân loại kết quả, truy vết, xuất báo cáo và lưu lịch sử. Nhóm
-nhận dạng ảnh có thành phần xử lý chữ, tổ chức cấu trúc và rà soát trước
-khi sử dụng dữ liệu. Cấu trúc cơ sở dữ liệu thể hiện việc lưu phiên, kết
-quả ô, hàng ghép, thay đổi cấu trúc và bản ghi chưa xác định.
+Đề tài đã hoàn thành việc nghiên cứu, phân tích, thiết kế và xây dựng ứng
+dụng di động Dytava 1.0.0 trên nền tảng Android bằng Flutter và Dart nhằm
+giải quyết bài toán đối chiếu dữ liệu bảng tính ngay trên thiết bị cá nhân.
+Ứng dụng cung cấp quy trình khép kín từ tiếp nhận nguồn đa định dạng (XLSX,
+CSV, TSV, TXT, JSON và hình ảnh qua OCR), xem trước, ánh xạ trang tính và
+trường dữ liệu, ghép bản ghi lai (HSRA), chuẩn hóa và so sánh ngữ nghĩa bằng
+số học thập phân, phân loại bốn trạng thái ô tách biệt với thay đổi cấu trúc,
+đến truy vết bằng chứng sai khác, kết xuất bốn định dạng báo cáo (PDF tổng
+hợp, PDF hợp nhất, CSV, JSON) và lưu trữ lịch sử cục bộ trên SQLite.
 
-Kết quả của đề tài ở phạm vi tài liệu là mô hình nghiệp vụ, đặc tả chức
-năng, sơ đồ thiết kế phục dựng, mô tả thành phần triển khai và bộ kiểm
-thử có đáp án kỳ vọng. Việc xác nhận độ chính xác, hiệu năng và tính ổn
-định của sản phẩm vẫn cần kiểm thử động. Hướng hoàn thiện ưu tiên các
-trường hợp khóa trùng, sai kiểu dữ liệu, OCR có ô không chắc chắn, báo
-cáo cũ và lưu giữ dữ liệu. Sau đó mới mở rộng phạm vi hỗ trợ định dạng
-hoặc nền tảng.
+Về mặt kỹ thuật, kiến trúc phân tầng tách biệt gói lõi
+\code{excelcompare\_core} và mô-đun tái dựng bảng OCR có kiểm soát rủi ro,
+kết hợp các ngưỡng ngân sách tính toán và biên nhận rà soát SHA-256, giúp hệ
+thống vận hành ổn định trên thiết bị di động mà không suy diễn kết quả khi dữ
+liệu đầu vào mơ hồ. Chất lượng hệ thống đã được kiểm chứng thông qua 237 bài
+kiểm thử tự động đạt trên các mô-đun cốt lõi, đối chứng với bộ dữ liệu chuẩn
+và kiểm định toàn vẹn gói phát hành APK.
+
+Trong giai đoạn tiếp theo, sản phẩm định hướng mở rộng đóng gói đa kiến trúc
+(bổ sung \code{armeabi-v7a}, \code{x86\_64} và phiên bản iOS), hỗ trợ kết
+xuất sổ tính XLSX đánh dấu màu sai khác trực tiếp, tích hợp mô hình học sâu
+nhận dạng cấu trúc bảng phức tạp ngay trên thiết bị và mở rộng thử nghiệm
+hiệu năng thực địa trên nhiều phân khúc phần cứng khác nhau.

@@ -3,9 +3,8 @@
 
 Phụ lục này trình bày đặc tả kỹ thuật đầy đủ của các thuật toán cốt lõi được tóm tắt tại Mục~\ref{sec:thuattoan}, theo cấu trúc thống nhất gồm mô hình hóa bài toán, phương pháp xử lý, công thức toán học, điều kiện quyết định, mã giả thuật toán và phân tích độ phức tạp.
 
-\textbf{Ghi chú về phạm vi và phương pháp xác minh.} Các cơ chế HSRA, chuẩn hóa ngữ nghĩa và tái dựng bảng OCR là những phương pháp tích hợp kỹ thuật được thiết kế cho Dytava dựa trên các thuật toán nền tảng đã công bố (LIS, Needleman--Wunsch, LCS, Levenshtein, Homography, Disjoint Set Union). Đặc tả dưới đây được tổng hợp từ mã nguồn tham chiếu tại commit \code{5468f4082bfdcaa08a667b5b4f2eb7b4e394f189} kết hợp đối chứng dấu vết trong bản APK khảo sát; các mã giả biểu diễn trừu tượng luồng thuật toán thay vì sao chép từng câu lệnh Dart, và các nhánh biên dịch tùy chọn (như SLANet) không mặc định được xem là đang kích hoạt trong bản nhị phân nếu chưa kiểm chứng cấu hình build. Nội dung tập trung vào các thuật toán nghiệp vụ đối chiếu và OCR, không đi sâu vào chi tiết nội bộ của thư viện đọc định dạng bên thứ ba, bộ truy vấn SQLite hay trình kết xuất tệp báo cáo.
+\textbf{Ghi chú về phạm vi đặc tả.} Các cơ chế HSRA, chuẩn hóa ngữ nghĩa và tái dựng bảng OCR là những phương pháp tích hợp kỹ thuật được thiết kế cho Dytava dựa trên các thuật toán nền tảng đã công bố (LIS, Needleman--Wunsch, LCS, Levenshtein, Homography, Disjoint Set Union). Đặc tả dưới đây phản ánh trực tiếp mã nguồn phiên bản phát hành trên nhánh \code{main} của dự án; các mã giả biểu diễn trừu tượng luồng xử lý thuật toán thay vì sao chép từng câu lệnh Dart, và nhánh biên dịch tùy chọn \code{dytavaPaddleOcr} (SLANet) được tắt trong cấu hình đóng gói chuẩn. Nội dung tập trung vào các thuật toán nghiệp vụ đối chiếu và OCR, không đi sâu vào chi tiết nội bộ của thư viện đọc định dạng bên thứ ba, bộ truy vấn SQLite hay trình kết xuất tệp báo cáo.
 
-\FloatBarrier
 % =====================================================================
 \section{Thuật toán ánh xạ và ghép bản ghi (HSRA)}
 \label{app:hsra}
@@ -232,7 +231,7 @@ Những đoạn vượt ngân sách được đánh dấu chưa xác định, kh
 
 Quy trình tổng hợp của HSRA được trình bày tại Thuật toán~\ref{alg:hsra}. Trong đó, \textsc{ResolveWorksheetPairs} có thể tạo cặp gồm một worksheet và một phía không tồn tại; \textsc{ResolveScopedConfiguration} duy trì cấu hình chính đối với cặp xem trước và suy luận cấu hình riêng cho các cặp còn lại; nhánh so sánh theo địa chỉ ô gốc không đi qua bước ghép bản ghi thông thường.
 
-\begin{algorithm}[htbp]
+\begin{algorithm}[!htb]
 \caption{Hybrid Schema Mapping and Record Alignment (HSRA)}
 \label{alg:hsra}
 \small
@@ -281,7 +280,6 @@ Quy trình tổng hợp của HSRA được trình bày tại Thuật toán~\ref
 
 \noindent\emph{Thành phần mã nguồn tham chiếu:} \codepath{mobile/lib/domain/smart_proposal_engine.dart}, \codepath{packages/excelcompare_core/lib/src/sheet_mapping.dart}, \codepath{mobile/lib/infrastructure/mobile_comparison_port.dart}.
 
-\FloatBarrier
 % =====================================================================
 \section{Thuật toán chuẩn hóa và so sánh ngữ nghĩa}
 \label{app:semantic}
@@ -428,7 +426,7 @@ Nếu thiếu dữ liệu nhị phân hoặc định dạng không được hỗ
 
 Thuật toán~\ref{alg:semantic} mô tả luồng phân phối và đối chiếu giá trị ô. Nhánh \textsc{AutoSemanticCompare} kiểm tra tuần tự nội dung đặc biệt, tính hợp lệ của dung sai, trạng thái rà soát OCR, giá trị nguyên bản và các quy tắc chuẩn hóa theo thứ tự ưu tiên của \code{WebCellEngine}.
 
-\begin{algorithm}[htbp]
+\begin{algorithm}[!htb]
 \caption{Semantic and Spreadsheet Value Comparison}
 \label{alg:semantic}
 \small
@@ -462,7 +460,6 @@ Thuật toán~\ref{alg:semantic} mô tả luồng phân phối và đối chiế
 
 \noindent\emph{Thành phần mã nguồn tham chiếu:} \codepath{packages/excelcompare_core/lib/src/web_comparison.dart}, \codepath{packages/excelcompare_core/lib/src/semantic_poc.dart}.
 
-\FloatBarrier
 % =====================================================================
 \section{Thuật toán phát hiện và phân loại sai khác}
 \label{app:classify}
@@ -535,7 +532,7 @@ trong đó $\operatorname{ValidKind}(a,b)$ yêu cầu cả hai ô không thuộc
 
 Thuật toán~\ref{alg:classify} đặc tả quy trình phân loại đa cấp cho nhánh đối chiếu bản ghi.
 
-\begin{algorithm}[htbp]
+\begin{algorithm}[!htb]
 \caption{Multi-level Difference Classification}
 \label{alg:classify}
 \small
@@ -570,7 +567,6 @@ Thuật toán~\ref{alg:classify} đặc tả quy trình phân loại đa cấp c
 
 \noindent\emph{Thành phần mã nguồn tham chiếu:} \codepath{mobile/lib/infrastructure/mobile_comparison_port.dart}, \codepath{mobile/lib/infrastructure/worksheet_cell_comparison.dart}.
 
-\FloatBarrier
 % =====================================================================
 \section{Thuật toán phân tích sai khác văn bản}
 \label{app:textdiff}
@@ -589,7 +585,7 @@ q &= \max\bigl\{\, k : 0 \le k \le \min(n-p, m-p) \ \land\ x_{n-i+1} = y_{m-i+1}
 \end{equation}
 Hai vùng sai khác liên tục theo chỉ số từ $1$ (bao gồm hai đầu) là $\Delta_X = X[p+1 : n-q]$ và $\Delta_Y = Y[p+1 : m-q]$, với vị trí sai khác đầu tiên $\operatorname{Position}_{\mathrm{diff}} = p + 1$ (Hình~\ref{fig:e-prefix-suffix}). Nếu có nhiều điểm thay đổi rời rạc bên trong chuỗi, chúng được gom chung vào lát cắt này thay vì liệt kê chuỗi phép biến đổi tối thiểu.
 
-\begin{figure}[htbp]
+\begin{figure}[!htb]
 \centering
 \begin{tikzpicture}[font=\small]
   \draw[fill=gray!12] (0,1.0) rectangle (3.0,1.6) node[midway] {Tiền tố chung ($p$)};
@@ -656,7 +652,7 @@ với $\bot$ biểu thị trường hợp vượt ngân sách $10^6$ phép tính
 
 Thuật toán~\ref{alg:textdiff} tổng hợp ba cơ chế phân tích sai khác văn bản (trong triển khai thực tế, từng thành phần có thể được gọi độc lập theo yêu cầu hiển thị màn hình chi tiết).
 
-\begin{algorithm}[htbp]
+\begin{algorithm}[!htb]
 \caption{Detailed Text Difference Analysis}
 \label{alg:textdiff}
 \small
@@ -687,7 +683,6 @@ Thuật toán~\ref{alg:textdiff} tổng hợp ba cơ chế phân tích sai khác
 
 \noindent\emph{Thành phần mã nguồn tham chiếu:} \codepath{mobile/lib/domain/text_difference.dart}, \codepath{mobile/lib/domain/word_difference.dart}.
 
-\FloatBarrier
 % =====================================================================
 \section{Thuật toán thống kê và tổng hợp kết quả}
 \label{app:aggregate}
@@ -721,7 +716,7 @@ R_{\mathrm{agreement}} &=
 \end{cases}
 \end{aligned}
 \end{equation}
-Trong mã nguồn, hai trường \code{exactRate} và \code{agreementRate} lưu giá trị thực trong đoạn $[0,1]$ và quy đổi sang phần trăm khi hiển thị. Bảng~\ref{tab:e-rate-example} minh họa cách thống kê trên $1.000$ kết quả đối chiếu giả định (không phải số liệu kiểm thử APK), cho $R_{\mathrm{exact}} = 85{,}0\%$ và $R_{\mathrm{agreement}} = 97{,}0\%$. Cần phân biệt $R_{\mathrm{agreement}}$ với độ chính xác dự báo (\emph{Accuracy}) của thuật toán: chỉ số này đo mức độ thống nhất giữa hai nguồn theo chính sách đối chiếu, không đo tỷ lệ dự đoán đúng của bộ phân loại.
+Trong mã nguồn, hai trường \code{exactRate} và \code{agreementRate} lưu giá trị thực trong đoạn $[0,1]$ và quy đổi sang phần trăm khi hiển thị. Bảng~\ref{tab:e-rate-example} minh họa cách thống kê trên một tập $1.000$ kết quả đối chiếu ô mẫu, cho $R_{\mathrm{exact}} = 85{,}0\%$ và $R_{\mathrm{agreement}} = 97{,}0\%$. Cần phân biệt $R_{\mathrm{agreement}}$ với độ chính xác dự báo (\emph{Accuracy}) của thuật toán: chỉ số này đo mức độ thống nhất giữa hai nguồn theo chính sách đối chiếu, không đo tỷ lệ dự đoán đúng của bộ phân loại.
 
 \begin{longtable}{@{}L{0.34}C{0.33}C{0.33}@{}}
 \caption{Ví dụ minh họa thống kê với $1.000$ kết quả đối chiếu ô giả định}\label{tab:e-rate-example}\\
@@ -761,7 +756,7 @@ Như vậy, $R_{\mathrm{agreement}}$ toàn workbook được tính theo tổng t
 
 Quy trình tổng hợp kết quả đa worksheet được mô tả tại Thuật toán~\ref{alg:aggregate}.
 
-\begin{algorithm}[htbp]
+\begin{algorithm}[!htb]
 \caption{Comparison Result Aggregation}
 \label{alg:aggregate}
 \small
@@ -793,7 +788,6 @@ Quy trình tổng hợp kết quả đa worksheet được mô tả tại Thuậ
 
 \noindent\emph{Thành phần mã nguồn tham chiếu:} \codepath{mobile/lib/domain/workflow.dart} (lớp \code{ComparisonResult}).
 
-\FloatBarrier
 % =====================================================================
 \section{Thuật toán xử lý ảnh và tái dựng bảng OCR}
 \label{app:ocr}
@@ -832,7 +826,7 @@ y = \frac{h_{21}u + h_{22}v + h_{23}}{h_{31}u + h_{32}v + 1}.
 \end{equation}
 Giá trị điểm ảnh đầu ra được tính bằng nội suy song tuyến tính (\emph{bilinear interpolation}), đồng thời phép ánh xạ ngược được giữ lại để truy vết tọa độ từng ô về ảnh gốc.
 
-\begin{figure}[htbp]
+\begin{figure}[!htb]
 \centering
 \begin{tikzpicture}[font=\small, arr/.style={-{Stealth[length=2.2mm]}, semithick}]
   % Ảnh nghiêng
@@ -859,7 +853,7 @@ Giá trị điểm ảnh đầu ra được tính bằng nội suy song tuyến 
 
 Để tránh thu nhỏ ảnh độ phân giải cao làm mất nét chữ nhỏ, hệ thống chia ảnh thành các vùng con có biên chồng lấn theo tham số mặc định ở Bảng~\ref{tab:e-tiling} (Hình~\ref{fig:e-tiling}).
 
-\begin{table}[htbp]
+\begin{table}[!htb]
 \centering
 \caption{Tham số mặc định của cơ chế phân vùng ảnh thích ứng}\label{tab:e-tiling}
 \begin{tabular}{@{}L{0.62}L{0.38}@{}}
@@ -975,7 +969,7 @@ Với hộp bao token $B_t$ và vùng ô $C_j$, tỷ lệ bao phủ là $a(t,j) 
 \end{equation}
 Bộ định tuyến thích ứng (\code{AdaptiveRouter}) lựa chọn phương án tái dựng theo sơ đồ Hình~\ref{fig:e-router} và Bảng~\ref{tab:e-router}.
 
-\begin{figure}[htbp]
+\begin{figure}[!htb]
 \centering
 \begin{tikzpicture}[
   font=\small,
@@ -1078,7 +1072,7 @@ Timeout áp dụng cho từng giai đoạn xử lý & $30$~giây \\
 
 Toàn bộ luồng xử lý ảnh và tái dựng bảng được tổng hợp trong Thuật toán~\ref{alg:ocr}, với danh sách tệp mã nguồn tham chiếu tương ứng ở Bảng~\ref{tab:e-ocr-files}.
 
-\begin{algorithm}[htbp]
+\begin{algorithm}[!htb]
 \caption{Adaptive OCR and Table Reconstruction}
 \label{alg:ocr}
 \small
@@ -1138,7 +1132,6 @@ Kiểm tra rủi ro ngữ nghĩa & \codepath{mobile/lib/ocr/domain/semantic_risk
 Xác thực biên nhận rà soát & \codepath{mobile/lib/ocr/domain/ocr_review_validator.dart} \\
 \end{longtable}
 
-\FloatBarrier
 % =====================================================================
 \section{Phân tích độ phức tạp thuật toán}
 \label{app:complexity}
@@ -1286,3 +1279,4 @@ Image Preprocessing & $O(HW)$ đối với phép duyệt điểm ảnh \\
 OCR Row Grouping & $O(T^2)$ trong trường hợp xấu nhất \\
 OCR Cell Assignment & $O(TG)$ trong trường hợp xấu nhất \\
 \end{longtable}
+\FloatBarrier

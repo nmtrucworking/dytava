@@ -7,8 +7,51 @@
 \usepackage[no-math]{fontspec}
 \usepackage[vietnamese]{babel}
 \usepackage{amsmath,mathtools}
-\setmainfont{Times New Roman}[SmallCapsFont={texgyretermes-regular.otf},SmallCapsFeatures={Letters=SmallCaps}]
-\setmonofont{Menlo}[Scale=0.85]
+% Phông chữ chính & đơn cách: ưu tiên Times New Roman / Menlo (macOS, Windows),
+% tự động chuyển sang họ phông tương đương chuẩn TeX Live (Overleaf, Linux)
+\IfFontExistsTF{Times New Roman}{%
+  \setmainfont{Times New Roman}[
+    SmallCapsFont={texgyretermes-regular.otf},
+    SmallCapsFeatures={Letters=SmallCaps}]%
+}{%
+  \IfFontExistsTF{TeX Gyre Termes}{%
+    \setmainfont{TeX Gyre Termes}%
+  }{%
+    \IfFontExistsTF{Liberation Serif}{%
+      \setmainfont{Liberation Serif}[
+        SmallCapsFont={texgyretermes-regular.otf},
+        SmallCapsFeatures={Letters=SmallCaps}]%
+    }{%
+      \setmainfont{texgyretermes}[
+        Extension=.otf,
+        UprightFont=*-regular,
+        BoldFont=*-bold,
+        ItalicFont=*-italic,
+        BoldItalicFont=*-bolditalic,
+        SmallCapsFont=*-regular,
+        SmallCapsFeatures={Letters=SmallCaps}]%
+    }%
+  }%
+}
+\IfFontExistsTF{Menlo}{%
+  \setmonofont{Menlo}[Scale=0.85]%
+}{%
+  \IfFontExistsTF{DejaVu Sans Mono}{%
+    \setmonofont{DejaVu Sans Mono}[Scale=0.85]%
+  }{%
+    \IfFontExistsTF{Liberation Mono}{%
+      \setmonofont{Liberation Mono}[Scale=0.85]%
+    }{%
+      \setmonofont{texgyrecursor}[
+        Extension=.otf,
+        UprightFont=*-regular,
+        BoldFont=*-bold,
+        ItalicFont=*-italic,
+        BoldItalicFont=*-bolditalic,
+        Scale=0.90]%
+    }%
+  }%
+}
 % Phông toán: newtxmath — bộ ký hiệu toán đồng bộ với Times (dùng trong mẫu IEEE, Elsevier...)
 % Chữ La-tinh nghiêng trong công thức, \mathrm, toán tử (max, min, log) đều theo cùng một kiểu.
 \usepackage[varvw]{newtxmath}
@@ -53,21 +96,38 @@
 \setlength{\LTpost}{6pt}
 % Khắc phục tương thích longtable với LaTeX2e >= 2025-11-01 (cơ chế mark dùng \vsplit trên \@cclv
 % báo "ignored: Infinite glue shrinkage found in box being split" do \vss chứa minus 1fil)
+% đồng thời ngăn ngắt trang mồ côi ngay sau tiêu đề \section trước longtable.
 \makeatletter
 \patchcmd{\LT@output}{\vss}{\vskip\z@\@plus 1fil\@minus\textheight}{}{}
 \patchcmd{\LT@output}{\vss}{\vskip\z@\@plus 1fil\@minus\textheight}{}{}
+\patchcmd{\LT@start}{\penalty\z@}{\if@nobreak\nobreak\else\penalty\z@\fi}{}{}
 \makeatother
 
 % ---------------- Hình ảnh ----------------
 \usepackage{graphicx}
 \usepackage{float}
 \usepackage{placeins}
+\usepackage{pdflscape}
+\usepackage{afterpage}
 \usepackage{subcaption}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning,shapes.geometric,calc,fit}
 \graphicspath{{figures/}}
 % Dòng ghi nguồn dưới hình
 \newcommand{\figsource}[1]{\par\vspace{-2pt}{\centering\small\itshape #1\par}}
+
+% Điều chỉnh tham số float để hạn chế khoảng trắng lớn cuối trang / trang float đơn lẻ
+\raggedbottom
+\renewcommand{\topfraction}{0.92}
+\renewcommand{\bottomfraction}{0.85}
+\renewcommand{\textfraction}{0.06}
+\renewcommand{\floatpagefraction}{0.78}
+\setcounter{topnumber}{3}
+\setcounter{bottomnumber}{2}
+\setcounter{totalnumber}{4}
+\setlength{\textfloatsep}{10pt plus 3pt minus 2pt}
+\setlength{\floatsep}{8pt plus 2pt minus 2pt}
+\setlength{\intextsep}{10pt plus 3pt minus 2pt}
 
 % ---------------- Chú thích (caption) ----------------
 \usepackage{caption}
@@ -89,6 +149,7 @@
 \algdef{SE}[SWITCH]{Switch}{EndSwitch}[1]{\algorithmicswitch\ #1\ \algorithmicdo}{\algorithmicend\ \algorithmicswitch}
 \algdef{SE}[CASE]{Case}{EndCase}[1]{\algorithmiccase\ #1:}{\algorithmicend\ \algorithmiccase}
 \algtext*{EndCase}
+\AddToHook{env/algorithmic/begin}{\setstretch{1.05}}
 
 % ---------------- Mã lệnh ----------------
 \usepackage{listings}
@@ -127,6 +188,8 @@
 \setlength{\cfttabnumwidth}{5.5em}
 \setlength{\cftfigindent}{0pt}
 \setlength{\cfttabindent}{0pt}
+\setlength{\cftbeforefigskip}{1pt}
+\setlength{\cftbeforetabskip}{1pt}
 % Tiêu đề Mục lục / Danh mục: căn giữa, cỡ như tiêu đề chương
 \renewcommand{\cfttoctitlefont}{\hfill\bfseries\fontsize{16}{20}\selectfont}
 \renewcommand{\cftaftertoctitle}{\hfill}

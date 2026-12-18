@@ -4,60 +4,96 @@
 \section{Hướng dẫn cài đặt và thao tác chi tiết}
 
 \begin{enumerate}[label=\arabic*.,leftmargin=*]
-\item \textbf{Chuẩn bị thiết bị:} Android API 24 trở lên (Android 7.0), ABI ARM64 và
-đủ dung lượng lưu trữ. Kiểm tra nguồn APK trước khi cài. Chuẩn bị hai
-bảng A và B; xác định bản mốc và bản cập nhật.
+\item \textbf{Chuẩn bị thiết bị:} thiết bị Android phiên bản 7.0 (API 24) trở
+lên sử dụng kiến trúc ARM64 và còn đủ dung lượng lưu trữ cục bộ. Chuẩn bị
+hai nguồn bảng tính cần đối chiếu, xác định rõ bản gốc làm mốc (nguồn A) và
+bản cập nhật đem đối chiếu (nguồn B).
 
-\item \textbf{Cài đặt:} mở APK từ trình quản lý tệp; nếu Android yêu cầu, cho phép
-cài đặt từ ứng dụng nguồn đáng tin cậy. Với ADB, kết nối thiết bị đã bật
-gỡ lỗi USB, chạy \code{adb devices}, sau đó
-\code{adb install -r "dytava-v1.0.0(1).apk"}. Nếu báo lỗi chữ ký hoặc ABI, dừng và
-kiểm tra gói cài.
+\item \textbf{Cài đặt ứng dụng:} mở tệp APK từ trình quản lý tệp trên thiết
+bị và cấp quyền cài đặt từ nguồn tin cậy nếu hệ điều hành yêu cầu. Khi cài
+đặt qua máy tính bằng ADB trên thiết bị đã bật gỡ lỗi USB, kiểm tra kết nối
+bằng lệnh \code{adb devices} rồi chạy
+\code{adb install -r "dytava-v1.0.0(1).apk"}.
 
-\item \textbf{Khởi chạy và nhập dữ liệu:} mở Dytava, bắt đầu phiên đối chiếu; chọn
-tệp A và B theo đúng hướng. Dùng bộ dữ liệu tại Phụ lục~\ref{app:kiemthu} để thực hành.
-Với XLSX, xác nhận trang tính; đối với CSV/TSV/JSON, kiểm tra cách ứng
-dụng diễn giải cấu trúc.
+\item \textbf{Khởi chạy và nhập dữ liệu:} mở ứng dụng Dytava, nhấn nút bắt
+đầu đối chiếu và lần lượt chọn nguồn A, nguồn B thông qua trình chọn tệp hệ
+thống hoặc chức năng quét ảnh bảng (\emph{Scan Image}). Có thể sử dụng bộ dữ
+liệu mẫu tại Phụ lục~\ref{app:kiemthu} để kiểm chứng nhanh luồng thao tác.
 
-\item \textbf{Xem trước và cấu hình:} kiểm tra tiêu đề, hàng/cột, ghép trang Kho và
-cột tương ứng; chọn Mã làm khóa đối với bộ mẫu. Chọn kiểu logic và quy
-tắc cho Tên và Số lượng; không dùng dung sai cho khóa. Xử lý khóa trùng
-hoặc thiếu trước khi xác nhận nếu cần.
+\item \textbf{Xem trước và cấu hình đối chiếu:} kiểm tra danh sách trang tính
+đã ghép, hàng tiêu đề và ánh xạ trường dữ liệu. Lựa chọn phương thức ghép
+bản ghi phù hợp (theo khóa định danh, căn chỉnh trình tự hoặc theo vị trí),
+chọn kiểu dữ liệu ngữ nghĩa và quy tắc chuẩn hóa/dung sai cho từng trường.
 
-\item \textbf{Thực hiện và đọc kết quả:} chạy đối chiếu, kiểm tra thống kê và danh
-sách sai khác. Với bộ mẫu, mở chi tiết số lượng P01 (C2 ở A, C3 ở B); so
-kết quả với Bảng~\ref{tab:ketquachuan}. Tách hàng thêm/bớt khỏi ô thay đổi. Chọn định dạng
-và phạm vi xuất; mở tệp đã tạo để kiểm tra lại.
+\item \textbf{Thực thi và tra cứu sai khác:} nhấn chạy đối chiếu, theo dõi
+tiến trình và kiểm tra tỷ lệ đồng thuận cùng bộ đếm trạng thái trên màn hình
+kết quả. Sử dụng bộ lọc theo trang tính, loại thay đổi hoặc chuyển sang chế
+độ bảng song song A/B; chạm vào từng mục sai khác để xem tọa độ nguồn, giá
+trị hai phía, mã quy tắc và xuất báo cáo ra PDF, CSV hoặc JSON.
 
-\item \textbf{Nhập từ ảnh:} chọn ảnh bảng, chỉnh vùng và phối cảnh nếu có; kiểm tra
-hàng/cột, rà soát ký tự, số và dấu tiếng Việt trước khi xác nhận. Không
-dùng OCR chưa rà soát để kết luận sai khác quan trọng. Sau khi xác nhận
-bảng, thực hiện lại quy trình từ bước cấu hình.
+\item \textbf{Nhập bảng từ hình ảnh (OCR):} chọn ảnh chụp rõ nét, căn chỉnh
+vùng bảng, kiểm tra lưới hàng/cột được tái dựng và rà soát kỹ các ô có cảnh
+báo độ tin cậy thấp, dấu tiếng Việt hoặc định dạng số trước khi xác nhận đưa
+vào phiên đối chiếu.
 
-\item \textbf{Lịch sử và xử lý sự cố:} mở phiên còn dữ liệu, xem lại báo cáo hoặc
-xóa phiên khi cần. Nếu phiên chỉ còn thống kê hoặc thay đổi cấu hình,
-nhập lại và chạy lại. Nếu tệp lỗi, kiểm tra định dạng, quyền truy cập và
-cấu trúc. Sao lưu báo cáo cần giữ trước khi gỡ ứng dụng.
+\item \textbf{Quản lý lịch sử và quyền riêng tư:} mở danh sách phiên gần đây
+để tra cứu lại kết quả hoặc xóa phiên khi không còn nhu cầu. Trong mục cài
+đặt \emph{Storage \& data} và \emph{Privacy}, người dùng có thể bật/tắt tự
+động lưu lịch sử, bật/tắt lưu văn bản ô hoặc xóa toàn bộ dữ liệu đã lưu trên
+thiết bị.
 \end{enumerate}
 
-\section{Tài liệu hướng dẫn sử dụng đầy đủ bằng hình ảnh}
+\section{Minh họa giao diện thao tác trên ứng dụng}
 \label{sec:hdsd-hinhanh}
 
-Tài liệu HDSD gốc được bố trí tại mục này theo thứ tự trang PDF. Chèn
-mỗi trang đã chuyển thành ảnh theo chiều dọc A4, giữ nguyên tỷ lệ và nội
-dung; ưu tiên một ảnh trên một trang. Các ảnh hướng dẫn là tài liệu thao
-tác, không thay thế minh chứng kiểm thử động tại Phụ lục~\ref{app:kiemthu}.
+Hình~\ref{fig:G.1} trình bày chuỗi màn hình giao diện thực tế của ứng dụng
+Dytava 1.0.0 theo đúng trình tự thao tác từ trang chủ, chọn nguồn, ghép cặp
+trang tính, theo dõi tiến trình đối chiếu đến tra cứu kết quả, xem chi tiết
+sai khác và quản lý lưu trữ, quyền riêng tư cục bộ.
 
-\begin{center}
-\emph{[VỊ TRÍ CHÈN ẢNH HDSD -- TRANG 01 VÀ CÁC TRANG TIẾP THEO]}
-\end{center}
+\begin{figure}[!htbp]
+\centering
+\begin{subfigure}[t]{0.47\linewidth}\centering
+\includegraphics[width=0.88\linewidth,height=0.36\textheight,keepaspectratio]{figures/hdsd/hdsd_01_home.png}
+\caption{Trang chủ và danh sách phiên gần đây}\label{fig:G.1a}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.47\linewidth}\centering
+\includegraphics[width=0.88\linewidth,height=0.36\textheight,keepaspectratio]{figures/hdsd/hdsd_02_choose_source.png}
+\caption{Chọn tệp bảng tính hoặc quét ảnh OCR}\label{fig:G.1b}
+\end{subfigure}
 
-% Cách chèn: đặt ảnh vào figures/hdsd/ rồi bỏ chú thích các dòng dưới, ví dụ:
-% \begin{figure}[p]
-%   \centering
-%   \includegraphics[width=\linewidth,height=0.9\textheight,keepaspectratio]{figures/hdsd/trang01.png}
-%   \caption{Hướng dẫn sử dụng -- trang 1}
-% \end{figure}
-% Hoặc chèn trực tiếp tệp PDF HDSD bằng gói pdfpages:
-%   \usepackage{pdfpages}   (thêm vào preamble.tex)
-%   \includepdf[pages=-]{figures/hdsd/HDSD.pdf}
+\vspace{4mm}
+\begin{subfigure}[t]{0.47\linewidth}\centering
+\includegraphics[width=0.88\linewidth,height=0.36\textheight,keepaspectratio]{figures/hdsd/hdsd_03_import_paired.png}
+\caption{Xác nhận hai nguồn A/B và ghép trang tính}\label{fig:G.1c}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.47\linewidth}\centering
+\includegraphics[width=0.88\linewidth,height=0.36\textheight,keepaspectratio]{figures/hdsd/hdsd_04_comparing.png}
+\caption{Màn hình theo dõi tiến trình đối chiếu}\label{fig:G.1d}
+\end{subfigure}
+\caption{Giao diện thao tác thực tế trên ứng dụng Dytava 1.0.0}\label{fig:G.1}
+\end{figure}
+
+\begin{figure}[!htbp]
+\ContinuedFloat
+\centering
+\begin{subfigure}[t]{0.47\linewidth}\centering
+\includegraphics[width=0.88\linewidth,height=0.37\textheight,keepaspectratio]{figures/hdsd/hdsd_05_results_summary.png}
+\caption{Tổng quan kết quả, bộ lọc và nút xuất báo cáo}\label{fig:G.1e}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.47\linewidth}\centering
+\includegraphics[width=0.88\linewidth,height=0.37\textheight,keepaspectratio]{figures/hdsd/hdsd_06_table_view.png}
+\caption{Chế độ đối chiếu bảng song song Nguồn A/B}\label{fig:G.1f}
+\end{subfigure}
+
+\vspace{4mm}
+\begin{subfigure}[t]{0.47\linewidth}\centering
+\includegraphics[width=0.88\linewidth,height=0.37\textheight,keepaspectratio]{figures/hdsd/hdsd_07_change_detail.png}
+\caption{Màn hình chi tiết bằng chứng sai khác cấp ô}\label{fig:G.1g}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.47\linewidth}\centering
+\includegraphics[width=0.88\linewidth,height=0.37\textheight,keepaspectratio]{figures/hdsd/hdsd_08_storage_privacy.png}
+\caption{Quản lý dung lượng lưu trữ và quyền riêng tư}\label{fig:G.1h}
+\end{subfigure}
+\caption[]{Giao diện thao tác thực tế trên ứng dụng Dytava 1.0.0 (tiếp theo)}
+\end{figure}

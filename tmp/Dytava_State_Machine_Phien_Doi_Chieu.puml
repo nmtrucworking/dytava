@@ -1,0 +1,66 @@
+@startuml
+' Dytava main 1d08a946a5b40b35561d6eaf8df2617e7ff711d1
+' UML state machine at session level; preparation/ready and composites are derived.
+hide empty description
+skinparam shadowing false
+skinparam backgroundColor white
+skinparam state {
+  BackgroundColor #F4F8FC
+  BorderColor #254765
+  ArrowColor #254765
+  FontColor #17324D
+  FontName "Noto Sans"
+}
+title Sơ đồ trạng thái phiên đối chiếu
+[*] --> Active
+state "Phiên đối chiếu đang hoạt động" as Active {
+  [*] --> Prep
+  state "Chuẩn bị nguồn và cấu hình" as Prep
+  Prep : Kiểm tra nguồn và các xác nhận bắt buộc
+  Prep : Chọn/nhập nguồn, xác nhận OCR, ánh xạ và quy tắc
+  state "Sẵn sàng đối chiếu" as Ready
+  Ready : [startBlockers.isEmpty]
+  Prep --> Ready : kiểm tra [startBlockers.isEmpty]
+  Ready --> Prep : thay đổi [startBlockers.isNotEmpty]
+  state "Tác vụ đang thực thi" as Exec {
+    [*] --> Validating
+    state "Đang kiểm tra\n(JobState.validating)" as Validating
+    state "Đang đối chiếu\n(JobState.running)" as Running
+    Validating --> Running : [!cancelled && plan.revision == revision]
+    Running : do / comparator.compare(plan, cancel, onProgress)
+  }
+  Ready --> Exec : runComparison [G] / tạo FrozenPlan; validity = stale
+  state "Nhánh ngoại lệ" as Exception {
+    state "Thất bại\n(JobState.failed)" as Failed
+    state "Đang hủy\n(JobState.cancelling)" as Cancelling
+    state "Đã hủy\n(JobState.cancelled)" as Cancelled
+    Cancelling --> Cancelled : công việc dừng / giải phóng tác vụ
+  }
+  Exec --> Failed : exception [current()] / ghi issue
+  Exec --> Cancelling : cancelComparison hoặc vô hiệu hóa cấu hình/nguồn / cancel()
+  Exec --> Cancelled : WorkCancelled
+  Exception --> Exec : runComparison [G && jobState in {failed,cancelled}] / tạo FrozenPlan; validity = stale
+  Exception : configure/thay nguồn [không bận] / _invalidate(); kiểm tra lại G khi chạy
+  state "Kết quả hiện hành" as Current
+  Current : jobState = completed; validity = current
+  Current : entry / cập nhật màn hình kết quả
+  Current : filterResults / xem, lọc, tra cứu kết quả
+  Current : exportResult [hỗ trợ định dạng, giới hạn retry] / xử lý ExportState độc lập
+  Running --> Current : compare trả kết quả [current() && đúng plan && id khác rỗng] / cập nhật result; gọi saveSession bất đồng bộ
+  Current --> Prep : thay nguồn, ánh xạ hoặc quy tắc; revokeSource / _invalidate(); validity = stale hoặc revoked
+  Current --> Exec : runComparison [G] / tạo FrozenPlan; validity = stale
+}
+Active --> Current : restoreSavedSession [usable && !busy && loadSession != null] / result=restored; validity=current; jobState=completed
+Active --> [*] : closeSession / chờ tác vụ dừng; giải phóng bộ nhớ; đặt lại bộ điều phối
+note right of Ready
+G: usable && không có comparison/export đang chạy
+&& startBlockers.isEmpty && _jobAttempts < maxAttempts.
+maxAttempts mặc định = 3; _invalidate đặt lại giới hạn.
+end note
+note right of Current
+saveSession: tự lưu nếu autoSaveHistory bật;
+lỗi lưu chỉ tạo cảnh báo, không làm mất resultCurrent.
+Xuất lỗi/hủy cũng không tự đổi JobState.
+Lịch sử lưu SQLite độc lập vòng đời RAM.
+end note
+@enduml

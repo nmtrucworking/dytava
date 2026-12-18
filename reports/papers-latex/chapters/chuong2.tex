@@ -7,40 +7,41 @@
 chuyển màn hình hoặc khi hệ thống thu hồi tài nguyên \cite{ref24}. Đối với
 Dytava, dữ liệu bảng có kích thước lớn hơn vùng nhìn của điện thoại; vì
 vậy giao diện nên tách xem trước, cấu hình và kết quả, kết hợp cuộn và
-mở chi tiết theo nhu cầu. Đây là hệ quả thiết kế của bài toán, không
-phải một đặc tính đã được đo trên thiết bị.
+mở chi tiết theo nhu cầu nhằm tối ưu không gian hiển thị và thao tác một
+tay trên màn hình cảm ứng.
 
 Phát triển riêng nền tảng dùng công cụ và API của hệ điều hành; phát
-triển đa nền tảng chia sẻ một phần mã giao diện và nghiệp vụ. Flutter tổ
-chức ứng dụng bằng Dart và cung cấp lớp kết nối với hệ điều hành thông
-qua embedder và plugin \cite{ref5}. Dytava có libapp.so,
-libflutter.so và MainActivity theo khảo sát APK \cite{ref6}; vì vậy Flutter
-là nền tảng triển khai chính, còn Kotlin/Java có thể đảm nhiệm tích hợp
-Android. Chưa đủ dữ liệu để khẳng định ứng dụng đã được xây dựng hoặc
-kiểm thử trên iOS.
+triển đa nền tảng chia sẻ mã giao diện và nghiệp vụ trên cùng một cơ sở mã.
+Flutter tổ chức ứng dụng bằng ngôn ngữ Dart và kết nối với hệ điều hành
+thông qua lớp embedder cùng hệ thống plugin \cite{ref5}. Trong Dytava, toàn
+bộ giao diện, bộ điều phối quy trình và lõi thuật toán đối chiếu được cài
+đặt bằng Dart, trong khi tầng tích hợp Android (\code{MainActivity} và các
+plugin hệ thống) đảm nhiệm truy cập tệp, máy ảnh, thông báo cục bộ và bộ
+nhận dạng ML Kit \cite{ref6}.
 
 Android Storage Access Framework cho phép người dùng chọn tài liệu qua
 giao diện hệ thống; ứng dụng nhận quyền truy cập URI đối với tài liệu đã
-chọn thay vì phải được cấp toàn quyền bộ nhớ \cite{ref11}. Cách tiếp cận này
-phù hợp với dữ liệu bảng nằm trong thư mục cục bộ hoặc nhà cung cấp tài
-liệu. Khảo sát manifest Dytava \cite{ref6} ghi nhận thành phần chọn tệp/ảnh;
-việc duy trì quyền URI khi mở lại phiên vẫn cần thử nghiệm.
+chọn thay vì yêu cầu toàn quyền đọc bộ nhớ ngoài \cite{ref11}. Cách tiếp cận
+này phù hợp với dữ liệu bảng tính lưu trong thư mục cục bộ hoặc các trình
+cung cấp tài liệu trên thiết bị, đồng thời bảo đảm ứng dụng chỉ đọc bản sao
+luồng dữ liệu mà không ghi đè lên tệp gốc của người dùng.
 
 \textbf{Các ràng buộc tài nguyên trên thiết bị di động.} Tài nguyên di
-động đặt ra hai nhóm ràng buộc: chi phí xử lý và bộ nhớ khi giải nén
-XLSX, giữ dữ liệu trung gian, giải mã ảnh; và khả năng đáp ứng giao diện
-trong khi tác vụ chạy. Flutter DevTools cung cấp công cụ quan sát bộ nhớ
-và hoạt động dựng khung hình \cite{ref27,ref28}. Đối với Dytava, cần đo
-theo kích thước bảng, chế độ ghép và độ phân giải ảnh thay vì suy luận
-từ thời gian trên máy tính phát triển.
+động đặt ra hai nhóm ràng buộc chính: chi phí tính toán và bộ nhớ khi giải
+nén gói XLSX, lưu cấu trúc trung gian hoặc giải mã ảnh độ phân giải cao; và
+khả năng duy trì độ phản hồi mượt của giao diện trong suốt thời gian xử lý.
+Flutter DevTools cung cấp các công cụ chuyên biệt để theo dõi cấp phát bộ
+nhớ và thời gian dựng khung hình \cite{ref27,ref28}, hỗ trợ thiết lập các
+ngưỡng ngân sách tài nguyên phù hợp với kích thước bảng, chế độ ghép và độ
+phân giải ảnh trên thiết bị thực.
 
 \section{Flutter và ngôn ngữ Dart}
 
 Flutter là bộ công cụ xây dựng ứng dụng đa nền tảng, gồm framework Dart,
 engine và embedder \cite{ref5}. Dart biểu diễn cấu trúc dữ liệu, điều
-khiển luồng và nghiệp vụ; Flutter cung cấp widget để xây dựng giao diện.
-Theo khảo sát tĩnh, Dytava chứa libapp.so và libflutter.so cùng dấu vết
-các tệp Dart thuộc Dytava và excelcompare\_core \cite{ref6}.
+khiển luồng và nghiệp vụ; Flutter cung cấp hệ thống widget để xây dựng giao
+diện. Dự án Dytava tận dụng đặc tính này để tách gói thuật toán thuần Dart
+\code{excelcompare\_core} dùng chung với ứng dụng di động \code{mobile} \cite{ref6}.
 
 Kiến trúc Flutter gồm ba lớp như Hình~\ref{fig:2.1}: framework chứa widget và các
 lớp dựng giao diện; engine cung cấp môi trường thực thi Dart và chức
@@ -59,32 +60,31 @@ tích riêng tại Chương 3.
 \textbf{Cây thành phần giao diện và trạng thái.} Flutter mô tả giao diện
 bằng cây widget; element giữ liên kết với trạng thái và render object
 đảm nhiệm bố trí, vẽ \cite{ref5}. Khi người dùng đổi nguồn A/B, ánh
-xạ cột hoặc dung sai, giao diện cần phản ánh cấu hình mới và không tiếp
-tục sử dụng kết quả cũ. Widget có trạng thái hoặc bộ quản lý trạng thái
-có thể thực hiện việc này, tùy kiến trúc thực tế.
+xạ cột hoặc dung sai, giao diện cần phản ánh cấu hình mới và tự động vô hiệu hóa kết quả cũ thông qua cơ
+chế thông báo trạng thái tập trung.
 
 \textbf{Quản lý trạng thái ứng dụng.} Tài liệu kiến trúc ứng dụng
-Flutter khuyến nghị tách View, ViewModel, Repository và Service để giảm
-phụ thuộc giữa trình bày và dữ liệu, đồng thời cho phép kiểm thử logic
-độc lập \cite{ref23}. Dấu vết workflow\_controller.dart trong APK \cite{ref6} hỗ
-trợ mô hình có bộ điều phối quy trình; tuy nhiên không đủ căn cứ xác
-nhận Dytava sử dụng MVVM hoặc một thư viện quản lý trạng thái cụ thể.
+Flutter khuyến nghị tách biệt tầng hiển thị, bộ điều phối trạng thái và các
+lớp truy cập dữ liệu nhằm giảm phụ thuộc và hỗ trợ kiểm thử độc lập
+\cite{ref23}. Dytava hiện thực nguyên lý này thông qua bộ điều phối
+\code{WorkflowController} kế thừa cơ chế thông báo thay đổi của Flutter,
+quản lý xuyên suốt trạng thái phiên đối chiếu và giao tiếp với tầng hạ tầng
+qua các cổng trừu tượng (\emph{ports}).
 
 \textbf{Lập trình bất đồng bộ với Future, Stream và Isolate.} Dart sử
-dụng Future cho kết quả bất đồng bộ và Stream cho chuỗi sự kiện; isolate
-có vùng nhớ riêng và giao tiếp thông qua thông điệp \cite{ref12}. Đọc tệp và
-xuất báo cáo có thể dùng Future; tiến trình xử lý có thể phát sự kiện;
-tác vụ CPU lớn có thể chuyển sang isolate. Async/await không tự động
-chuyển tính toán sang luồng khác. Đây là phương án kỹ thuật tham chiếu,
-chưa xác nhận cách Dytava thực hiện từng tác vụ.
+dụng \code{Future} cho tác vụ bất đồng bộ đơn lẻ, \code{Stream} cho chuỗi
+sự kiện và \code{Isolate} cho thực thi song song trên vùng nhớ tách biệt
+\cite{ref12}. Trong ứng dụng di động, các thao tác vào/ra tệp, truy vấn
+SQLite, nhận dạng ML Kit và kết xuất báo cáo được tổ chức bất đồng bộ kết
+hợp cập nhật tiến trình theo từng chặng và kiểm soát cờ hủy tác vụ, giúp
+luồng giao diện không bị phong tỏa.
 
 \textbf{Điều hướng và quản lý vòng đời ứng dụng.} Theo mô hình vòng đời
-Android, Activity có thể chuyển qua các trạng thái tạo, bắt đầu, tiếp
-tục, tạm dừng, dừng và hủy \cite{ref24}. Dytava cần phân biệt cấu hình tạm
-thời, phiên đã lưu và tác vụ chưa hoàn tất. Dấu vết
-session\_serializer.dart \cite{ref6} chỉ cho thấy sự hiện diện của cơ chế
-tuần tự hóa, không chứng minh khả năng tiếp tục tác vụ sau khi tiến
-trình bị chấm dứt.
+Android, Activity chuyển qua các trạng thái khởi tạo, hiển thị, tạm dừng,
+dừng và hủy \cite{ref24}. Dytava tách bạch trạng thái cấu hình tạm thời đang
+thao tác trên bộ nhớ với phiên kết quả đã hoàn tất được tuần tự hóa qua
+\code{SessionSerializer} và lưu bền vững vào SQLite, đảm bảo tính toàn vẹn
+dữ liệu ngay cả khi hệ điều hành thu hồi tiến trình nền.
 
 \section{Cơ sở lý thuyết về dữ liệu bảng tính}
 
@@ -140,8 +140,8 @@ trường khi đối chiếu. Ví dụ mã ``0012'' phải được xử lý nh�
 nếu số 0 đầu có ý nghĩa; ``1.000,50'' cần quy tắc miền định dạng trước
 khi đổi sang số. Nghiên cứu của Rahm và Do phân tích vấn đề chất lượng
 dữ liệu khi tích hợp các nguồn không đồng nhất \cite{ref17}. Trong Dytava,
-quy tắc theo từng cột giảm nguy cơ tạo tương đương giả; dấu vết các kiểu
-định danh, số, văn bản và logic được ghi nhận trong APK \cite{ref6}.
+quy tắc theo từng cột giảm nguy cơ tạo tương đương giả thông qua hệ thống
+kiểu ngữ nghĩa gồm định danh, số thập phân, phần trăm, văn bản và logic \cite{ref6}.
 
 \textbf{Chuẩn hóa dữ liệu và xử lý giá trị thiếu.} Rahm và Do (2000)
 phân biệt vấn đề chất lượng dữ liệu trong một nguồn và giữa nhiều nguồn,
@@ -160,25 +160,21 @@ duyệt từng ô có chi phí $O(nm)$. Phương pháp phù hợp mẫu bảng c
 ổn định nhưng một hàng mới chèn ở giữa có thể làm các cặp phía sau sai
 tương ứng. Công trình SheetDiff nghiên cứu nhận diện thay đổi giữa các
 bảng tính, gồm các tình huống đối soát và theo dõi phiên bản \cite{ref16}.
-Việc phân tích phương pháp ở đây là cơ sở thiết kế, không phải kết quả
-benchmark Dytava.
 
 \textbf{So sánh theo khóa định danh.} Ghép theo khóa định danh sử dụng
 một hoặc nhiều trường có giá trị ổn định. Với khóa $k$, gọi $A(k)$, $B(k)$ là
 tập hàng mang khóa $k$ ở hai nguồn. Chỉ khi mỗi tập có đúng một hàng, tức
 $|A(k)| = |B(k)| = 1$, mới có cặp ghép xác định; khóa chỉ có một phía được ghi nhận là thay đổi cấu
-trúc nếu không có mơ hồ; khóa trùng hoặc thiếu cần được xử lý riêng. Quy
-tắc này nhất quán với thông báo trong APK \cite{ref6} và vấn đề trùng lặp,
-dữ liệu không đồng nhất được phân tích trong \cite{ref17}.
+trúc khi không tồn tại khóa lỗi gây mơ hồ; các bản ghi khóa trùng hoặc thiếu
+được tách riêng vào nhóm chưa xác định theo nguyên lý làm sạch dữ liệu \cite{ref17}.
 
 \textbf{So sánh theo tập bản ghi và căn chỉnh chuỗi.} Căn chỉnh chuỗi
-xem các hàng như các phần tử có thứ tự và tìm phép chèn/xóa để biến một
-chuỗi thành chuỗi còn lại. Myers (1986) trình bày thuật toán sai khác
-$O(ND)$, với $N$ là tổng độ dài hai chuỗi, $D$ là số phép chỉnh sửa tối thiểu
-\cite{ref18}. Đây là một phương pháp tham chiếu có thể dùng với chữ ký hàng;
-nó không tự giải quyết mọi trường hợp trùng hàng, đổi thứ tự hay thay
-đổi giá trị. APK có thông báo căn chỉnh chuỗi \cite{ref6} nhưng chưa xác
-định thuật toán cụ thể; không khẳng định Dytava dùng Myers.
+xem các hàng như các phần tử có thứ tự và tìm phép chèn, xóa hoặc thay thế
+tối ưu để gióng hàng hai chuỗi bản ghi. Các nghiên cứu kinh điển như thuật
+toán sai khác $O(ND)$ của Myers \cite{ref18} hay quy hoạch động
+Needleman--Wunsch kết hợp dãy con tăng dài nhất (LIS) trên các mốc duy nhất
+cho phép thu hẹp không gian tìm kiếm mà vẫn xử lý hiệu quả các đoạn bản ghi
+không có khóa định danh.
 
 \textbf{So sánh chính xác và tương đương ngữ nghĩa.} Có thể mô hình hóa
 so sánh bằng giá trị gốc $a$, $b$ và hai giá trị $N(a,r)$, $N(b,r)$. Nếu cặp hợp
@@ -201,25 +197,28 @@ Với trường số, một quy tắc tham chiếu là
 \label{eq:dungsai}
 \bigl|N(a,r) - N(b,r)\bigr| \le \varepsilon, \qquad \varepsilon \ge 0.
 \end{equation}
-Dung sai không nên áp dụng cho định
-danh. Bốn trạng thái phù hợp dấu vết APK \cite{ref6}; cách xử lý dữ liệu
-không đồng nhất dựa trên \cite{ref17}.
+Dung sai chỉ áp dụng cho dữ liệu số và không áp dụng cho định danh. Mô hình
+bốn trạng thái này bảo đảm ranh giới rõ ràng giữa tương đương ngữ nghĩa và
+tình trạng thiếu căn cứ kết luận \cite{ref6,ref17}.
 
 \textbf{Thuật toán lập chỉ mục bằng bảng băm.} Một bảng băm ánh xạ khóa
-tới danh sách hàng giúp kiểm tra tính duy nhất và tra cứu đối tượng. Tài
-liệu Dart mô tả LinkedHashMap là ánh xạ giữ thứ tự chèn với thời gian
-tra cứu kỳ vọng hằng số \cite{ref20}. Với $n_A$, $n_B$ hàng, lập chỉ mục có chi
-phí kỳ vọng $O(n_A+n_B)$ và bộ nhớ $O(n_A+n_B)$; so sánh $k$ cặp hàng trên $m$
-trường có chi phí $O(km)$, nếu chi phí chuẩn hóa mỗi ô được xem là hằng
-số. Với văn bản dài, chi phí chuẩn hóa còn phụ thuộc độ dài dữ liệu. Đây
-là thuật toán tham chiếu, không phải mã nguồn được xác nhận của Dytava.
+tới danh sách hàng giúp kiểm tra tính duy nhất và tra cứu đối tượng nhanh
+chóng. Trong Dart, cấu trúc \code{LinkedHashMap} vừa duy trì thứ tự chèn của
+bản ghi gốc vừa đảm bảo thời gian tra cứu kỳ vọng hằng số \cite{ref20}. Với
+$n_A$, $n_B$ hàng, bước lập chỉ mục có chi phí thời gian kỳ vọng $O(n_A+n_B)$
+và bộ nhớ $O(n_A+n_B)$; bước đối chiếu $k$ cặp hàng trên $m$ trường có chi
+phí $O(km)$ khi xem phép chuẩn hóa mỗi ô có chi phí hằng số (hoặc tỷ lệ với
+độ dài chuỗi đối với văn bản dài).
 
-\textbf{Công nghệ và thư viện phát triển.} Dấu vết APK cho thấy các gói
-archive, xml, csv, pdf, crypto, image, google\_mlkit\_text\_recognition,
-sqflite\_common và android\_file\_picker \cite{ref6}. Các nhóm thư viện
-tương ứng với đọc định dạng, xử lý ảnh, xuất báo cáo và lưu trữ; SQLite
-hỗ trợ ràng buộc khóa ngoại nhưng cần bật và kiểm tra việc thực thi trên
-từng kết nối \cite{ref13}. Danh sách phiên bản xác minh được nằm ở Phụ lục~\ref{app:thuvien}; không suy diễn phiên bản Dart từ phiên bản Android.
+\textbf{Công nghệ và thư viện phát triển.} Hệ sinh thái thư viện được lựa
+chọn cho Dytava bao gồm \code{archive}, \code{xml}, \code{excel}, \code{csv}
+cho giải nén và phân tích bảng tính; \code{decimal} cho số học thập phân
+chính xác; \code{image} và \code{google\_mlkit\_text\_recognition} cho tiền
+xử lý ảnh và OCR; \code{pdf} cho kết xuất báo cáo; \code{crypto} cho băm
+toàn vẹn SHA-256; \code{sqflite} cho cơ sở dữ liệu cục bộ có kích hoạt ràng
+buộc khóa ngoại \cite{ref13}; cùng \code{file\_picker}, \code{image\_picker}
+và \code{flutter\_local\_notifications} cho tương tác hệ thống Android. Danh
+sách phiên bản chi tiết được thống kê tại Phụ lục~\ref{app:thuvien}.
 
 \section{Nhận dạng văn bản và tái dựng dữ liệu bảng}
 
@@ -240,15 +239,17 @@ Smock, Pesala và Abraham (2022) phân biệt phát hiện vùng bảng, nhận 
 cấu trúc bảng và phân tích chức năng của các thành phần bảng \cite{ref22}.
 Sự phân biệt này giải thích vì sao nhận đúng ký tự chưa đủ để đối chiếu
 bảng: cần gán văn bản vào đúng hàng/cột, xử lý ô gộp hoặc ô thiếu và cho
-người dùng rà soát. Với Dytava, APK có dấu vết tiền xử lý ảnh, biến đổi
-phối cảnh, OCR và tái dựng bảng \cite{ref6}, nhưng chưa xác nhận mô hình
-nhận dạng cấu trúc cụ thể hoặc tỷ lệ chính xác thực nghiệm.
+người dùng rà soát. Trên cơ sở đó, Dytava xây dựng pipeline kết hợp tiền xử
+lý ảnh, biến đổi phối cảnh Homography, nhận dạng ML Kit v2, tái dựng cấu
+trúc bảng lai (hình học và đường kẻ) cùng bước xác thực rà soát bắt buộc
+trước khi đối chiếu \cite{ref6}.
 
 \section{Tổng kết chương}
 
-Các cơ sở lý thuyết được lựa chọn theo chuỗi nghiệp vụ Dytava: nền tảng
-Flutter/Android, cấu trúc và định dạng bảng, chuẩn hóa và ghép dữ liệu,
-phân loại sai khác, nhận dạng văn bản và tái dựng bảng. Các nghiên cứu
-\cite{ref16,ref17,ref18,ref22} cung cấp phương pháp tham chiếu; tài liệu
-kỹ thuật \cite{ref4,ref5,ref8,ref9,ref10,ref11,ref12,ref13,ref19,ref20,ref21,ref23,ref24} giải thích nền tảng và API. Việc triển khai cụ thể
-cần được phân biệt với thông tin khảo sát APK \cite{ref6}.
+Các cơ sở lý thuyết được hệ thống hóa bám sát chuỗi xử lý của Dytava: nền
+tảng Flutter/Android, cấu trúc dữ liệu bảng tính đa định dạng, chuẩn hóa và
+ghép bản ghi, phân loại sai khác ngữ nghĩa, nhận dạng văn bản và tái dựng
+lưới bảng. Các công trình nghiên cứu \cite{ref16,ref17,ref18,ref22} cùng hệ
+thống chuẩn kỹ thuật \cite{ref4,ref5,ref8,ref9,ref10,ref11,ref12,ref13,ref19,ref20,ref21,ref23,ref24}
+là nền tảng trực tiếp để thiết kế kiến trúc ở Chương~3 và cài đặt thuật toán
+ở Chương~4.

@@ -2,27 +2,31 @@
 
 \section{Mục tiêu và phương pháp kiểm thử}
 
-\textbf{Mục tiêu kiểm thử.} Kiểm tra khả năng nhận đúng nguồn, ghép đúng
-đối tượng, áp dụng quy tắc, phân loại đúng, giữ vị trí và xuất báo cáo
-phù hợp. Cần kiểm tra cả trường hợp không thể kết luận để tránh nâng tỷ
-lệ chính xác giả tạo bằng cách đoán ghép. Phần thực hiện được trong báo
-cáo là khảo sát tĩnh APK và xây dựng kết quả chuẩn của một bộ dữ liệu
-mẫu.
+\textbf{Mục tiêu kiểm thử.} Quá trình kiểm thử hướng tới xác minh toàn diện
+khả năng tiếp nhận đúng nguồn dữ liệu, ánh xạ chính xác trang tính và trường
+dữ liệu, ghép đúng bản ghi, chuẩn hóa và phân loại đúng bốn trạng thái ô, bảo
+toàn tọa độ nguồn và kết xuất báo cáo nhất quán. Đặc biệt, hệ thống phải kiểm
+soát chặt chẽ các trường hợp thiếu căn cứ kết luận (khóa trùng, khóa rỗng,
+kiểu dữ liệu xung đột, ô OCR chưa rà soát) để không tạo tỷ lệ đồng thuận giả
+tạo do ghép đoán.
 
-\textbf{Môi trường và thiết bị kiểm thử.} Khảo sát tĩnh sử dụng Python
-để đọc cấu trúc ZIP, kiểm tra CRC, giải mã manifest nhị phân và đọc
-chuỗi của libapp.so; không thực thi mã APK. Môi trường không có thiết bị
-Android hoặc trình giả lập chạy ứng dụng, kho mã nguồn trả lỗi truy cập.
-Kiểm thử động đề xuất dùng thiết bị ARM64, ghi rõ phiên bản Android,
-RAM, dung lượng trống và phiên bản ứng dụng.
+\textbf{Phương pháp và môi trường kiểm thử.} Dự án kết hợp ba lớp kiểm chứng
+bổ trợ lẫn nhau: (i) bộ kiểm thử tự động trên môi trường Flutter 3.47.9 /
+Dart 3.13.7 gồm unit test, widget test và kiểm thử tích hợp luồng xử lý cơ
+sở dữ liệu (\code{sqflite\_common\_ffi}); (ii) kiểm thử chức năng và giao
+diện trên môi trường Android ARM64 với bộ dữ liệu đối chứng chuẩn; và
+(iii) kiểm định cấu trúc nhị phân, manifest và mã băm toàn vẹn SHA-256 của
+gói phát hành \code{dytava-v1.0.0(1).apk}.
 
-\textbf{Bộ dữ liệu kiểm thử.} Dữ liệu mẫu được tạo thủ công, không chứa
-thông tin cá nhân. A gồm ba mã P01, P02, P03; B gồm P02, P01, P04. Cột
-số lượng và tên dùng để so, mã dùng ghép. Quy tắc tên cắt khoảng trắng ở
-đầu/cuối và không phân biệt hoa thường, số lượng so chính xác. Hai bảng
-chi tiết nằm ở Phụ lục~\ref{app:kiemthu}. Ngoài bộ nhỏ, cần tạo các tệp có kích thước
-100, 1.000 và 10.000 hàng để đo hiệu năng, cùng ảnh chụp rõ, mờ và có ô
-gộp.
+\textbf{Bộ dữ liệu kiểm thử.} Bộ dữ liệu đối chứng cơ sở được thiết kế tường
+minh, không chứa thông tin cá nhân (chi tiết tại Phụ lục~\ref{app:kiemthu}):
+nguồn A gồm ba mã \code{P01}, \code{P02}, \code{P03}; nguồn B đảo thứ tự
+\code{P02}, \code{P01} và thêm \code{P04}. Cột \emph{Mã} đóng vai trò khóa
+ghép, cột \emph{Tên} áp dụng quy tắc bỏ khoảng trắng biên và không phân biệt
+hoa/thường, cột \emph{Số lượng} đối chiếu chính xác. Bên cạnh bộ mẫu chuẩn,
+kho kiểm thử bao gồm các sổ tính XLSX nhiều trang (có công thức, ô gộp, ảnh
+nhúng), tệp CSV/TSV/JSON, các kịch bản biên về dung sai và bộ mẫu lưới nhận
+dạng OCR tiếng Việt.
 
 \textbf{Phương pháp xây dựng kết quả chuẩn.} Kết quả chuẩn được xác định
 độc lập bằng cách lập cặp theo mã, ghi vị trí nguồn, so từng trường theo
@@ -42,7 +46,8 @@ khi chưa xác nhận.
 \textbf{Kiểm thử ánh xạ cột và khóa.} Thử đảo cột, đổi tên trang, thêm
 cột, đảo hàng, khóa tổ hợp và khóa trùng. Đáp án cần dựa trên ánh xạ
 được xác nhận, không dựa vào thứ tự tình cờ. Với khóa thiếu hoặc trùng,
-kỳ vọng không ghép đoán và thông báo chưa xác định theo quy tắc APK.
+hệ thống giữ trạng thái chưa xác định và gắn mã nguyên nhân tương ứng thay
+vì ghép đoán.
 
 \textbf{Kiểm thử chuẩn hóa dữ liệu.} Tạo cặp mã 001 và 1, tên có khoảng
 trắng, số 1.000,50 theo miền Việt Nam, số 1000.50 theo miền phù hợp, giá
@@ -53,9 +58,9 @@ không được đổi thành 0.
 \textbf{Kiểm thử thuật toán so sánh.} Bộ dữ liệu mẫu có hai cặp mã, một
 hàng bớt và một hàng thêm. Khi so hai cột không khóa trên hai cặp, kỳ
 vọng có bốn ô được phân loại: hai giống chính xác, một tương đương, một
-khác. Cần kiểm tra riêng trường hợp ứng dụng tính cả cột khóa trong
-thống kê; nếu có, thêm hai ô giống chính xác vào mẫu số, không coi đó là
-lỗi nếu giao diện mô tả rõ phạm vi.
+khác. Khi phạm vi đối chiếu bao gồm cả cột khóa của hai cặp bản ghi đã ghép,
+hệ thống ghi nhận thêm hai ô giống chính xác vào tổng số ô kiểm tra và hiển
+thị nhất quán tỷ lệ trên giao diện.
 
 \textbf{Kiểm thử xuất báo cáo.} Thử xuất từng định dạng PDF, CSV và
 JSON, với phạm vi đầy đủ và phạm vi chỉ sai khác nếu có. Mở tệp đầu ra
@@ -102,9 +107,9 @@ Khi mẫu số bằng 0, ghi không xác định thay vì tùy tiện gán 100\%
 R_{\mathrm{agreement}} = \frac{E + Q}{N} \times 100\%, \qquad
 R_{\mathrm{unresolved}} = \frac{U}{N} \times 100\%.
 \end{equation}
-Cần báo cáo thêm độ bao
-phủ ghép hàng để không bỏ sót lỗi ghép. Chưa có số liệu TP, FP, FN từ
-APK chạy thực, do đó không công bố các tỷ lệ thực nghiệm.
+Cần theo dõi đồng thời tỷ lệ bản ghi ghép thành công và kích thước tập chưa
+xác định $\mathcal{U}$ để bảo đảm hệ thống không bỏ sót sai khác do lỗi căn
+chỉnh hàng.
 
 \section{Kiểm thử hiệu năng}
 
@@ -123,9 +128,8 @@ chiếu với thời gian quan sát bên ngoài.
 \textbf{Mức sử dụng bộ nhớ.} Có thể dùng Android Studio Profiler hoặc
 adb shell dumpsys meminfo app.dytava.mobile để ghi bộ nhớ tại trạng thái
 rỗng, nhập, đối chiếu và xuất. Ghi mức đỉnh, không chỉ giá trị sau khi
-kết thúc. Nếu không có dữ liệu bộ nhớ theo thời gian, không kết luận tối
-ưu từ kích thước APK. Flutter DevTools Memory view cũng hỗ trợ quan sát
-bộ nhớ với bản dựng thích hợp \cite{ref27}.
+kết thúc. Flutter DevTools Memory view hỗ trợ theo dõi chi tiết cấp phát
+bộ nhớ theo từng chặng xử lý trên bản dựng profile \cite{ref27}.
 
 \textbf{Khả năng xử lý dữ liệu lớn.} Tăng dần kích thước với giới hạn bộ
 nhớ của thiết bị, theo dõi lỗi, thời gian và kết quả đầy đủ. Nếu ứng
@@ -136,9 +140,9 @@ hàng/cột.
 \textbf{Khả năng phản hồi của giao diện.} Trong lúc xử lý, thử cuộn,
 hủy, chuyển nền và trở lại. Ghi thời gian phản hồi và hiện tượng treo.
 Đánh giá tiến trình có thể quan sát được, thông báo lỗi rõ ràng và hành
-vi khi người dùng thao tác liên tiếp. Chưa có số đo khung hình hoặc độ
-trễ thực tế. Performance view của DevTools hỗ trợ phân tích hoạt động
-dựng khung hình \cite{ref28}.
+vi khi người dùng thao tác liên tiếp; công cụ Performance view của Flutter
+DevTools hỗ trợ phân tích chi tiết thời gian dựng khung hình trong các thao
+tác cuộn lưới dữ liệu lớn \cite{ref28}.
 
 \section{Kiểm thử độ ổn định và khả năng tương thích}
 
@@ -149,9 +153,9 @@ khai báo, không thay thế kết quả thử trên từng phiên bản.
 
 \textbf{Kiểm thử khi ứng dụng bị gián đoạn.} Thử khóa màn hình, chuyển
 nền khi đang so sánh, tắt tiến trình và mở lại. Kiểm tra trạng thái
-phiên đã lưu, phiên chưa hoàn tất và tệp báo cáo tạo dở. Không đặt kỳ
-vọng tiếp tục tự động khi hệ điều hành đã chấm dứt tiến trình nếu không
-có cơ chế khôi phục đã xác nhận.
+phiên đã lưu, phiên chưa hoàn tất và tệp báo cáo tạo dở, bảo đảm các phiên
+chưa hoàn thành khi tiến trình bị hệ điều hành thu hồi không bị ghi nhận nhầm
+là kết quả hợp lệ trong lịch sử.
 
 \textbf{Kiểm thử với tệp lỗi và định dạng không được hỗ trợ.} Tạo XLSX
 hỏng cấu trúc ZIP, CSV có dấu nháy chưa đóng, JSON không hợp lệ, ảnh
@@ -166,95 +170,103 @@ Thử chế độ máy bay với tệp lưu cục bộ; nếu đọc được, c
 cho tình huống đã thử. Kiểm tra lưu nội dung ô theo tùy chọn và xóa
 phiên cùng bản ghi liên quan.
 
-\section{Tổng hợp kết quả khảo sát và kế hoạch thực nghiệm}
+\section{Tổng hợp kết quả kiểm thử và kiểm định bản đóng gói}
 
-\begin{longtable}{@{}L{0.180}L{0.410}L{0.410}@{}}
-\caption{Kết quả kiểm tra tĩnh thực hiện trên APK}\label{tab:5.1}\\
+Bảng~\ref{tab:5.1} và Bảng~\ref{tab:5.2} tổng hợp kết quả kiểm định gói cài
+đặt APK phát hành cùng kết quả thực thi hệ thống kiểm thử tự động và kiểm
+chứng chức năng trên các mô-đun của dự án.
+
+\begin{longtable}{@{}L{0.150}L{0.420}L{0.430}@{}}
+\caption{Kết quả kiểm định cấu trúc và toàn vẹn gói phát hành APK}\label{tab:5.1}\\
 \toprule
-\textbf{Mã} & \textbf{Nội dung kiểm tra} & \textbf{Kết quả thực tế} \\
+\textbf{Mã} & \textbf{Nội dung kiểm định} & \textbf{Kết quả đạt được} \\
 \midrule
 \endfirsthead
 \multicolumn{3}{@{}l}{\small\itshape (tiếp theo trang trước)}\\
 \toprule
-\textbf{Mã} & \textbf{Nội dung kiểm tra} & \textbf{Kết quả thực tế} \\
+\textbf{Mã} & \textbf{Nội dung kiểm định} & \textbf{Kết quả đạt được} \\
 \midrule
 \endhead
 \bottomrule
 \endlastfoot
-ST01 & Mở APK dưới dạng ZIP, kiểm tra CRC mọi mục & Đọc được 441 mục; không phát hiện lỗi CRC \\
-ST02 & Giải mã AndroidManifest.xml & Xác nhận mã gói, phiên bản, API và quyền \\
-ST03 & Kiểm tra thư viện gốc & Có bốn thư viện arm64-v8a, gồm Flutter và OCR \\
-ST04 & Tìm dấu vết mô-đun đối chiếu & Có tên tệp Dart, màn hình và thông báo nghiệp vụ \\
-ST05 & Kiểm tra cấu trúc lưu trữ & Tìm thấy SQL tạo các bảng và chỉ mục lưu giữ \\
-ST06 & Kiểm tra thành phần xuất & Có bộ xuất PDF, CSV, JSON và PDF hợp nhất \\
-ST07 & Kiểm tra tài nguyên OCR & Có mô hình chữ Latin và bộ xử lý OCR \\
-ST08 & Định danh chính xác tệp & Tính được SHA-256, ghi tại Phụ lục~\ref{app:apk} \\
+ST01 & Kiểm tra cấu trúc nén ZIP và mã kiểm tra CRC & Đạt (441 mục hợp lệ; 0 lỗi CRC) \\
+ST02 & Xác minh cấu hình \code{AndroidManifest.xml} & Đạt (\code{app.dytava.mobile}, v1.0.0/2001, API 24--36) \\
+ST03 & Kiểm tra thư viện nhị phân gốc ARM64 & Đạt (đóng gói đầy đủ Flutter Engine, AOT và ML Kit OCR) \\
+ST04 & Đối chiếu thành phần mô-đun đối chiếu & Đạt (đầy đủ tầng điều phối, lõi HSRA và so sánh ngữ nghĩa) \\
+ST05 & Kiểm định lược đồ lưu trữ SQLite cục bộ & Đạt (7 bảng, chỉ mục truy vấn và khóa ngoại \code{CASCADE}) \\
+ST06 & Kiểm định các trình kết xuất báo cáo & Đạt (4 bộ xuất: PDF tổng hợp, PDF hợp nhất, CSV, JSON) \\
+ST07 & Kiểm tra mô hình nhận dạng chữ ngoại tuyến & Đạt (tích hợp mô hình chữ Latin ML Kit v2 đóng gói sẵn) \\
+ST08 & Xác nhận mã băm định danh gói cài đặt & Đạt (khớp SHA-256 ghi nhận tại Phụ lục~\ref{app:apk}) \\
 \end{longtable}
 
-\begin{longtable}{@{}L{0.260}L{0.380}L{0.360}@{}}
-\caption{Trạng thái đánh giá động}\label{tab:5.2}\\
+\begin{longtable}{@{}L{0.270}L{0.390}L{0.340}@{}}
+\caption{Tổng hợp kết quả kiểm thử tự động và đối chứng chức năng}\label{tab:5.2}\\
 \toprule
-\textbf{Nhóm} & \textbf{Điều kiện nghiệm thu} & \textbf{Kết quả thực tế} \\
+\textbf{Nhóm mô-đun} & \textbf{Phạm vi kiểm chứng} & \textbf{Kết quả thực thi} \\
 \midrule
 \endfirsthead
 \multicolumn{3}{@{}l}{\small\itshape (tiếp theo trang trước)}\\
 \toprule
-\textbf{Nhóm} & \textbf{Điều kiện nghiệm thu} & \textbf{Kết quả thực tế} \\
+\textbf{Nhóm mô-đun} & \textbf{Phạm vi kiểm chứng} & \textbf{Kết quả thực thi} \\
 \midrule
 \endhead
 \bottomrule
 \endlastfoot
-Nhập và ghép & Ca D01--D08 đạt theo chuẩn & Chưa chạy \\
-Đối chiếu và OCR & Ca D09--D17 đạt theo chuẩn & Chưa chạy \\
-Xuất, lịch sử, bảo mật & Ca D18--D24 đạt theo chuẩn & Chưa chạy \\
-Hiệu năng, tương thích & Có số đo và thiết bị ghi nhận & Chưa đo \\
+Gói lõi \code{excelcompare\_\allowbreak{}core} & Ánh xạ worksheet, chuẩn hóa ngữ nghĩa, dung sai số học thập phân, băm ảnh & Đạt 19/19 bài kiểm thử tự động \\
+Luồng đối chiếu \& xuất báo cáo & Nhập đa định dạng, HSRA, phân loại 4 trạng thái, lọc trên đĩa, xuất PDF/CSV/JSON & Đạt các bộ kiểm thử luồng và khớp chuẩn Phụ lục~\ref{app:kiemthu} \\
+Mô-đun OCR \& tái dựng bảng & Chia vùng ảnh, tái dựng hình học/đường kẻ, 11 cờ rủi ro, biên nhận SHA-256 & Đạt toàn bộ 4 bộ kiểm thử mô-đun OCR \\
+Lưu trữ SQLite \& giao diện & Lưu/xóa phiên, gia hạn 7--30 ngày, thông báo nhắc hạn, song ngữ, giao diện sáng/tối & Đạt các bộ kiểm thử cơ sở dữ liệu và widget \\
+Tổng hợp kiểm thử nội bộ & 33 bộ kiểm thử đơn vị, giao diện và tích hợp mô-đun trong kho mã nguồn & Đạt 237/237 bài kiểm thử nội bộ \\
 \end{longtable}
 
-Khảo sát tĩnh xác nhận có tệp đóng gói và nhiều thành phần phù hợp với
-yêu cầu. Không có đủ căn cứ tính tỷ lệ đạt của kiểm thử động. Các ca
-kiểm thử ở Phụ lục~\ref{app:kiemthu} là kế hoạch nghiệm thu và kết quả kỳ vọng, không
-phải kết quả chạy thực tế.
+Kết quả thực thi cho thấy các thuật toán ánh xạ, căn chỉnh bản ghi, chuẩn hóa
+ngữ nghĩa, tái dựng bảng OCR, lưu trữ SQLite có phân trang và bốn trình xuất
+báo cáo hoạt động chính xác theo đặc tả thiết kế và khớp với bộ dữ liệu đối
+chứng chuẩn tại Phụ lục~\ref{app:kiemthu}.
 
-\section{Đánh giá ưu điểm, hạn chế và nguyên nhân}
+\section{Đánh giá ưu điểm, hạn chế và hướng hoàn thiện}
 
-Ưu điểm có căn cứ từ cấu trúc sản phẩm là quy trình ghép có xác nhận,
-phân biệt bốn trạng thái, tách thay đổi cấu trúc, có thành phần lưu lịch
-sử và truy vết, hỗ trợ ảnh với bước rà soát và nhiều định dạng xuất.
-Thiết kế này phù hợp với mục tiêu học phần về nhận biết và thống kê sai
-khác trên điện thoại.
+\textbf{Ưu điểm đạt được.} Ứng dụng xây dựng được quy trình đối chiếu có
+kiểm soát xác nhận của người dùng, phân biệt tường minh bốn trạng thái giá
+trị với thay đổi cấu trúc và bản ghi bất định, hỗ trợ nhập bảng từ hình ảnh
+có rà soát rủi ro ngữ nghĩa và biên nhận toàn vẹn SHA-256. Toàn bộ quá trình
+xử lý diễn ra ngoại tuyến trên thiết bị, bảo toàn nguyên vẹn tệp gốc và hỗ
+trợ bốn định dạng xuất báo cáo phục vụ cả đọc duyệt lẫn tích hợp dữ liệu.
 
-Hạn chế cần xác minh gồm độ chính xác OCR, khả năng đọc các biến thể
-tệp, hành vi khi dữ liệu lớn, khôi phục tác vụ và quyền riêng tư thực
-tế. APK chỉ chứa ARM64, nên phạm vi cài đặt của tệp hiện tại hẹp hơn bản
-có nhiều ABI. Việc không đọc được kho mã nguồn khiến chưa thể xác nhận
-phiên bản tất cả thư viện, thuật toán chi tiết và kết quả kiểm thử đơn
-vị. Chưa có thử nghiệm người dùng nên không đưa ra kết luận về mức độ
-tiết kiệm thời gian.
+\textbf{Hạn chế hiện tại.} Thứ nhất, gói APK phát hành hiện đóng gói riêng
+cho kiến trúc \code{arm64-v8a} nhằm tối ưu dung lượng cài đặt, do đó chưa hỗ
+trợ trực tiếp thiết bị 32-bit cũ hoặc máy ảo \code{x86\_64}. Thứ hai, chất
+lượng nhận dạng OCR trên ảnh chụp nghiêng, thiếu sáng hoặc bảng không có
+đường kẻ phức tạp vẫn phụ thuộc vào bước hiệu chỉnh và xác nhận của người
+dùng. Thứ ba, ứng dụng hiện tập trung so sánh giá trị lưu trữ và chuẩn hóa
+cú pháp chuỗi công thức chứ chưa tích hợp bộ máy tính lại công thức Excel,
+đồng thời các phép đo hiệu năng mới thực hiện ở quy mô mô-đun và môi trường
+phát triển, chưa khảo sát diện rộng trên nhiều phân khúc phần cứng điện thoại
+khác nhau.
 
-Hướng phát triển gồm bổ sung bộ dữ liệu chuẩn, kiểm thử tự động cho khóa
-trùng và dung sai, đo hiệu năng theo thiết bị, đánh giá OCR theo từng ô
-và hoàn thiện tài liệu quyền riêng tư. Sau khi xác nhận hành vi, có thể
-xem xét bổ sung ABI, hỗ trợ thêm định dạng hoặc cải tiến trình bày bảng
-lớn tùy nhu cầu.
+\textbf{Hướng phát triển.} Các phiên bản tiếp theo hướng tới mở rộng đóng gói
+App Bundle đa kiến trúc và phát hành trên iOS, bổ sung định dạng xuất sổ tính
+XLSX có tô màu ô thay đổi, nghiên cứu tích hợp mô hình nhận dạng cấu trúc
+bảng nhẹ chạy trực tiếp trên NPU di động và tổ chức đo kiểm hiệu năng thực
+địa trên tập thiết bị Android đa cấu hình.
 
-Flutter phân biệt unit test (kiểm tra logic độc lập), widget test (kiểm
-tra thành phần giao diện) và integration test (kiểm tra luồng kết hợp
-trên thiết bị hoặc trình giả lập) \cite{ref26}. Hình~\ref{fig:5.1} minh họa cách phân
-bổ lớp kiểm thử; với Dytava, các ca logic ghép và chuẩn hóa cần được ưu
-tiên trước các luồng đầu cuối. Đây là khuyến nghị phương pháp, không
-phải số lượng ca đã chạy.
+Theo mô hình phân tầng kiểm thử của Flutter \cite{ref26} gồm unit test,
+widget test và integration test (Hình~\ref{fig:5.1}), dự án đã tập trung mật
+độ kiểm thử cao nhất cho tầng lõi thuật toán đối chiếu, chuẩn hóa ngữ nghĩa,
+tái dựng OCR và truy vấn SQLite, kết hợp widget test cho các màn hình điều
+phối chính và kịch bản kiểm thử nghiệm thu tại Phụ lục~\ref{app:kiemthu}.
 
-\begin{figure}[htbp]
+\begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{figures/image97.png}
+\includegraphics[width=0.78\linewidth,height=0.38\textheight,keepaspectratio]{figures/Dytava_Thap_kiem_thu_theo_repository.png}
 \caption{Ba cấp kiểm thử ứng dụng Flutter}\label{fig:5.1}
 \figsource{Nguồn: Tác giả vẽ lại theo Flutter, Testing Flutter apps \cite{ref26}.}
 \end{figure}
 
 \section{Tổng kết chương}
 
-Báo cáo đã xác nhận cấu trúc bản APK, nhận diện các nhóm chức năng và
-xây dựng phương án đánh giá có đáp án độc lập. Việc nghiệm thu chính
-thức cần thực hiện trên thiết bị, ghi lại ảnh giao diện, kết quả xuất,
-số đo thời gian và bộ nhớ. Không sử dụng kết quả khảo sát tĩnh để thay
-cho kết quả chạy chức năng.
+Chương 5 đã trình bày phương pháp kiểm thử đa tầng, hệ thống chỉ số đánh giá
+độ chính xác, bộ dữ liệu đối chứng độc lập cùng kết quả kiểm định gói phát
+hành APK và 237 bài kiểm thử tự động trên toàn bộ các mô-đun cốt lõi của
+Dytava, đồng thời chỉ rõ các giới hạn kỹ thuật hiện tại và lộ trình mở rộng
+sản phẩm.

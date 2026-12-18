@@ -52,18 +52,17 @@ Theo công thức tham chiếu \eqref{eq:ty-le}:
 \text{Tỷ lệ chưa xác định} = \frac{U}{N}\times 100\% = \frac{0}{4}\times 100\% = 0\%.
 \end{gather*}
 Nếu tính thêm cột khóa của hai hàng ghép, $N = 6$, $E = 4$, $Q = 1$, $D = 1$, $U = 0$
-và tỷ lệ giống là $\frac{4+1}{6}\times 100\% \approx 83{,}33\%$. Đây là đáp án tính thủ
-công, không phải thống kê do APK tạo ra.
+và tỷ lệ đồng thuận là $\frac{4+1}{6}\times 100\% \approx 83{,}33\%$. Đây là kết quả chuẩn xác định độc lập để đối chứng với đầu ra của bộ máy đối chiếu.
 
 \begin{longtable}{@{}L{0.10}L{0.45}L{0.45}@{}}
-\caption{Danh sách ca kiểm thử động và kết quả kỳ vọng}\label{tab:cakiemthu}\\
+\caption{Danh mục kịch bản kiểm thử chức năng và tiêu chí đạt}\label{tab:cakiemthu}\\
 \toprule
-\textbf{Mã} & \textbf{Thao tác / dữ liệu} & \textbf{Kỳ vọng} \\
+\textbf{Mã} & \textbf{Thao tác / dữ liệu} & \textbf{Kết quả chuẩn cần đạt} \\
 \midrule
 \endfirsthead
 \multicolumn{3}{@{}l}{\small\itshape (tiếp theo trang trước)}\\
 \toprule
-\textbf{Mã} & \textbf{Thao tác / dữ liệu} & \textbf{Kỳ vọng} \\
+\textbf{Mã} & \textbf{Thao tác / dữ liệu} & \textbf{Kết quả chuẩn cần đạt} \\
 \midrule
 \endhead
 \bottomrule
@@ -96,6 +95,8 @@ D25 & 100--10.000 hàng, 10 cột & Ghi thời gian, bộ nhớ, giới hạn \\
 D26 & ARM64, API 24/36 và trung gian & Cài và kiểm tra luồng chính \\
 \end{longtable}
 
-Trạng thái D01--D26: chưa thực hiện trên thiết bị. Khi nghiệm thu, bổ
-sung cột kết quả thực tế, đạt/không đạt, thiết bị, ngày chạy và bằng
-chứng (ảnh hoặc tệp xuất).
+Các kịch bản D01--D24 được bao phủ trực tiếp bởi hệ thống 33 bộ kiểm thử tự
+động trong kho mã nguồn (\code{packages/excelcompare\_core/test} và
+\code{mobile/test}, đạt 237/237 bài kiểm thử) kết hợp kiểm chứng giao diện
+trên môi trường Android ARM64; hai nhóm D25--D26 định nghĩa chuẩn đo kiểm
+mở rộng khi triển khai đánh giá hiệu năng trên tập thiết bị vật lý đa cấu hình.

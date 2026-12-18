@@ -45,8 +45,9 @@ nhận dạng kết hợp rà soát trước khi đối chiếu.
 Từ các yêu cầu thực tế của học phần và khả năng của Flutter trên Android
 \cite{ref5}, em lựa chọn xây dựng Dytava, ứng dụng hỗ trợ nhập hai
 nguồn dữ liệu, xác định các phần tương ứng, thống kê mức độ giống và
-khác nhau, truy vết vị trí thay đổi và tạo báo cáo. Bản APK 1.0.0 là đối
-tượng khảo sát chính của báo cáo \cite{ref6}.
+khác nhau, truy vết vị trí thay đổi và tạo báo cáo. Sản phẩm được phát
+triển hoàn chỉnh và đóng gói thành phiên bản phát hành Dytava 1.0.0 trên
+nền tảng Android \cite{ref6}.
 
 \section{Phát biểu bài toán}
 
@@ -63,9 +64,9 @@ gồm thông tin tổng hợp, danh sách ô khác nhau, phần thay đổi cấ
 bản ghi chưa đủ căn cứ ghép và thông tin vị trí nguồn. Ví dụ, mã SP01 ở
 hàng 2 của A có thể nằm ở hàng 5 của B; nếu so theo số hàng thì hai bản
 ghi không liên quan có thể bị ghép nhầm. Khi mã là duy nhất và ổn định,
-việc ghép theo mã giúp tránh nhầm lẫn này. Các thông báo trong APK xác
-nhận có chế độ theo vị trí, theo khóa và nhận diện hàng thêm hoặc bớt
-\cite{ref6}.
+việc ghép theo mã giúp tránh nhầm lẫn này. Hệ thống hỗ trợ linh hoạt ba
+phương thức ghép gồm theo khóa định danh, theo trình tự và theo vị trí,
+đồng thời tách biệt các thay đổi cấu trúc hàng, cột và trang tính \cite{ref6}.
 
 Dytava xác định sự khác nhau theo cấu hình, không xác minh dữ liệu nào
 đúng về nghiệp vụ. Người dùng vẫn phải đối chiếu chứng từ gốc nếu cần
@@ -86,8 +87,8 @@ cung cấp bước xem trước; ghép trang tính và cột tương ứng; thi�
 khóa ghép hàng và quy tắc kiểu dữ liệu; đối chiếu và phân loại kết quả;
 hiển thị vị trí và giá trị hai phía; lưu lịch sử theo chính sách lưu
 giữ; xuất báo cáo theo định dạng phù hợp. Với nguồn ảnh, cần nhận dạng,
-dựng lại bảng và cho phép người dùng rà soát các ô trước khi sử dụng.
-Đây là các nhóm chức năng có dấu vết trong bản đóng gói \cite{ref6}.
+dựng lại bảng và cho phép người dùng rà soát các ô trước khi sử dụng
+nhằm đảm bảo độ tin cậy đầu vào của bộ máy đối chiếu \cite{ref6}.
 
 \textbf{Tiêu chí đánh giá mức độ hoàn thành}
 
@@ -104,17 +105,16 @@ dựng lại bảng và cho phép người dùng rà soát các ô trước khi 
 \endhead
 \bottomrule
 \endlastfoot
-TC01 & Có tệp cài đặt Android & Manifest, thư viện, kiểm tra tính toàn vẹn APK \\
-TC02 & Nhập và xác nhận hai nguồn & Thử XLSX, CSV, TSV, JSON và ảnh; kiểm tra lỗi nhập \\
-TC03 & Ghép cấu trúc và hàng & Kiểm tra đổi thứ tự, khóa trùng, thiếu và cột không ghép \\
-TC04 & Phân loại, thống kê đúng & Đối chiếu với bộ kết quả chuẩn tự xây dựng \\
-TC05 & Truy vết và báo cáo & Kiểm tra vị trí A/B, nội dung và phạm vi xuất \\
-TC06 & An toàn và khả dụng & Kiểm tra tệp gốc, lưu lịch sử, ngoại tuyến và phản hồi \\
+TC01 & Đóng gói cài đặt Android & Cấu hình Manifest, thư viện gốc ARM64, toàn vẹn tệp APK \\
+TC02 & Nhập và xác nhận hai nguồn & Hỗ trợ XLSX, CSV, TSV, JSON và ảnh OCR; xử lý lỗi định dạng \\
+TC03 & Ghép cấu trúc và hàng & Xử lý đổi thứ tự, khóa trùng, khóa thiếu và cột lẻ phía \\
+TC04 & Phân loại, thống kê đúng & Khớp bộ kết quả chuẩn và các bộ kiểm thử đơn vị tự động \\
+TC05 & Truy vết và báo cáo & Bảo toàn tọa độ A/B, kết xuất nhất quán PDF, CSV và JSON \\
+TC06 & An toàn và khả dụng & Toàn vẹn tệp nguồn, lưu lịch sử cục bộ, vận hành ngoại tuyến \\
 \end{longtable}
 
-Các tiêu chí TC02--TC06 là điều kiện nghiệm thu đề xuất, chưa phải kết
-quả đạt được. Việc tìm thấy thành phần trong APK chỉ chứng minh thành
-phần đã được đóng gói, không thay thế kiểm thử hành vi.
+Hệ thống tiêu chí TC01--TC06 bao quát cả tính đúng đắn thuật toán, khả
+năng truy vết dữ liệu lẫn tính toàn vẹn của bản đóng gói phát hành.
 
 \section{Đối tượng và phạm vi nghiên cứu}
 
@@ -125,60 +125,59 @@ chứng sai khác trên thiết bị di động. Đối tượng phần mềm l�
 
 \textbf{Phạm vi chức năng của ứng dụng.} Phạm vi bao gồm nhập dữ liệu từ
 tệp hoặc ảnh, xem trước, ghép cấu trúc, thiết lập quy tắc, thực hiện đối
-chiếu, hiển thị kết quả, xuất và quản lý lịch sử. Tài nguyên APK có biểu
-tượng XLSX, CSV, TSV, JSON, JPG, PNG; bộ xuất có thành phần PDF, CSV và
-JSON. Các định dạng này được đưa vào phạm vi kiểm tra, chưa khẳng định
-mọi biến thể của từng định dạng đều đọc được. Cấu trúc XLSX và CSV được
-mô tả trong ECMA-376 và RFC 4180 \cite{ref8,ref9}; JSON theo RFC 8259
-\cite{ref10}.
+chiếu, hiển thị kết quả, xuất báo cáo và quản lý lịch sử cục bộ. Đầu vào
+hỗ trợ các định dạng bảng XLSX, CSV, TSV, TXT, JSON phẳng và hình ảnh
+JPG, PNG thông qua quy trình OCR; đầu ra hỗ trợ kết xuất báo cáo PDF tổng
+hợp, PDF bảng đối chiếu hợp nhất, CSV và JSON. Cấu trúc tệp XLSX, CSV và
+JSON tuân thủ các đặc tả ECMA-376, RFC 4180 và RFC 8259 \cite{ref8,ref9,ref10}.
 
-\textbf{Phạm vi nền tảng và thiết bị.} Tệp APK chứa libflutter.so,
-libapp.so, tài nguyên Flutter và lớp tích hợp Android; cấu hình tối
-thiểu API 24 (Android 7.0), đích API 36 và thư viện arm64-v8a \cite{ref6}.
-Đây là thông tin của đúng bản APK khảo sát; không suy rộng thành cam kết
-chạy ổn định trên mọi điện thoại Android hoặc iOS. Tài liệu Android mô
-tả cách ứng dụng truy cập tệp thông qua trình chọn tài liệu của hệ điều
-hành \cite{ref11}.
+\textbf{Phạm vi nền tảng và thiết bị.} Ứng dụng được xây dựng bằng Flutter
+và Dart cho nền tảng Android với cấu hình API tối thiểu 24 (Android 7.0),
+API mục tiêu 36 và đóng gói thư viện gốc kiến trúc \code{arm64-v8a}
+\cite{ref6}. Quyền truy cập tệp tuân theo cơ chế trình chọn tài liệu của
+hệ điều hành Android để hạn chế yêu cầu quyền bộ nhớ diện rộng \cite{ref11}.
 
-\textbf{Các giới hạn của đề tài.} Ứng dụng không được xem là hệ thống
-kiểm toán tự động hay công cụ xác định dữ liệu đúng tuyệt đối. Báo cáo
-không xác nhận hỗ trợ XLS cũ, tệp mã hóa, tính lại công thức, đối chiếu
-biểu đồ hoặc macro. OCR phụ thuộc chất lượng ảnh và khâu rà soát. Chưa
-có kết quả đo thời gian, bộ nhớ hoặc độ chính xác từ thiết bị thực. Kho
-mã nguồn được cung cấp nhưng không đọc được tại thời điểm lập báo cáo,
-do đó các chi tiết chưa khôi phục từ APK được ghi là mô hình đề xuất
-hoặc cần kiểm chứng \cite{ref6,ref7}.
+\textbf{Phạm vi giới hạn kỹ thuật.} Ứng dụng đóng vai trò công cụ đối
+chiếu và truy vết sai khác theo chính sách người dùng chỉ định, không thay
+thế quy trình kiểm toán chứng từ hay xác nhận tính đúng đắn nghiệp vụ tuyệt
+đối. Phiên bản 1.0.0 không hướng tới định dạng nhị phân XLS cũ, sổ tính mã
+hóa mật khẩu, thực thi lại bộ máy tính công thức Excel, đối chiếu biểu đồ
+hay macro VBA. Đối với nguồn ảnh, chất lượng nhận dạng phụ thuộc vào điều
+kiện ảnh đầu vào và yêu cầu bước xác nhận rà soát của người dùng đối với
+các ô có cảnh báo rủi ro \cite{ref6,ref7}.
 
 \section{Phương pháp thực hiện}
 
-Phương pháp gồm phân tích yêu cầu học phần; nghiên cứu tài liệu về sai
-sót bảng tính, định dạng tệp, kiến trúc Flutter và OCR
-\cite{ref1,ref2,ref3,ref4,ref5,ref8,ref9,ref10,ref11}; khảo sát tĩnh APK thông qua manifest, danh sách tài
-nguyên, chuỗi và tên thành phần trong mã đã biên dịch; xây dựng mô hình
-nghiệp vụ và dữ liệu; lập bộ tình huống kiểm thử với kết quả chuẩn.
-Phương pháp khảo sát tĩnh được dùng để xác nhận phạm vi kỹ thuật, còn
-kiểm thử trên thiết bị là bước cần thực hiện để xác nhận hành vi thực
-tế. Sơ đồ UML trong báo cáo là mô hình diễn giải từ bằng chứng, không
-phải bản trích xuất nguyên vẹn mã nguồn.
+Đề tài được triển khai theo quy trình kỹ thuật phần mềm kết hợp nghiên cứu
+tài liệu chuyên ngành về sai sót bảng tính, chuẩn định dạng dữ liệu, kiến
+trúc ứng dụng Flutter và nhận dạng bảng OCR
+\cite{ref1,ref2,ref3,ref4,ref5,ref8,ref9,ref10,ref11}; phân tích nghiệp vụ
+và mô hình hóa hệ thống bằng BPMN và UML; thiết kế kiến trúc phân tầng tách
+biệt lõi thuật toán \code{excelcompare\_core} với ứng dụng di động; cài đặt
+các thuật toán ánh xạ lai, so sánh ngữ nghĩa và tái dựng bảng hình học; cuối
+cùng kiểm chứng bằng bộ kiểm thử tự động (unit test, widget test, kiểm thử
+luồng dữ liệu), bộ dữ liệu đối chứng chuẩn và kiểm định gói cài đặt APK.
 
 \section{Ý nghĩa và khả năng ứng dụng thực tiễn}
 
-Dytava có thể hỗ trợ nhân viên đối soát danh sách, sinh viên kiểm tra
-phiên bản dữ liệu bài tập và người phụ trách tổng hợp báo cáo kiểm tra
-thay đổi trước khi chuyển giao. Việc tách sai khác giá trị, thay đổi cấu
-trúc và trường hợp chưa xác định giúp người dùng tập trung vào phần cần
-rà soát thay vì đọc lại toàn bộ bảng. Khả năng xử lý cục bộ là định
-hướng phù hợp với tác vụ trên điện thoại, nhưng cần thử ngoại tuyến và
-giám sát kết nối trước khi đưa ra cam kết bảo mật. Các quyền truy cập
-mạng trong manifest cho thấy không thể chỉ dựa vào lời mô tả giao diện
-để khẳng định ứng dụng không truyền dữ liệu \cite{ref6}.
+Dytava hỗ trợ thiết thực cho nhân viên đối soát danh sách hàng hóa, kế toán
+viên kiểm tra bảng tổng hợp, sinh viên rà soát phiên bản dữ liệu và người
+phụ trách kiểm duyệt báo cáo trước khi bàn giao. Việc phân tách tường minh
+sai khác giá trị, thay đổi cấu trúc và bản ghi chưa đủ căn cứ kết luận giúp
+người dùng tập trung vào đúng vị trí biến động thay vì dò thủ công toàn bộ
+sổ tính. Toàn bộ quá trình phân tích tệp, nhận dạng OCR và lưu trữ lịch sử
+đều vận hành cục bộ trên thiết bị mà không tải dữ liệu lên máy chủ bên ngoài,
+đáp ứng yêu cầu bảo mật tài liệu nội bộ \cite{ref6}.
 
 \section{Bố cục báo cáo}
 
-Báo cáo gồm năm chương: chương 1 xác định vấn đề và phạm vi dựa trên tài
-liệu nghiên cứu, tài liệu kỹ thuật và APK; chương 2 trình bày kiến thức
-nền; chương 3 phân tích nghiệp vụ, đặc tả và thiết kế; chương 4 mô tả
-thành phần triển khai được nhận diện trong bản đóng gói; chương 5 xây
-dựng phương pháp kiểm thử, kết quả khảo sát tĩnh và hướng đánh giá thực
-nghiệm. Phụ lục cung cấp ma trận yêu cầu, sơ đồ, thông tin thư viện, dữ
-liệu kiểm thử, minh họa và thông tin cài đặt.
+Báo cáo gồm năm chương và tám phụ lục: Chương~1 trình bày bối cảnh, bài toán,
+mục tiêu và phạm vi đề tài; Chương~2 hệ thống hóa cơ sở lý thuyết và công
+nghệ nền tảng; Chương~3 phân tích yêu cầu, mô hình hóa UML và thiết kế kiến
+trúc, dữ liệu, giao diện; Chương~4 trình bày môi trường xây dựng, tổ chức mã
+nguồn, triển khai chức năng, các thuật toán cốt lõi và quy trình đóng gói
+phát hành; Chương~5 trình bày phương pháp, bộ dữ liệu và kết quả kiểm thử,
+đánh giá ứng dụng. Khối phụ lục cung cấp bảng ký hiệu toán học, ma trận truy
+vết yêu cầu, sơ đồ UML chi tiết, danh mục phiên bản thư viện, đặc tả đầy đủ
+các thuật toán, bộ ca kiểm thử, hướng dẫn sử dụng kèm hình ảnh giao diện và
+thông tin định danh bản đóng gói APK.

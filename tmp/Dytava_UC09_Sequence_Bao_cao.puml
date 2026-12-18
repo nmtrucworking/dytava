@@ -1,0 +1,100 @@
+@startuml
+' Dytava main 1d08a946a5b40b35561d6eaf8df2617e7ff711d1
+skinparam shadowing false
+skinparam defaultFontName DejaVu Sans
+skinparam defaultFontSize 13
+skinparam sequence {
+  ArrowColor #345369
+  ParticipantBackgroundColor #E9F3F8
+  ParticipantBorderColor #2D6C99
+  GroupBackgroundColor #F4F8FA
+  GroupBorderColor #718D9F
+}
+hide footbox
+autonumber
+actor "Người đối chiếu" as U
+boundary "Giao diện\nFlutter" as UI
+control "Workflow\nController" as WF
+participant "Mobile\nInputPort" as IN
+participant "OcrCapture\nService" as CAP
+control "OcrSession" as S
+participant "OCR adapter\n(ML Kit mặc định)" as OCR
+participant "Adaptive\nTableRouter" as R
+participant "OcrReview\nValidator" as V
+
+== 1. Tiếp nhận ảnh ==
+U -> UI : Chụp / chọn ảnh / ảnh mẫu
+UI -> CAP : acquireImage()
+alt Ảnh hợp lệ
+  CAP -> S : Khởi tạo phiên OCR
+  CAP --> UI : privateRef
+  UI -> WF : selectSource(); importSource()
+  WF -> IN : importSource() [lần 1]
+  IN -> CAP : outcomeFor()
+  CAP --> IN : ImportOutcome.review
+  IN --> WF : review
+  WF --> UI : needsReview
+else Hủy / ảnh lỗi
+  CAP --> UI : null / lỗi
+  break Kết thúc lần tiếp nhận
+    UI --> U : Giữ nguyên nguồn / báo lỗi
+  end
+end
+
+== 2. Nhận dạng và dựng bảng ==
+UI -> S : runPreprocessPreview()
+S --> UI : Ảnh xem trước
+loop Chọn vùng hoặc nhận dạng lại
+  U -> UI : Xác nhận vùng bảng
+  UI -> S : confirmTableBboxAndRecognize()
+  S -> OCR : preprocess(); recognize()
+  OCR --> S : Text, vị trí, độ tin cậy
+  S -> R : inBackground(tokens, structure)
+  R --> S : Lưới bảng và cảnh báo
+  S --> UI : grid / detectionState
+  alt Không phát hiện bảng / lỗi
+    UI --> U : Chọn lại vùng/ảnh; tạo bảng thủ công nếu được phép
+  end
+end
+
+== 3. Rà soát dữ liệu ==
+loop Chưa đủ điều kiện chuẩn hóa
+  U -> UI : Điều chỉnh cấu trúc / rà soát ô
+  UI -> S : Cập nhật grid / reviewAndSaveCell()
+  S -> S : Quản lý revision và receipt
+  UI -> S : approveTableForImport(false)
+  alt Còn ô cảnh báo và người dùng chấp thuận
+    U -> UI : Xác nhận rõ ràng rủi ro
+    UI -> S : approveTableForImport(true)
+  else Chưa đủ điều kiện
+    UI --> U : Tiếp tục rà soát
+  end
+end
+
+== 4. Chuẩn hóa và nhập nguồn ==
+UI -> CAP : commitFinalized(privateRef)
+CAP -> S : finalizeTable() [readyToNormalize]
+S --> CAP : OcrReviewedTable
+CAP --> UI : Bảng đã duyệt
+UI -> WF : changeImportConfig(); importSource()
+WF -> IN : importSource() [lần 2]
+IN -> CAP : outcomeFor()
+alt Bảng đã duyệt và hiện hành
+  CAP -> V : validate(table, sourceHash)
+  alt Bằng chứng, binding và snapshot hợp lệ
+    V --> CAP : OK
+    CAP --> IN : ImportOutcome.ready
+    IN --> WF : snapshot
+    WF --> UI : previewReady
+    UI --> U : Bảng nguồn sẵn sàng đối chiếu
+  else Lỗi kiểm chứng
+    CAP --> IN : lỗi
+    IN --> WF : lỗi
+    WF --> UI : failed
+  end
+else Bảng cũ hoặc chưa duyệt
+  CAP --> IN : ImportOutcome.review
+  IN --> WF : review
+  WF --> UI : needsReview
+end
+@enduml

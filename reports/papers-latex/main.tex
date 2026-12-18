@@ -9,6 +9,17 @@
 \documentclass[a4paper,oneside]{report}
 \input{preamble}
 
+% ---------------- THÔNG TIN HỌC PHẦN & THỜI GIAN THỰC HIỆN ----------------
+\newcommand{\DytavaSemester}{1}
+\newcommand{\DytavaAcademicYear}{2026 -- 2027}
+\newcommand{\DytavaClass}{24DTH2A}
+\newcommand{\DytavaStartDate}{22/10/2026}
+\newcommand{\DytavaEndDate}{18/12/2026}
+\newcommand{\DytavaSignDate}{TP. Hồ Chí Minh, ngày 18 tháng 12 năm 2026}
+\newcommand{\DytavaContribution}{100\%}
+\newcommand{\DytavaExamDate}{18/12/2026}
+\newcommand{\DytavaExamRoom}{\makebox[3.2cm]{\dotfill}}
+
 \begin{document}
 
 % ---------------- PHẦN ĐẦU ----------------
@@ -32,7 +43,7 @@
 \listoftables
 \clearpage
 \phantomsection\addcontentsline{toc}{chapter}{DANH MỤC HÌNH ẢNH}
-\listoffigures
+{\setstretch{1.15}\setlength{\parskip}{1.5pt}\renewcommand*{\addvspace}[1]{\vspace{2pt}}\listoffigures}
 \input{frontmatter/viettat}
 
 % ---------------- NỘI DUNG CHÍNH ----------------
@@ -50,6 +61,7 @@
 \input{references}
 
 % ---------------- PHỤ LỤC ----------------
+\clearpage
 \appendix
 \addtocontents{toc}{\protect\setcounter{tocdepth}{1}}
 \titleformat{\chapter}[display]

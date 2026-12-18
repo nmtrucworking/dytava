@@ -3,23 +3,21 @@
 
 Các mô hình nghiệp vụ và kiến trúc chính nằm tại Hình~\ref{fig:3.1}--\ref{fig:3.11};
 quy trình OCR và triển khai nằm tại Hình~\ref{fig:4.1}--\ref{fig:4.3}. Phụ lục bổ
-sung mô hình trạng thái phiên cùng hai sơ đồ tuần tự chi tiết cho UC09
-và UC07. Các hình được phục dựng từ phân tích tĩnh APK và đặc tả nghiệp
-vụ, không phải kết quả quan sát toàn bộ luồng chạy.
+sung mô hình trạng thái phiên đối chiếu cùng hai sơ đồ tuần tự chi tiết cho
+luồng nhận dạng bảng từ ảnh (UC09) và luồng xuất, chia sẻ báo cáo (UC07).
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{figures/image98.png}
+\includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{figures/Dytava_State_Machine_Phien_Doi_Chieu.png}
 \caption{Sơ đồ trạng thái phiên đối chiếu}\label{fig:B.1}
 \end{figure}
 
 Phiên chuyển từ chưa đủ nguồn sang đã nhập nguồn, sẵn sàng rồi đang đối
 chiếu. Khi xử lý hoàn tất, kết quả hợp lệ cho phép lưu hoặc xuất; lỗi và
 hủy dẫn sang trạng thái riêng. Nếu thay nguồn hoặc quy tắc, kết quả trở
-thành cũ và cần xác nhận lại. Mũi tên tự quay ở trạng thái kết quả hợp
-lệ cho thấy lưu/xuất không nhất thiết thay đổi trạng thái kết quả. Đây
-là mô hình trạng thái đề xuất, không phải danh sách trạng thái nội bộ đã
-dịch ngược.
+thành cũ và cần xác nhận chạy lại. Mũi tên tự quay tại trạng thái kết quả
+hợp lệ thể hiện thao tác lưu hoặc xuất báo cáo giữ nguyên hiệu lực của kết
+quả hiện hành trong phiên.
 
 \begin{figure}[htbp]
 \centering
@@ -44,6 +42,5 @@ Người dùng chọn định dạng và phạm vi; giao diện chuyển yêu c�
 điều phối. Bộ điều phối chỉ chuyển kết quả hợp lệ và tùy chọn đến bộ
 xuất, đồng thời phối hợp với Android để lấy vị trí lưu nếu cần. Tệp PDF,
 CSV hoặc JSON được tạo và chuyển sang thao tác lưu hoặc chia sẻ. Trạng
-thái thao tác được trả về giao diện; lỗi, hủy hoặc kết quả cũ không được
-báo là xuất thành công. Trình tự là mô hình logic, có thể thay đổi tùy
-cách Android xử lý trình chọn vị trí.
+thái thao tác được trả về giao diện; trường hợp lỗi ghi tệp, người dùng hủy
+hoặc kết quả đã hết hiệu lực đều được kiểm soát tường minh tại bộ điều phối.

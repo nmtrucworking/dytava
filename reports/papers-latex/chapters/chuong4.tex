@@ -2,61 +2,61 @@
 
 \section{Môi trường phát triển}
 
-\textbf{Cấu hình môi trường Flutter SDK và Dart SDK.} Để xây dựng lại
-ứng dụng cần Flutter SDK, Dart SDK đi kèm, bộ công cụ Android và môi
-trường Java phù hợp với cấu hình Gradle của dự án. Bản APK chứa bộ máy
-Flutter và mã Dart đã biên dịch; thông tin đóng gói xác nhận Android
-Gradle Plugin 9.1.0. Phiên bản Flutter, Dart, Gradle Wrapper và Java
-dùng để tạo đúng bản 1.0.0 chưa được xác minh. Khi có mã nguồn, cần chạy
-flutter -\/-version, flutter doctor -v và đối chiếu tệp pubspec.lock,
-gradle-wrapper.properties trước khi tạo bản mới. Quy trình thiết lập và
-đóng gói tham chiếu tài liệu Flutter \cite{ref25}.
+\textbf{Cấu hình môi trường Flutter SDK và Dart SDK.} Dự án được phát
+triển và biên dịch trên môi trường Flutter SDK 3.47.9 (kênh stable) đi kèm
+Dart SDK 3.13.7, kết hợp chuỗi công cụ Android sử dụng Gradle Wrapper 9.3.1,
+Android Gradle Plugin 9.1.0 và mục tiêu biên dịch Java 17 (bật
+\code{coreLibraryDesugaring} với \code{desugar\_jdk\_libs 2.1.4}). Các ràng
+buộc phiên bản được cố định trong \code{pubspec.lock} và
+\code{gradle-wrapper.properties} nhằm bảo đảm khả năng tái lập bản dựng nhất
+quán theo quy trình phát hành của Flutter \cite{ref25}.
 
-\textbf{Visual Studio Code.} Visual Studio Code có thể dùng để viết
-Dart, quản lý thư mục và gỡ lỗi cùng tiện ích Flutter. Android Studio hỗ
-trợ quản lý SDK, thiết bị ảo và phân tích tài nguyên. Báo cáo trình bày
-quy trình tái tạo bằng các công cụ này, không xác nhận môi trường cụ thể
-từng dùng để tạo APK.
+\textbf{Công cụ phát triển và gỡ lỗi.} Visual Studio Code cùng bộ tiện ích
+Flutter/Dart được sử dụng làm môi trường lập trình, phân tích tĩnh
+(\code{flutter analyze}) và chạy kiểm thử tự động; Android Studio đảm nhiệm
+quản lý Android SDK, NDK, cấu hình thiết bị ảo ARM64 và theo dõi hiệu năng,
+tài nguyên hệ thống.
 
-\textbf{Thiết bị và trình giả lập.} APK chỉ chứa thư viện gốc arm64-v8a
-nên thiết bị hoặc máy ảo dùng để thử phải hỗ trợ ABI này. Máy ảo x86\_64
-không mặc nhiên chạy được bản hiện tại. API tối thiểu là 24; API mục
-tiêu là 36. Cần thử trên ít nhất hai cấu hình RAM khác nhau và có thiết
-bị thực để đánh giá thao tác ảnh, hiệu năng và vòng đời.
+\textbf{Thiết bị và trình giả lập.} Bản đóng gói phát hành tối ưu kích thước
+cho kiến trúc \code{arm64-v8a} phổ biến trên các thiết bị Android hiện đại,
+hỗ trợ dải phiên bản hệ điều hành từ API 24 (Android 7.0) đến API 36. Quá
+trình phát triển và kiểm thử sử dụng thiết bị và máy ảo ARM64 để kiểm chứng
+đồng bộ từ thao tác chọn tệp, xử lý ảnh OCR đến vòng đời lưu trữ cục bộ.
 
-\textbf{Cấu hình dự án và các thư viện phụ thuộc}
+\textbf{Cấu hình dự án và thông số bản đóng gói}
 
-\begin{longtable}{@{}L{0.280}L{0.720}@{}}
-\caption{Thông tin bản đóng gói}\label{tab:4.1}\\
+\begin{longtable}{@{}L{0.300}L{0.700}@{}}
+\caption{Thông số cấu hình và bản đóng gói phát hành}\label{tab:4.1}\\
 \toprule
-\textbf{Thuộc tính} & \textbf{Giá trị xác minh từ APK} \\
+\textbf{Thuộc tính} & \textbf{Giá trị cấu hình} \\
 \midrule
 \endfirsthead
 \multicolumn{2}{@{}l}{\small\itshape (tiếp theo trang trước)}\\
 \toprule
-\textbf{Thuộc tính} & \textbf{Giá trị xác minh từ APK} \\
+\textbf{Thuộc tính} & \textbf{Giá trị cấu hình} \\
 \midrule
 \endhead
 \bottomrule
 \endlastfoot
-Tên ứng dụng & Dytava \\
-Mã gói & app.dytava.mobile \\
-Phiên bản / mã phiên bản & 1.0.0 / 2001 \\
+Tên ứng dụng / Mã gói & Dytava / \code{app.dytava.mobile} \\
+Phiên bản / Mã phiên bản & 1.0.0 / 2001 \\
+SDK phát triển & Flutter 3.47.9 (stable) $\cdot$ Dart 3.13.7 $\cdot$ Java 17 \\
+Hệ thống dựng Android & Gradle 9.3.1 $\cdot$ Android Gradle Plugin 9.1.0 \\
 API tối thiểu / mục tiêu / biên dịch & 24 / 36 / 36 \\
-Kiến trúc bộ xử lý & arm64-v8a \\
-Android Gradle Plugin & 9.1.0 \\
-Kích thước tệp & 35.546.259 byte (khoảng 33,90 MiB) \\
-Thành phần chính & classes.dex, classes2.dex, libapp.so, libflutter.so, libdartjni.so, libmlkit\_google\_ocr\_pipeline.so \\
+Kiến trúc bộ xử lý & \code{arm64-v8a} (bật R8 rút gọn mã và tài nguyên) \\
+Kích thước gói APK & 35.546.259 byte (khoảng 33,90 MiB) \\
+Thành phần nhị phân chính & \code{classes.dex}, \code{classes2.dex}, \code{libapp.so}, \code{libflutter.so}, \code{libdartjni.so}, \code{libmlkit\_google\_ocr\_pipeline.so} \\
 \end{longtable}
 
 \section{Tổ chức mã nguồn}
 
-\textbf{Cấu trúc thư mục dự án.} Các đường dẫn sau được phục dựng từ
-chuỗi trong libapp.so. Danh sách không phải cây thư mục đầy đủ của kho
-GitHub; quá trình biên dịch có thể loại bỏ thành phần không dùng.
+\textbf{Cấu trúc thư mục dự án.} Kho mã nguồn được tổ chức theo mô hình đa
+gói (\emph{monorepo}), tách biệt gói thuật toán lõi thuần Dart tại
+\code{packages/excelcompare\_core} và ứng dụng di động Flutter tại
+\code{mobile/lib} như tổng hợp ở Bảng~\ref{tab:4.2}.
 
 \begin{longtable}{@{}L{0.27}L{0.50}L{0.23}@{}}
-\caption{Nhóm đường dẫn mã được nhận diện}\label{tab:4.2}\\
+\caption{Cấu trúc các mô-đun chính trong kho mã nguồn Dytava}\label{tab:4.2}\\
 \toprule
 \textbf{Nhóm} & \textbf{Tệp đại diện} & \textbf{Trách nhiệm} \\
 \midrule
@@ -84,120 +84,116 @@ excelcompare\_\allowbreak{}core/\allowbreak{}src & sheet\_\allowbreak{}mapping.d
 chịu trách nhiệm chuyển nguồn thành dữ liệu có thể xem trước. Bộ đối
 chiếu nhận cấu hình và sinh kết quả; bộ lưu trữ phục vụ lịch sử và truy
 vấn; bộ xuất tạo tệp. Nhóm OCR được tách riêng thành thành phần ứng
-dụng, nghiệp vụ và hạ tầng. Sự phân chia giúp thay đổi cách nhập hoặc
-xuất mà không nhất thiết sửa toàn bộ giao diện, mặc dù mức độ độc lập
-của mã chưa được xác nhận bằng đọc nguồn.
+dụng, nghiệp vụ và hạ tầng. Sự phân tách qua các cổng giao tiếp trừu tượng
+cho phép thay thế hoặc nâng cấp trình đọc tệp và bộ xuất báo cáo mà không
+ảnh hưởng tới tầng giao diện và mô hình miền nghiệp vụ.
 
-\textbf{Tổ chức các thành phần dùng chung.} Các tệp dytava\_colors.dart,
-dytava\_theme.dart, dytava\_components.dart và dytava\_asset.dart cho
-thấy bộ thành phần dùng chung. Tài nguyên biểu tượng được tổ chức theo
-chức năng và định dạng tệp. Cách tổ chức này hỗ trợ tái sử dụng nhãn
-trạng thái, thẻ quy tắc, nút và phản hồi lỗi giữa các màn hình.
+\textbf{Tổ chức các thành phần dùng chung.} Hệ thống thiết kế tập trung tại
+\code{dytava\_colors.dart}, \code{dytava\_theme.dart},
+\code{dytava\_components.dart} và \code{dytava\_asset.dart} định nghĩa thống
+nhất bảng màu sáng/tối, kiểu chữ, nhãn trạng thái, thẻ quy tắc, hộp thoại và
+thông báo phản hồi dùng chung trên toàn bộ màn hình.
 
 \section{Xây dựng các chức năng của ứng dụng}
 
-\textbf{Màn hình trang chủ.} Trang chủ cung cấp điểm bắt đầu đối chiếu
-và truy cập phiên gần đây. Dấu vết home\_screen\_view.dart,
-recent\_comparison\_card.dart và launch\_screen.dart thể hiện các thành
-phần tương ứng. Khi chưa có phiên, tài nguyên
-recent-empty-illustration.webp có thể dùng để minh họa trạng thái rỗng.
+\textbf{Màn hình trang chủ.} Trang chủ (\code{home\_screen\_view.dart},
+\code{launch\_screen.dart}) cung cấp điểm khởi tạo phiên đối chiếu mới và
+danh sách thẻ truy cập nhanh các phiên gần đây
+(\code{recent\_comparison\_card.dart}); khi lịch sử trống, màn hình hiển thị
+minh họa trạng thái rỗng trực quan kèm nút bắt đầu phiên mới.
 
-\textbf{Chọn và nhập tệp dữ liệu.} Màn hình chọn nguồn phân biệt bản gốc
-A và bản cập nhật B. FileUploadService, MobileInputPort và
-android\_file\_picker là các dấu hiệu liên quan nhập tệp. Cần giữ nhãn
-từng bên, đọc nội dung thay vì chỉ so tên tệp, xác nhận thứ tự trước khi
-tiếp tục. Định dạng ảnh chuyển sang quy trình nhận dạng. Tệp không hợp
-lệ phải có khả năng chọn lại.
+\textbf{Chọn và nhập tệp dữ liệu.} Màn hình chọn nguồn phân biệt rõ bản gốc
+A và bản cập nhật B thông qua \code{FileUploadService} và
+\code{MobileInputPort}. Ứng dụng đọc trực tiếp luồng nội dung tệp thay vì
+dựa vào tên tệp, cho phép người dùng xác nhận hoặc hoán đổi thứ tự A/B trước
+khi tiếp tục, đồng thời tự động chuyển hướng sang luồng OCR khi nguồn đầu vào
+là hình ảnh.
 
-\textbf{Phân tích và hiển thị nội dung tệp.} Sau khi đọc nguồn, người
-dùng xem thông tin bảng và hàng tiêu đề. Dấu vết
-preview\_and\_ocr\_view.dart, xlsx\_cell\_content.dart và thư viện
-archive/xml/csv phù hợp với xử lý dữ liệu bảng. XLSX là gói gồm các
-thành phần XML \cite{ref8}; đọc ô phải lưu ý kiểu, chuỗi dùng chung và ô
-gộp. Quy tắc hiển thị ô gộp ở APK là giữ giá trị ô trên cùng bên trái,
-không tự sao chép xuống các ô khác.
+\textbf{Phân tích và hiển thị nội dung tệp.} Sau khi nạp nguồn, màn hình
+\code{preview\_and\_ocr\_view.dart} kết hợp \code{xlsx\_cell\_content.dart}
+và các bộ phân tích \code{archive}, \code{xml}, \code{excel}, \code{csv} để
+hiển thị danh sách trang tính, kích thước bảng và hàng tiêu đề. Khi giải mã
+gói XLSX \cite{ref8}, hệ thống xử lý bảng chuỗi dùng chung (\emph{shared
+strings}), kiểu ô vật lý, ảnh nhúng và vùng ô gộp theo quy tắc giữ giá trị
+tại ô góc trên bên trái mà không tự điền nhân bản xuống các ô thành phần.
 
-\textbf{Ánh xạ cấu trúc bảng tính.} Nhóm smart\_proposal\_engine.dart,
-sheet\_mapping.dart, sheet\_mapping\_review.dart và
-mapping\_and\_policy\_view.dart hỗ trợ bước đề xuất và xác nhận ghép.
-Mỗi trang của A có thể được ghép với trang tương ứng ở B hoặc đánh dấu
-chỉ có ở A; các trang B không ghép cũng cần được ghi nhận. Tương tự với
-cột. Cần tránh so cột mã với cột số lượng chỉ vì chúng cùng vị trí.
+\textbf{Ánh xạ cấu trúc bảng tính.} Các mô-đun
+\code{smart\_proposal\_engine.dart}, \code{sheet\_mapping.dart},
+\code{sheet\_mapping\_review.dart} và \code{mapping\_and\_policy\_view.dart}
+tự động đề xuất và cho phép người dùng xác nhận cặp ghép trang tính cũng như
+cặp trường dữ liệu. Các trang hoặc cột chỉ tồn tại ở một phía được đánh dấu
+tường minh để ghi nhận thay đổi cấu trúc, ngăn chặn tình trạng so sánh nhầm
+hai cột khác ý nghĩa chỉ vì trùng chỉ số cột.
 
-\textbf{Thiết lập quy tắc và kiểu dữ liệu.} Bộ quy tắc cung cấp so sánh
-nghiêm ngặt, chuẩn hóa văn bản và số với dung sai nếu thích hợp. Dấu vết
-APK có tùy chọn quy tắc mẫu, kiểm tra ngưỡng không âm và cấm dung sai
-cho định danh. Ví dụ dùng dung sai 0,01 để so số tiền chỉ phù hợp nếu
-nghiệp vụ cho phép sai lệch làm tròn; không áp dụng cho mã hoặc số lượng
-cần bằng tuyệt đối.
+\textbf{Thiết lập quy tắc và kiểu dữ liệu.} Bộ thiết lập quy tắc cung cấp
+các bộ mẫu (\emph{presets}) cùng tùy chọn chi tiết cho so sánh nghiêm ngặt,
+chuẩn hóa văn bản và so sánh số có dung sai. Hệ thống kiểm tra ràng buộc
+ngưỡng dung sai không âm và khóa tùy chọn dung sai đối với trường định danh,
+giúp xử lý linh hoạt sai số làm tròn tiền tệ mà vẫn bảo toàn tính chính xác
+tuyệt đối cho mã nghiệp vụ.
 
-\textbf{Xử lý và so sánh dữ liệu.} Bộ điều phối chuyển kế hoạch ghép đã
-xác nhận sang MobileComparisonPort; nhóm workbook\_comparison.dart,
-worksheet\_cell\_comparison.dart và excelcompare\_core biểu diễn các
-phần đối chiếu. Tiến trình được trình bày qua progress\_view.dart. Cần
-đảm bảo cấu hình được giữ nhất quán trong suốt phiên, ngăn thao tác xuất
-khi kết quả chưa hợp lệ.
+\textbf{Xử lý và so sánh dữ liệu.} Bộ điều phối đóng băng cấu hình thành kế
+hoạch \code{FrozenPlan} và chuyển cho \code{MobileComparisonPort} thực thi
+trên nền \code{workbook\_comparison.dart},
+\code{worksheet\_cell\_comparison.dart} và \code{excelcompare\_core}. Màn
+hình \code{progress\_view.dart} hiển thị tiến độ theo từng giai đoạn, đồng
+thời khóa thao tác xuất báo cáo nếu cấu hình bị chỉnh sửa sau khi chạy.
 
-\textbf{Thống kê và hiển thị sai khác.} Kết quả lưu tổng số ô, số giống
-chính xác, tương đương, khác và chưa xác định; bảng structural\_changes
-lưu loại thay đổi, phía và mã bản ghi. Thống kê không được gộp hàng
-thêm/bớt thành số ô khác nếu không có định nghĩa rõ. Tỷ lệ giống cần ghi
-mẫu số, nhất là khi có trường hợp chưa xác định.
+\textbf{Thống kê và hiển thị sai khác.} Kết quả phiên tách bạch tổng số ô đã
+đối chiếu cùng bốn bộ đếm trạng thái (\code{EXACT}, \code{EQUIVALENT},
+\code{DIFFERENT}, \code{UNRESOLVED}) khỏi bảng sự kiện cấu trúc
+\code{structural\_changes}, đảm bảo các hàng hoặc cột thêm/bớt không bị trộn
+lẫn vào số lượng ô thay đổi giá trị.
 
-\textbf{Xem chi tiết sai khác.} Màn hình chi tiết sử dụng thông tin giá
-trị hai bên, địa chỉ, quy tắc và giải thích. Các tệp
-text\_difference.dart, word\_difference.dart và
-text\_difference\_evidence.dart là dấu vết hỗ trợ trình bày khác biệt
-văn bản. Khi giới hạn hiển thị văn bản dài được áp dụng, kết luận đối
-chiếu vẫn giữ nguyên theo thông báo trong APK. Trường địa chỉ của hai
-nguồn cần được hiển thị độc lập.
+\textbf{Xem chi tiết sai khác.} Màn hình chi tiết hiển thị song song giá trị
+gốc, giá trị chuẩn hóa, tọa độ nguồn A/B độc lập, mã quy tắc và lời giải
+thích. Các mô-đun \code{text\_difference.dart}, \code{word\_difference.dart}
+và \code{text\_difference\_evidence.dart} trích xuất bằng chứng khác biệt
+cấp ký tự và từ; đối với chuỗi văn bản vượt ngưỡng hiển thị, giao diện rút
+gọn vùng tô sáng nhưng bảo toàn nguyên vẹn kết luận đối chiếu.
 
-\textbf{Xuất và chia sẻ báo cáo.} Các bộ xuất xác nhận qua tên tệp
-pdf\_report\_exporter.dart, merged\_diff\_pdf\_exporter.dart,
-csv\_exporter.dart và json\_exporter.dart. PDF phù hợp để đọc, CSV và
-JSON phù hợp để xử lý tiếp. Phạm vi xuất phải gắn với phiên kết quả đã
-chọn, đặc biệt nếu người dùng đang áp dụng bộ lọc. Chuỗi giao diện có
-lựa chọn xem trước, lưu thiết bị và thông báo hoàn tất. Thực tế nội dung
-từng định dạng cần được kiểm tra bằng mở tệp xuất.
+\textbf{Xuất và chia sẻ báo cáo.} Bốn bộ kết xuất gồm
+\code{pdf\_report\_exporter.dart}, \code{merged\_diff\_pdf\_exporter.dart},
+\code{csv\_exporter.dart} và \code{json\_exporter.dart} hỗ trợ đầy đủ nhu cầu
+lưu trữ văn bản in ấn có phông Unicode tiếng Việt lẫn trao đổi dữ liệu có
+cấu trúc, gắn chặt với phạm vi lọc và phiên kết quả hợp lệ hiện hành.
 
-\textbf{Quản lý lịch sử.} ComparisonDatabase lưu thông tin phiên, kết
-quả ô, hàng đã ghép, thay đổi cấu trúc và bản ghi chưa xác định.
-ResultQueryRepository phục vụ truy vấn kết quả; SessionSerializer liên
-quan lưu cấu hình. Có thông báo trước khi hết hạn và tùy chọn lưu văn
-bản ô. Chức năng xóa lịch sử cần kiểm tra cả dữ liệu liên quan và khả
-năng mở lại báo cáo đã xuất, vì báo cáo lưu ngoài vùng ứng dụng có thể
-tồn tại độc lập.
+\textbf{Quản lý lịch sử.} Lớp \code{ComparisonDatabase} lưu phiên, kết quả
+ô, hàng đã ghép, thay đổi cấu trúc và bản ghi chưa xác định;
+\code{ResultQueryRepository} cung cấp truy vấn phân trang và lọc trực tiếp
+trên đĩa, còn \code{SessionSerializer} tuần tự hóa cấu hình phiên. Hệ thống
+tích hợp thông báo cục bộ nhắc trước khi phiên hết hạn, tùy chọn tắt lưu văn
+bản ô để bảo vệ dữ liệu nhạy cảm và thao tác dọn sạch toàn bộ phiên đã lưu.
 
 \textbf{Xử lý dữ liệu từ ảnh}
 
-\begin{figure}[htbp]
+\begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{figures/Quy trình nhận dạng và rà soát dữ liệu ảnh.png}
+\includegraphics[width=0.82\linewidth,height=0.52\textheight,keepaspectratio]{figures/Quy trình nhận dạng và rà soát dữ liệu ảnh.png}
 \caption{Quy trình nhận dạng và rà soát dữ liệu ảnh}\label{fig:4.1}
 \end{figure}
 
-Quy trình OCR được chia thành lấy ảnh, tiền xử lý, nhận dạng, dựng cấu
-trúc, gán ô, đánh giá và rà soát. APK chứa mô hình nhận dạng chữ Latin
-của ML Kit, thư viện libmlkit\_google\_ocr\_pipeline.so cùng các tệp
-adaptive\_tiling.dart, resource\_budget.dart, cell\_assignment.dart,
-geometric\_structure\_adapter.dart và ocr\_table\_reconstructor.dart.
-Những thành phần này cho thấy việc đọc ảnh có logic tổ chức bảng riêng
-thay vì chỉ sao chép toàn bộ văn bản nhận dạng.
+Quy trình OCR được tổ chức thành chuỗi tiếp nhận ảnh, tiền xử lý và hiệu
+chỉnh phối cảnh, chia vùng thích ứng (\code{adaptive\_tiling.dart}), nhận
+dạng chữ Latin ngoại tuyến bằng ML Kit
+(\code{libmlkit\_google\_ocr\_pipeline.so}), phát hiện lưới đường kẻ
+(\code{geometric\_structure\_adapter.dart}), tái dựng bảng
+(\code{ocr\_table\_reconstructor.dart}) và gán ô (\code{cell\_assignment.dart})
+dưới sự kiểm soát của \code{resource\_budget.dart}.
 
-Thông tin OcrCell, OcrGrid, CellProvenance và ConfidenceModel cho phép
-mô hình hóa dữ liệu OCR theo ô, tọa độ và độ tin cậy.
-SemanticRiskValidator và OcrReviewValidator liên quan kiểm tra nội dung
-và điều kiện rà soát. Các thông báo yêu cầu xác nhận ô chưa chắc chắn
-trước khi nhập là căn cứ nghiệp vụ quan trọng. Không đánh giá độ chính
-xác OCR dựa vào sự hiện diện của mô hình; phải thử trên ảnh chụp có kết
-quả chuẩn.
+Các thực thể \code{OcrCell}, \code{OcrGrid}, \code{CellProvenance} và
+\code{ConfidenceModel} lưu vết từng ô nhận dạng kèm đa giác tọa độ và điểm
+tin cậy. Hai bộ kiểm tra \code{SemanticRiskValidator} và
+\code{OcrReviewValidator} phát hiện 11 nhóm rủi ro ngữ nghĩa và bắt buộc
+người dùng xác nhận rà soát trước khi ký biên nhận SHA-256 đưa bảng vào đối
+chiếu.
 
 \section{Triển khai các thuật toán cốt lõi}
 \label{sec:thuattoan}
 
 Bộ máy đối chiếu dữ liệu của Dytava được xây dựng theo kiến trúc xử lý nhiều giai đoạn, bao gồm ánh xạ cấu trúc, căn chỉnh bản ghi, chuẩn hóa dữ liệu, so sánh giá trị, phân loại sai khác và tổng hợp kết quả. Đối với nguồn dữ liệu hình ảnh, hệ thống thực hiện thêm quá trình nhận dạng ký tự và tái dựng cấu trúc bảng trước khi chuyển dữ liệu vào bộ máy đối chiếu (Hình~\ref{fig:4.pipeline}). Các thuật toán được tổ chức thành những thành phần độc lập nhằm hỗ trợ nhiều cấu trúc dữ liệu, duy trì khả năng truy vết, kiểm soát các trường hợp không đủ căn cứ kết luận và đáp ứng các ràng buộc tài nguyên tính toán trên thiết bị di động.
 
-\begin{figure}[htbp]
+\begin{figure}[!htbp]
 \centering
 \begin{tikzpicture}[
   node distance=5mm and 6mm,
@@ -230,7 +226,7 @@ Bộ máy đối chiếu dữ liệu của Dytava được xây dựng theo ki�
 \caption{Kiến trúc xử lý nhiều giai đoạn của các thuật toán cốt lõi trong Dytava}\label{fig:4.pipeline}
 \end{figure}
 
-Về phạm vi phương pháp, HSRA, cơ chế so sánh ngữ nghĩa và pipeline OCR là các kiến trúc tích hợp kỹ thuật được triển khai trong Dytava trên nền các thuật toán cơ sở đã công bố (như LIS, Needleman--Wunsch, LCS, Levenshtein, Homography và Disjoint Set Union). Nội dung đặc tả được tổng hợp từ mã nguồn tham chiếu của dự án (commit \code{5468f4082bfdcaa08a667b5b4f2eb7b4e394f189}) đối chiếu với dấu vết trong bản APK khảo sát; các nhánh biên dịch tùy chọn như bộ nhận dạng cấu trúc SLANet không được mặc định xem là đang kích hoạt trong APK nếu chưa xác minh cấu hình dựng bản phát hành. Để đảm bảo tính cô đọng của báo cáo chính, mục này chỉ trình bày mô hình hóa cốt lõi và các nguyên lý quyết định chính; toàn bộ hệ thống công thức chi tiết, bảng quy tắc biên, sáu mã giả thuật toán và phân tích độ phức tạp đầy đủ được trình bày tại Phụ lục~\ref{app:thuattoan} theo cấu trúc ở Bảng~\ref{tab:4.alg-map}.
+Về phạm vi phương pháp, HSRA, cơ chế so sánh ngữ nghĩa và pipeline OCR là các kiến trúc tích hợp kỹ thuật được triển khai trong Dytava trên nền các thuật toán cơ sở đã công bố (như LIS, Needleman--Wunsch, LCS, Levenshtein, Homography và Disjoint Set Union). Nội dung đặc tả phản ánh trực tiếp mã nguồn phiên bản phát hành trên nhánh \code{main} (cấu hình đóng gói chuẩn kích hoạt Google ML Kit v2 kết hợp bộ tái dựng hình học và lưới đường kẻ; nhánh biên dịch tùy chọn \code{dytavaPaddleOcr} cho mô hình SLANet được tắt theo mặc định để tối ưu kích thước gói cài đặt). Để đảm bảo tính cô đọng của báo cáo chính, mục này trình bày mô hình hóa cốt lõi và các nguyên lý quyết định chính; toàn bộ hệ thống công thức chi tiết, bảng quy tắc biên, sáu mã giả thuật toán và phân tích độ phức tạp đầy đủ được trình bày tại Phụ lục~\ref{app:thuattoan} theo cấu trúc ở Bảng~\ref{tab:4.alg-map}.
 
 \begin{longtable}{@{}L{0.11}L{0.59}L{0.30}@{}}
 \caption{Tổ chức các nhóm thuật toán cốt lõi và tham chiếu phụ lục}\label{tab:4.alg-map}\\
@@ -309,7 +305,7 @@ Kết quả đối chiếu được phân loại tách biệt ở cấp giá tr�
 \end{cases}
 \end{equation}
 
-\begin{figure}[htbp]
+\begin{figure}[!htbp]
 \centering
 \begin{tikzpicture}[
   font=\small,
@@ -397,122 +393,114 @@ Tái dựng bảng OCR & Duyệt ảnh $O(HW)$; gom hàng $O(T^2)$; gán ô $O(T
 
 \section{Tối ưu hiệu năng trên thiết bị di động}
 
-\textbf{Xử lý dữ liệu không đồng bộ.} Đọc tệp, OCR và xuất PDF có thể
-kéo dài. Flutter và Dart cung cấp cơ chế xử lý bất đồng bộ \cite{ref12}. APK
-có màn hình tiến trình, hủy và xuất nền; cần kiểm tra công việc CPU có
-được tách khỏi luồng giao diện hay không. Không thể suy ra mức độ mượt
-chỉ từ tên thành phần.
+\textbf{Xử lý dữ liệu không đồng bộ.} Các tác vụ nặng như giải mã tệp bảng
+tính, nhận dạng OCR, đối chiếu nhiều trang và kết xuất PDF nhiều trang được
+thực thi bất đồng bộ theo cơ chế của Dart và Flutter \cite{ref12}, kết hợp
+phát sự kiện tiến trình theo từng bước lên \code{progress\_view.dart} để giữ
+giao diện phản hồi mượt trong suốt quá trình chạy.
 
-\textbf{Quản lý bộ nhớ khi đọc tệp lớn.} Một tệp XLSX nén có thể mở rộng
-nhiều lần khi giải nén. OCR cũng tạo bộ đệm ảnh lớn. Các biện pháp đề
-xuất gồm giới hạn kích thước, giảm vùng ảnh, chia ảnh thành vùng, giải
-phóng bản trung gian và tránh sao chép toàn bộ bảng. Dấu vết
-resource\_budget.dart và adaptive\_tiling.dart liên quan kiểm soát tài
-nguyên OCR, chưa xác định ngưỡng cụ thể.
+\textbf{Quản lý bộ nhớ khi đọc tệp lớn và ảnh độ phân giải cao.} Gói XLSX
+khi giải nén và ảnh chụp camera có thể tiêu tốn bộ nhớ gấp nhiều lần kích
+thước tệp trên đĩa. Hệ thống kiểm soát đỉnh bộ nhớ thông qua mô-đun
+\code{resource\_budget.dart} và \code{adaptive\_tiling.dart} (giới hạn ảnh
+12~MP, 40~MiB, chia tối đa 64 vùng 2.048~px, tối đa 30.000 token và 20.000
+ô), đồng thời áp đặt ngân sách cứng cho các ma trận quy hoạch động trong
+căn chỉnh chuỗi và so sánh văn bản.
 
-\textbf{Phân trang và hiển thị bảng dữ liệu.} Thành phần
-result\_query\_repository.dart và mobile\_aligned\_grid.dart cho thấy có
-lớp truy vấn và trình bày lưới. Khi số kết quả tăng, chỉ lấy vùng cần
-hiển thị và truy vấn theo bộ lọc có thể giảm áp lực bộ nhớ. Cần đo số
-bản ghi nạp mỗi lần trước khi xác nhận cơ chế phân trang thực tế.
+\textbf{Phân trang và lọc kết quả trên đĩa.} Thay vì giữ toàn bộ tập chi tiết
+sai khác trong bộ nhớ giao diện đối với các sổ tính hàng chục nghìn ô,
+\code{result\_query\_repository.dart} thực hiện lọc theo trạng thái, trang
+tính, từ khóa tìm kiếm và phân trang trực tiếp bằng truy vấn SQLite có đánh
+chỉ mục, chỉ nạp lô bản ghi đang hiển thị lên danh sách hoặc lưới
+\code{mobile\_aligned\_grid.dart}.
 
-\textbf{Xử lý tiến trình và hủy tác vụ.} Nút hủy phải làm rõ tác vụ đang
-được dừng, không giữ trạng thái thành công giả. Nếu xử lý đã lưu một
-phần, cần loại bỏ hoặc đánh dấu phiên chưa hoàn tất. APK có thông báo
-hủy so sánh và hủy xuất, nhưng chưa kiểm chứng cơ chế dừng thực sự và
-dọn tệp tạm.
+\textbf{Xử lý tiến trình và hủy tác vụ.} Bộ điều phối kiểm tra cờ hủy tại
+ranh giới từng giai đoạn đọc tệp, căn chỉnh trang tính và kết xuất báo cáo.
+Khi người dùng chủ động hủy tác vụ, hệ thống dừng luồng xử lý hiện tại, dọn
+dẹp dữ liệu tạm chưa hoàn tất và giữ nguyên trạng thái an toàn trước đó mà
+không ghi nhận phiên dở dang thành kết quả hợp lệ.
 
-\textbf{Quản lý vòng đời ứng dụng.} Khi người dùng chuyển ứng dụng, tác
-vụ có thể tiếp tục hoặc bị tạm dừng tùy cơ chế Android và giới hạn nền.
-Phiên đã lưu có thể được mở lại nếu dữ liệu còn trong thời hạn. Không
-khẳng định khả năng hoàn thành sau khi bị buộc dừng; cần thử tắt màn
-hình, chuyển nền, thiếu bộ nhớ và mở lại. Vòng đời Activity tham chiếu
-Android Developers \cite{ref24}.
+\textbf{Quản lý vòng đời ứng dụng.} Theo vòng đời Activity của Android
+\cite{ref24}, khi ứng dụng chuyển xuống nền hoặc màn hình tắt rồi mở lại,
+các phiên đối chiếu đã hoàn tất được bảo toàn bền vững trong cơ sở dữ liệu
+SQLite kèm cấu hình tuần tự hóa, cho phép người dùng mở lại, tra cứu sai
+khác và xuất báo cáo mà không phải thực thi lại từ đầu.
 
 \section{Đóng gói và triển khai ứng dụng}
 
-\textbf{Cấu hình đóng gói Android.} Manifest xác nhận compileSdk 36,
-targetSdk 36, minSdk 24 và tên gói app.dytava.mobile. Thành phần
-MainActivity được xuất để hệ điều hành có thể khởi chạy. Trình cung cấp
-ảnh không được xuất công khai và cho phép cấp quyền URI. APK có quyền
-Internet, trạng thái mạng, rung, thông báo và nhận sự kiện khởi động ứng
-dụng. Quyền Internet không tự chứng minh dữ liệu được truyền, cũng không
-chứng minh ứng dụng hoàn toàn ngoại tuyến.
+\textbf{Cấu hình đóng gói Android.} Tệp cấu hình Gradle và
+\code{AndroidManifest.xml} thiết lập \code{namespace} và
+\code{applicationId} là \code{app.dytava.mobile}, \code{minSdk} 24,
+\code{targetSdk} 36 và \code{compileSdk} 36. Chế độ dựng \code{release} kích
+hoạt R8 (\code{minifyEnabled = true}, \code{shrinkResources = true}) kèm tập
+quy tắc \code{proguard-rules.pro} và đóng gói thư viện gốc trực tiếp từ APK
+nhằm giảm dung lượng chiếm dụng trên thiết bị. Thành phần \code{FileProvider}
+nội bộ chỉ cấp quyền URI tạm thời cho tác vụ chọn ảnh và chia sẻ tệp báo cáo;
+toàn bộ luồng phân tích bảng tính và OCR hoạt động hoàn toàn cục bộ trên
+thiết bị.
 
-\begin{figure}[htbp]
+\begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.85\linewidth]{figures/image95.pdf}
+\includegraphics[width=0.82\linewidth,height=0.52\textheight,keepaspectratio]{figures/image95.pdf}
 \caption{Sơ đồ triển khai trên thiết bị Android}\label{fig:4.3}
 \end{figure}
 
-Thiết bị Android ARM64 là nút triển khai, bên trong có môi trường thực
-thi Android và Flutter Engine. APK 1.0.0 đóng gói libapp.so và
-libflutter.so; ứng dụng truy cập cơ sở dữ liệu SQLite, tệp nguồn, tệp
-báo cáo và các dịch vụ Android/ML Kit. Sơ đồ không đưa máy chủ vào kiến
-trúc vì chưa tìm được bằng chứng xác định máy chủ nghiệp vụ. Khả năng
-cài đặt và tương thích từng phiên bản Android phải được kiểm tra trên
-thiết bị.
+Thiết bị Android ARM64 đóng vai trò nút triển khai độc lập, chứa môi trường
+thực thi Android và Flutter Engine. Gói APK 1.0.0 tích hợp sẵn mã ứng dụng
+biên dịch AOT (\code{libapp.so}), nhân Flutter (\code{libflutter.so}) và bộ
+nhận dạng chữ Latin của ML Kit (\code{libmlkit\_google\_ocr\_pipeline.so}),
+giao tiếp trực tiếp với kho phiên SQLite và hệ thống tệp cục bộ mà không phụ
+thuộc máy chủ nghiệp vụ bên ngoài.
 
-\textbf{Tạo tệp APK.} Khi có mã nguồn và cấu hình ký, có thể dùng
-flutter pub get, flutter analyze, flutter test, rồi flutter build apk
--\/-release -\/-target-platform android-arm64. Đường dẫn đầu ra thông
-thường là build/app/outputs/flutter-apk/app-release.apk. Đây là hướng
-dẫn tái tạo; lệnh chính xác của bản đã nộp chưa được cung cấp. Không
-thay khóa ký tùy tiện vì có thể không cập nhật được phiên bản đã cài.
-Lệnh và cấu trúc đầu ra tham chiếu tài liệu phát hành Android của
-Flutter \cite{ref25}.
+\textbf{Quy trình tạo tệp APK.} Bản phát hành được kiểm tra và đóng gói từ
+thư mục \code{mobile} thông qua chuỗi lệnh tiêu chuẩn của Flutter \cite{ref25}:
+\code{flutter pub get}, \code{flutter analyze}, \code{flutter test} và
+\code{flutter build apk -\/-release -\/-target-platform android-arm64}, sinh
+tệp cài đặt đầu ra tại
+\code{build/app/outputs/flutter-apk/app-release.apk}.
 
-\textbf{Cài đặt và chạy trên thiết bị thực.} Chuyển APK sang thiết bị
-ARM64 có Android 7.0 trở lên, mở tệp bằng trình quản lý tệp và cấp quyền
-cài từ nguồn tương ứng nếu hệ điều hành yêu cầu. Có thể sử dụng adb
-install -r với thiết bị đã bật gỡ lỗi USB. Nếu báo lỗi chữ ký hoặc không
-tương thích ABI, cần kiểm tra bản đã cài và cấu hình thiết bị; không xóa
-dữ liệu trước khi sao lưu. Báo cáo chưa thực hiện cài đặt trong môi
-trường khảo sát. Tài liệu Flutter \cite{ref25} hướng dẫn xây dựng và cài đặt
-bản phát hành Android.
+\textbf{Cài đặt và vận hành trên thiết bị.} Tệp APK được cài đặt lên thiết bị
+Android ARM64 (Android 7.0 trở lên) trực tiếp qua trình quản lý tệp của hệ
+điều hành hoặc qua công cụ dòng lệnh \code{adb install -r} theo hướng dẫn
+triển khai Android của Flutter \cite{ref25}. Hình~\ref{fig:4.4} khái quát
+chuỗi bước từ mã nguồn Dart/Flutter đến gói APK cài đặt trên thiết bị.
 
-Hình~\ref{fig:4.4} khái quát quy trình từ mã nguồn đến bản cài đặt Android theo
-tài liệu Flutter \cite{ref25}. Quy trình minh họa điều kiện tái tạo bản APK,
-không phải nhật ký build của bản Dytava 1.0.0.
-
-\begin{figure}[htbp]
+\begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{figures/Quy trình tạo và triển khai bản APK của Dytava.png}
+\includegraphics[width=0.88\linewidth,height=0.45\textheight,keepaspectratio]{figures/Quy trình tạo và triển khai bản APK của Dytava.png}
 \caption{Quy trình tạo và triển khai bản APK}\label{fig:4.4}
 \figsource{Nguồn: Tác giả vẽ lại theo Flutter, Build and release an Android app \cite{ref25}.}
 \end{figure}
 
 \section{Hướng dẫn sử dụng ứng dụng Dytava}
 
-Quy trình sử dụng được tóm tắt dưới đây theo chức năng đã nhận diện
-trong APK \cite{ref6}. Người dùng cần chuẩn bị thiết bị Android ARM64 đáp
-ứng API tối thiểu 24 và hai nguồn dữ liệu. Hướng dẫn cài đặt, thao tác
-chi tiết, tình huống xử lý và tài liệu minh họa đầy đủ được bố trí tại
+Quy trình thao tác chuẩn trên ứng dụng Dytava gồm năm bước chính dưới đây.
+Hướng dẫn cài đặt chi tiết, cách xử lý tình huống ngoại lệ và hệ thống hình
+ảnh giao diện minh họa từng màn hình được trình bày đầy đủ tại
 Phụ lục~\ref{app:huongdan}.
 
-Bước 1 -- Cài đặt và khởi chạy: mở APK từ nguồn tin cậy; cấp quyền cài
-đặt nếu được yêu cầu; mở Dytava.
+Bước 1 -- Cài đặt và khởi chạy: cài tệp APK trên thiết bị Android ARM64
+(API 24 trở lên), mở ứng dụng Dytava và chọn ngôn ngữ hiển thị phù hợp.
 
-Bước 2 -- Nhập dữ liệu: chọn nguồn A (mốc) và B (đối chiếu); nếu dùng
-ảnh, xác nhận vùng bảng và rà soát các ô OCR.
+Bước 2 -- Nhập dữ liệu: nhấn bắt đầu đối chiếu, chọn tệp gốc A và tệp cập
+nhật B; nếu chọn ảnh chụp bảng, điều chỉnh vùng bảng và xác nhận rà soát các
+ô OCR được đánh dấu cảnh báo.
 
-Bước 3 -- Cấu hình: xem trước, ghép trang/cột, lựa chọn khóa hoặc phương
-thức ghép, thiết lập kiểu dữ liệu và quy tắc so sánh.
+Bước 3 -- Cấu hình đối chiếu: kiểm tra kết quả ghép trang tính và trường dữ
+liệu, lựa chọn chế độ ghép (theo khóa, theo trình tự hoặc theo vị trí) và
+thiết lập quy tắc chuẩn hóa, dung sai.
 
-Bước 4 -- Đối chiếu: chạy xử lý; kiểm tra thống kê, lọc sai khác, mở
-từng chi tiết và xác minh vị trí, giá trị hai nguồn.
+Bước 4 -- Thực thi và tra cứu: chạy đối chiếu, xem tỷ lệ đồng thuận và bộ
+đếm trạng thái, lọc theo trang tính hoặc loại thay đổi và mở chi tiết từng ô
+để kiểm tra bằng chứng hai phía.
 
-Bước 5 -- Lưu và xuất: chọn phạm vi và định dạng báo cáo, lưu/chia sẻ
-nếu cần; kiểm tra lịch sử, chạy lại khi thay đổi cấu hình.
-
-Các tên thao tác ở trên mô tả nghiệp vụ, không khẳng định tên nút chính
-xác khi chưa có ảnh chụp trên thiết bị. Tài liệu HDSD gốc được chèn tại
-mục~\ref{sec:hdsd-hinhanh}.
+Bước 5 -- Xuất báo cáo và quản lý lịch sử: chọn xuất báo cáo PDF, CSV hoặc
+JSON để lưu hay chia sẻ; quản lý các phiên đã lưu, thời hạn tự động xóa và
+tùy chọn quyền riêng tư trong mục cài đặt.
 
 \section{Tổng kết chương}
 
-Chương 4 trình bày thông tin bản đóng gói, các nhóm thành phần và quy
-trình chức năng, thuật toán tham chiếu cùng hướng triển khai. Dấu vết mã
-và tài nguyên được sử dụng để mô tả chức năng có căn cứ; những nội dung
-chưa thể kiểm chứng bằng khảo sát tĩnh không được trình bày như kết quả
-thực nghiệm.
+Chương 4 đã trình bày đầy đủ môi trường phát triển, kiến trúc mô-đun mã
+nguồn, cách hiện thực các nhóm chức năng giao diện và hạ tầng, đặc tả sáu
+nhóm thuật toán cốt lõi cùng cơ chế kiểm soát ngân sách tính toán và quy
+trình đóng gói bản phát hành Dytava 1.0.0 trên Android.
