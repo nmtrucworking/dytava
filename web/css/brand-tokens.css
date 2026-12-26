@@ -1,26 +1,99 @@
-/* Generated from branding/mobile/assets/dytava/design_tokens.json (Precision Workspace v3.2). */
+/* Official Dytava Figma 2026 Brand Tokens (Synced with mobile/lib/design_system/dytava_colors.dart) */
 :root {
-  --brand-lime-primary: #C8FF4A;
-  --brand-lime-600: #86E63A;
-  --brand-off-white: #F7F6F2;
-  --brand-warm-surface: #EDEBE4;
-  --brand-graphite: #0F1A1C;
-  --brand-graphite-800: #1B2426;
-  --brand-difference-coral: #E97965;
-  --brand-danger-red: #EF4444;
-  --brand-success-green: #10B981;
-  --brand-warning-amber: #F59E0B;
-  --brand-source-a: #C8FF4A;
-  --brand-source-b: #38BDF8;
-  --brand-border-subtle: #D8D5CC;
-  /* Semantic Aliases for UI & Theme Compatibility */
-  --brand-primary: var(--brand-lime-primary);
-  --brand-primary-hover: var(--brand-lime-600);
-  --brand-secondary: var(--brand-graphite);
-  --brand-text: var(--brand-graphite);
-  --brand-signal-lime: var(--brand-lime-primary);
-  --brand-warm-white: var(--brand-off-white);
-  --brand-warm-canvas: var(--brand-off-white);
-  --brand-border: var(--brand-border-subtle);
+  /* Core Brand Palette — Light Baseline */
+  --brand-primary: #107C41;
+  --brand-primary-dark: #185C37;
+  --brand-primary-hover: #0E6B38;
+  --brand-primary-light: #E7F3EB;
+  --brand-background: #F5F8F6;
+  --brand-surface: #FFFFFF;
+  --brand-surface-muted: #F8FAF9;
+  --brand-surface-alt: #EFF4F0;
+  --brand-text-primary: #1F2937;
+  --brand-text-secondary: #586761;
+  --brand-text-muted: #7C8B85;
+  --brand-border: #DCE3DC;
+  --brand-border-subtle: #E4EAE5;
+  --brand-rail-line: #CBD5E1;
+
+  /* Status & Comparison Semantics — Light */
+  --brand-exact: #107C41;
+  --brand-exact-bg: #ECFDF5;
+  --brand-exact-border: #BBF7D0;
+  --brand-equivalent: #15803D;
+  --brand-equivalent-bg: #F4FDE8;
+  --brand-equivalent-border: #CBE8B4;
+  --brand-different: #A74238;
+  --brand-different-bg: #FEF2F2;
+  --brand-different-border: #FECACA;
+  --brand-unresolved: #92400E;
+  --brand-unresolved-bg: #FFFBEB;
+  --brand-unresolved-border: #FDE68A;
+  --brand-added: #15803D;
+  --brand-added-bg: #E7F3EB;
+  --brand-added-border: #BBF7D0;
+  --brand-removed: #A74238;
+  --brand-removed-bg: #FCECE8;
+  --brand-removed-border: #F5C2BD;
+  --brand-same: #64748B;
+  --brand-same-bg: #F3F4F6;
+  --brand-info: #0369A1;
+  --brand-info-bg: #F0F9FF;
+  --brand-info-border: #BAE6FD;
+
+  /* Legacy alias compatibility for report.css & static pages */
+  --brand-graphite: #1F2937;
+  --brand-graphite-800: #185C37;
+  --brand-lime-primary: #107C41;
+  --brand-lime-600: #185C37;
+  --brand-off-white: #F5F8F6;
+  --brand-warm-surface: #E7F3EB;
+  --brand-difference-coral: #A74238;
+  --brand-danger-red: #DC2626;
+  --brand-success-green: #107C41;
+  --brand-warning-amber: #D97706;
   --brand-white: #FFFFFF;
+}
+
+body.dark,
+html[data-theme="dark"] {
+  --brand-primary: #1E9E57;
+  --brand-primary-dark: #34D399;
+  --brand-primary-hover: #22B062;
+  --brand-primary-light: #153224;
+  --brand-background: #0F1A1C;
+  --brand-surface: #172325;
+  --brand-surface-muted: #131E20;
+  --brand-surface-alt: #1F2E31;
+  --brand-text-primary: #F2F6F4;
+  --brand-text-secondary: #9EB0A8;
+  --brand-text-muted: #71837B;
+  --brand-border: #29393B;
+  --brand-border-subtle: #233234;
+  --brand-rail-line: #334649;
+
+  /* Status & Comparison Semantics — Dark */
+  --brand-exact: #34D399;
+  --brand-exact-bg: #122D21;
+  --brand-exact-border: #1E5638;
+  --brand-equivalent: #86EFAC;
+  --brand-equivalent-bg: #182E1B;
+  --brand-equivalent-border: #28522E;
+  --brand-different: #F87171;
+  --brand-different-bg: #351B1B;
+  --brand-different-border: #6E2828;
+  --brand-unresolved: #FBBF24;
+  --brand-unresolved-bg: #322611;
+  --brand-unresolved-border: #6B4E16;
+  --brand-added: #4ADE80;
+  --brand-added-bg: #132F21;
+  --brand-added-border: #1E5638;
+  --brand-removed: #F87171;
+  --brand-removed-bg: #361A1A;
+  --brand-removed-border: #6E2828;
+  --brand-same: #94A3B8;
+  --brand-same-bg: #1E292B;
+  --brand-info: #7DD3FC;
+  --brand-info-bg: #132836;
+  --brand-info-border: #1E4963;
 }

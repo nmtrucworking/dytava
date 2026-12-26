@@ -127,15 +127,34 @@ function readWorksheet(sheet, content = { cells: new Map(), warnings: [] }) {
   const colCount = Math.max(sheet.columnCount || 0, sheet.actualColumnCount || 0, 1);
   const rowCount = Math.max(sheet.rowCount || 0, sheet.actualRowCount || 0);
   if (rowCount > MAX_ROWS + 1 || colCount > MAX_COLUMNS || rowCount * colCount > MAX_CELLS + MAX_COLUMNS) throw new Error('Sheet vượt giới hạn 1.500.000 dòng, 500 cột hoặc 25.000.000 ô.');
+  const formatScalar = val => {
+    if (val === null || val === undefined) return '';
+    if (val instanceof Date) return val.toISOString().slice(0, 10);
+    if (typeof val === 'object') {
+      if (Array.isArray(val.richText)) return val.richText.map(t => t?.text ?? '').join('');
+      if (typeof val.text === 'string') return val.text;
+      if (typeof val.error === 'string') return val.error;
+      if (typeof val.hyperlink === 'string') return typeof val.text === 'string' ? val.text : val.hyperlink;
+      if (val.result !== undefined) return formatScalar(val.result);
+      return '';
+    }
+    return String(val);
+  };
   const getText = cell => {
     if (cell.isMerged && cell.master.address !== cell.address) return '';
     const special = content.cells.get(cell.address);
     if (special) return special.label;
     if (cell.value instanceof Date) return cell.value.toISOString().slice(0, 10);
     if (cell.value && typeof cell.value === 'object') {
-      if ('formula' in cell.value || 'sharedFormula' in cell.value) return cell.result === undefined ? `=${cell.formula}` : String(cell.result instanceof Date ? cell.result.toISOString() : cell.result);
-      if (cell.value.richText) return cell.value.richText.map(t => t.text).join('');
+      if ('formula' in cell.value || 'sharedFormula' in cell.value) {
+        const res = cell.result !== undefined ? cell.result : cell.value.result;
+        if (res !== undefined) return formatScalar(res);
+        const f = cell.formula || cell.value.formula || cell.value.sharedFormula;
+        return f ? `=${f}` : '';
+      }
+      if (cell.value.richText) return formatScalar(cell.value);
       if (cell.value.error) return cell.value.error;
+      if ('text' in cell.value || 'hyperlink' in cell.value) return formatScalar(cell.value);
     }
     // Preserve formatted IDs (e.g. 00123) and percentage representations.
     if (typeof cell.value === 'number' && /^0+$/.test(cell.numFmt || '')) return String(cell.value).padStart(cell.numFmt.length, '0');

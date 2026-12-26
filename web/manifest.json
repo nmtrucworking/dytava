@@ -1,11 +1,11 @@
 {
-  "name": "Dytava — Precision Workspace",
+  "name": "Dytava — Excel Compare",
   "short_name": "Dytava",
-  "description": "Giải pháp đối chiếu bảng tính chính xác, trực quan và an toàn dữ liệu.",
+  "description": "So sánh bảng tính trực tiếp trên trình duyệt — nhanh, chính xác và riêng tư.",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#F7F6F2",
-  "theme_color": "#0F1A1C",
+  "background_color": "#F5F8F6",
+  "theme_color": "#107C41",
   "icons": [
     {
       "src": "favicon-32x32.png",

@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Dytava — Merged A/B Diff PDF</title>
+  <link rel="icon" type="image/svg+xml" href="assets/dytava/brand/svg/dytava-symbol.svg">
+  <link rel="stylesheet" href="css/fonts.css">
+  <link rel="stylesheet" href="css/brand-tokens.css">
+  <style>
+    :root { color-scheme: light; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Inter', 'Be Vietnam Pro', system-ui, sans-serif;
+      background: #F5F8F6;
+      color: #1F2937;
+      font-size: 9pt;
+      line-height: 1.4;
+    }
+    .toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 20px;
+      background: #185C37;
+      color: #FFFFFF;
+    }
+    .toolbar button {
+      border: 0;
+      background: #107C41;
+      color: #FFFFFF;
+      font: inherit;
+      font-weight: 600;
+      padding: 8px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .toolbar button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .feedback { padding: 24px; text-align: center; color: #586761; }
+    .sheet {
+      background: #FFFFFF;
+      margin: 18px auto;
+      padding: 12mm;
+      max-width: 297mm;
+      border-radius: 10px;
+      border: 1px solid #DCE3DC;
+    }
+    .head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 10px;
+      border-bottom: 2px solid #107C41;
+      margin-bottom: 12px;
+    }
+    .head h1 { font-size: 15pt; margin: 0 0 4px; color: #185C37; }
+    .meta { color: #586761; font-size: 8.5pt; }
+    .summary {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+      font-size: 8.5pt;
+      font-variant-numeric: tabular-nums;
+    }
+    .summary span {
+      padding: 3px 9px;
+      border-radius: 6px;
+      border: 1px solid #DCE3DC;
+      background: #F8FAF9;
+    }
+    .summary .s-diff { background: #FEF2F2; border-color: #FECACA; color: #A74238; }
+    .summary .s-unres { background: #FFFBEB; border-color: #FDE68A; color: #92400E; }
+    .summary .s-equiv { background: #F4FDE8; border-color: #CBE8B4; color: #15803D; }
+    .summary .s-exact { background: #ECFDF5; border-color: #BBF7D0; color: #107C41; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      font-size: 7.5pt;
+      font-variant-numeric: tabular-nums;
+    }
+    th, td {
+      border: 0.5pt solid #DCE3DC;
+      padding: 4px 5px;
+      vertical-align: top;
+      word-break: break-word;
+      text-align: left;
+    }
+    thead th {
+      background: #E7F3EB;
+      color: #185C37;
+      font-weight: 700;
+      font-size: 7.5pt;
+    }
+    .col-idx { width: 32px; text-align: center; color: #586761; }
+    .col-status { width: 66px; font-weight: 600; }
+    tr.row-added { background: #E7F3EB; }
+    tr.row-removed { background: #FCECE8; }
+    td.c-diff { background: #FEF2F2; color: #7F1D1D; }
+    td.c-unres { background: #FFFBEB; color: #92400E; }
+    td.c-equiv { background: #F4FDE8; color: #14532D; }
+    td.c-exact { background: #FFFFFF; }
+    .pair-b {
+      display: block;
+      margin-top: 2px;
+      padding-top: 2px;
+      border-top: 0.5pt dashed rgba(0, 0, 0, 0.14);
+      color: #185C37;
+    }
+    .empty { color: #94A3B8; font-style: italic; }
+    .thumb { max-width: 28px; max-height: 28px; object-fit: contain; display: block; border: 0.5pt solid #DCE3DC; border-radius: 2px; background: #fff; }
+    .note { margin-top: 10px; font-size: 7.5pt; color: #586761; }
+    @page { size: A4 landscape; margin: 10mm; }
+    @media print {
+      body { background: #FFFFFF; }
+      .toolbar, .feedback { display: none; }
+      .sheet { margin: 0; padding: 0; border: 0; max-width: none; }
+      tr { break-inside: avoid; }
+      thead { display: table-header-group; }
+      * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <span>Dytava · Merged A/B Diff Preview</span>
+    <button id="btn-print" disabled>In / Lưu PDF</button>
+  </div>
+  <p id="feedback" class="feedback">Đang nhận dữ liệu từ cửa sổ so sánh…</p>
+  <main id="root"></main>
+  <script type="module">
+    const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const btn = document.getElementById('btn-print');
+    const feedback = document.getElementById('feedback');
+    const token = location.hash.slice(1);
+    let accepted = false;
+    btn.onclick = () => window.print();
+
+    window.addEventListener('message', (event) => {
+      if (accepted || event.origin !== location.origin || event.source !== window.opener) return;
+      if (event.data?.type !== 'dytava-merged-payload' || event.data.token !== token) return;
+      accepted = true;
+      const d = event.data.payload;
+      const rowsHtml = d.rows.map((row, idx) => {
+        const cls = row.status === 'ADDED' ? 'row-added' : row.status === 'REMOVED' ? 'row-removed' : '';
+        const cellsHtml = d.headers.map((h) => {
+          const cell = row.cells[h] || {};
+          const stCls = cell.status === 'DIFFERENT' ? 'c-diff'
+            : cell.status === 'UNRESOLVED' ? 'c-unres'
+            : cell.status === 'EQUIVALENT' ? 'c-equiv'
+            : 'c-exact';
+          const renderVal = (val, img) => img
+            ? `<img class="thumb" src="${esc(img)}" alt="">`
+            : (val === '' || val == null ? '<span class="empty">—</span>' : esc(val));
+          if (row.status === 'ADDED') return `<td>${renderVal(cell.b, cell.imgB)}</td>`;
+          if (row.status === 'REMOVED') return `<td>${renderVal(cell.a, cell.imgA)}</td>`;
+          if (cell.status === 'EXACT' && !cell.imgA && !cell.imgB) return `<td class="${stCls}">${renderVal(cell.a, null)}</td>`;
+          return `<td class="${stCls}">${renderVal(cell.a, cell.imgA)}<span class="pair-b">${renderVal(cell.b, cell.imgB)}</span></td>`;
+        }).join('');
+        return `<tr class="${cls}"><td class="col-idx">${idx + 1}</td><td class="col-status">${esc(row.statusLabel)}</td>${cellsHtml}</tr>`;
+      }).join('');
+
+      document.getElementById('root').innerHTML = `
+        <article class="sheet">
+          <div class="head">
+            <div>
+              <h1>${esc(d.title)}</h1>
+              <div class="meta">A: ${esc(d.labelA)} &nbsp;→&nbsp; B: ${esc(d.labelB)} &nbsp;·&nbsp; ${esc(d.scopeLabel)}</div>
+            </div>
+            <div class="meta" style="text-align:right">${esc(d.generatedAt)}<br>${esc(d.modeLabel)}</div>
+          </div>
+          <div class="summary">
+            <span>Tổng: <strong>${esc(d.summary.total)}</strong></span>
+            <span class="s-exact">Khớp: <strong>${esc(d.summary.exact)}</strong></span>
+            <span class="s-equiv">Tương đương: <strong>${esc(d.summary.equivalent)}</strong></span>
+            <span class="s-diff">Khác biệt: <strong>${esc(d.summary.different)}</strong></span>
+            <span class="s-unres">Chờ duyệt: <strong>${esc(d.summary.unresolved)}</strong></span>
+            <span>+${esc(d.summary.added)} / −${esc(d.summary.removed)}</span>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th class="col-idx">#</th>
+                <th class="col-status">${esc(d.statusHeader)}</th>
+                ${d.headers.map((h) => `<th>${esc(h)}</th>`).join('')}
+              </tr>
+            </thead>
+            <tbody>${rowsHtml || `<tr><td colspan="${d.headers.length + 2}" style="text-align:center;padding:16px">${esc(d.emptyLabel)}</td></tr>`}</tbody>
+          </table>
+          ${d.truncated ? `<p class="note">${esc(d.truncatedNote)}</p>` : ''}
+        </article>
+      `;
+      feedback.hidden = true;
+      btn.disabled = false;
+      document.title = `${d.title} — Dytava`;
+    });
+
+    if (window.opener && token) {
+      window.opener.postMessage({ type: 'dytava-merged-ready', token }, location.origin);
+    } else {
+      feedback.textContent = 'Mở bản xem trước từ nút "Xuất báo cáo" → "PDF Bảng hợp nhất A/B".';
+    }
+  </script>
+</body>
+</html>

@@ -1,14 +1,17 @@
 export class ComparisonWorker {
-  constructor() { this.pending = new Map(); }
+  constructor() {
+    this.pending = new Map();
+  }
+
   call(data) {
     if (!this.worker) {
       this.worker = new Worker(new URL('./compare-worker.js', import.meta.url), { type: 'module' });
-      this.worker.onmessage = ({ data }) => {
-        const pending = this.pending.get(data.id);
+      this.worker.onmessage = ({ data: msg }) => {
+        const pending = this.pending.get(msg.id);
         if (!pending) return;
         clearTimeout(pending.timer);
-        this.pending.delete(data.id);
-        data.error ? pending.reject(new Error(data.error)) : pending.resolve(data.result);
+        this.pending.delete(msg.id);
+        msg.error ? pending.reject(new Error(msg.error)) : pending.resolve(msg.result);
       };
       this.worker.onerror = () => this.reset('Bộ xử lý gặp lỗi. Vui lòng thử lại.');
     }
@@ -19,9 +22,19 @@ export class ComparisonWorker {
       this.worker.postMessage({ ...data, id });
     });
   }
+
+  cancel(reason = 'Đã hủy xử lý.') {
+    if (!this.worker && this.pending.size === 0) return;
+    this.reset(reason);
+  }
+
   reset(reason) {
-    this.worker?.terminate(); this.worker = null;
-    for (const pending of this.pending.values()) { clearTimeout(pending.timer); pending.reject(new Error(reason)); }
+    this.worker?.terminate();
+    this.worker = null;
+    for (const pending of this.pending.values()) {
+      clearTimeout(pending.timer);
+      pending.reject(new Error(reason));
+    }
     this.pending.clear();
   }
 }

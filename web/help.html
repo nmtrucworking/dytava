@@ -1,56 +1,48 @@
 <!doctype html>
 <html lang="vi">
-
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Hướng dẫn — Dytava</title>
-    <link rel="stylesheet" href="css/fonts.css">
-    <link rel="stylesheet" href="css/brand-tokens.css">
-    <link rel="stylesheet" href="css/style.css">
-    <link rel="icon" type="image/svg+xml" href="assets/dytava/brand/svg/dytava-symbol.svg">
-    <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
-    <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hướng dẫn — Dytava</title>
+  <link rel="icon" type="image/svg+xml" href="assets/dytava/brand/svg/dytava-symbol.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
+  <link rel="stylesheet" href="css/fonts.css">
+  <link rel="stylesheet" href="css/brand-tokens.css">
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .doc-page { max-width: 720px; margin: 0 auto; padding: 36px 20px 64px; }
+    .doc-page h1 { font-size: 24px; font-weight: 700; margin: 16px 0 12px; }
+    .doc-page h2 { font-size: 16px; font-weight: 700; margin: 24px 0 8px; }
+    .doc-page p, .doc-page li { font-size: 14px; color: var(--text-secondary); line-height: 1.65; margin-bottom: 6px; }
+    .doc-page ol, .doc-page ul { padding-left: 20px; }
+  </style>
 </head>
-
 <body>
-    <main class="content-page"><a href="/">← Về Dytava</a><img class="document-illustration"
-            src="assets/dytava/illustrations/svg/square/education-guide.svg" width="160" height="160" alt=""
-            aria-hidden="true" loading="lazy">
-        <h1>So sánh bảng tính bằng Dytava</h1>
-        <ol>
-            <li>Chọn hai tệp XLSX, CSV, TSV, TXT hoặc JSON. Với XLSX, chọn sheet cần so sánh nếu có nhiều sheet.</li>
-            <li>Chọn một cột khóa có giá trị duy nhất ở cả hai tệp để ghép dòng, hoặc chọn căn chỉnh theo thứ tự dòng.
-                Nếu khóa trùng hoặc trống, công cụ yêu cầu bạn đổi cách căn chỉnh để tránh mất bản ghi.</li>
-            <li>Chọn policy được công bố hoặc tùy chỉnh dung sai, khoảng trắng, số 0 đầu mã và phân biệt hoa/thường.
-            </li>
-            <li>Đọc số liệu và lọc trạng thái; bấm vào một ô để xem giá trị gốc, chuẩn hóa và quy tắc giải thích.</li>
-            <li>Xuất báo cáo chi tiết về thiết bị. Nếu muốn, đăng nhập và chủ động lưu thống kê tổng hợp vào lịch sử.
-            </li>
-        </ol>
-        <h2>Định dạng & giới hạn</h2>
-        <p>Tối đa 500 MB mỗi tệp, 1.500.000 dòng, 500 cột và 25.000.000 ô mỗi sheet/bảng. Tiêu đề nằm ở dòng đầu, không trùng
-            và không trống. CSV hỗ trợ dấu phẩy, chấm phẩy, tab, dấu ngoặc kép và ô nhiều dòng. JSON hỗ trợ mảng các
-            object phẳng hoặc object chứa hai mảng headers và rows.</p>
-        <p>XLSX chỉ đọc các sheet hiển thị, giá trị và kết quả công thức đã lưu trong file; không tính lại công thức
-            hoặc chạy macro. Không hỗ trợ XLS, XLSM, OCR, tệp mã hóa hoặc workbook quá lớn. Các mã định danh nên được
-            lưu dưới dạng text để bảo toàn chính xác số 0 và số dài.</p>
-        <h2>Ý nghĩa kết quả</h2>
-        <ul>
-            <li>EXACT: chuỗi giá trị giống hệt nhau.</li>
-            <li>EQUIVALENT: khác biểu diễn nhưng tương đương theo policy.</li>
-            <li>DIFFERENT: khác giá trị hoặc cột chỉ có ở một nguồn.</li>
-            <li>UNRESOLVED: định dạng mơ hồ cần kiểm tra thủ công.</li>
-        </ul>
-        <p>Engine dùng quy tắc suy luận, không thay thế kiểm toán chuyên môn. Ngày/giờ phức tạp, tiền tệ nhiều locale và
-            số có độ chính xác vượt Number của JavaScript cần được xác minh riêng. Báo cáo CSV trung hòa ký tự bắt đầu
-            công thức để giảm rủi ro khi mở trong Excel.</p>
-        <h2>Lịch sử & quản trị</h2>
-        <p>Lịch sử chỉ lưu thống kê, không thể mở lại nội dung bảng tính từ máy chủ. Trang quản trị yêu cầu tài khoản
-            admin do đơn vị vận hành tạo. Policy, feature flags và thông tin bản phát hành được lưu trong database; chỉ
-            các bản được admin công bố mới xuất hiện ở mục tải xuống.</p>
-        <p><a href="privacy.html">Đọc chính sách quyền riêng tư</a></p>
-    </main>
-</body>
+  <main class="doc-page">
+    <a class="text-link" href="index.html">← Về Dytava</a>
+    <h1>Hướng dẫn sử dụng Dytava</h1>
+    <ol>
+      <li>Mở mục <strong>So sánh</strong>, chọn hoặc kéo thả hai tệp <code>.xlsx</code>, <code>.csv</code>, <code>.tsv</code>, <code>.txt</code> hoặc <code>.json</code>.</li>
+      <li>Chọn chế độ ghép dòng: <strong>Tự động căn chỉnh</strong> (phát hiện chèn/xóa), <strong>Theo cột khóa</strong> (ID, Mã, SKU duy nhất) hoặc <strong>Theo vị trí dòng</strong>.</li>
+      <li>Tùy chọn bộ quy tắc có sẵn (Bảng điểm, Tài chính, Kho SKU) hoặc mở <strong>Quy tắc</strong> để chỉnh dung sai, khoảng trắng, số 0 đầu mã và phân biệt hoa/thường.</li>
+      <li>Bấm vào bất kỳ ô nào để xem chi tiết giá trị gốc, giá trị chuẩn hóa, độ lệch số học và mã quy tắc. Bấm vào cột số dòng <code>#</code> để xem lý do căn chỉnh dòng.</li>
+      <li>Dùng phím tắt <code>n</code> / <code>p</code> (hoặc <code>F8</code> / <code>Shift+F8</code>) để nhảy nhanh qua các ô khác biệt.</li>
+      <li>Mở <strong>Xuất báo cáo</strong> để tải về CSV, JSON, PDF Báo cáo Dytava hoặc PDF Bảng hợp nhất A/B.</li>
+    </ol>
 
+    <h2>Định dạng hỗ trợ</h2>
+    <p>Hỗ trợ XLSX (đa sheet, giữ số 0, kết quả công thức đã lưu, rich text và ảnh trong ô / ảnh nổi), CSV/TSV/TXT (dấu phẩy, chấm phẩy, tab, ô nhiều dòng) và JSON (mảng object phẳng hoặc object có <code>headers</code> & <code>rows</code>).</p>
+    <p>Không thực thi công thức Excel hay macro. Tính năng quét ảnh OCR có trên ứng dụng Android APK.</p>
+
+    <h2>Ý nghĩa trạng thái</h2>
+    <ul>
+      <li><strong>Khớp:</strong> giá trị giống hệt nhau.</li>
+      <li><strong>Tương đương:</strong> khác định dạng (vd <code>8.5</code> vs <code>8,5</code>) nhưng bằng nhau theo quy tắc chuẩn hóa.</li>
+      <li><strong>Khác biệt:</strong> khác giá trị thực tế hoặc cột chỉ tồn tại ở một nguồn.</li>
+      <li><strong>Chờ duyệt:</strong> định dạng mơ hồ hoặc xung đột kiểu dữ liệu, cần tự kiểm tra.</li>
+    </ul>
+
+    <p style="margin-top:24px"><a class="text-link" href="privacy.html">Xem chính sách quyền riêng tư</a></p>
+  </main>
+</body>
 </html>
