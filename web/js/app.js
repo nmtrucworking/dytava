@@ -148,6 +148,8 @@ class DytavaApp {
     setAttr('btn-session-swap', 'title', 'swapFiles');
     setAttr('btn-session-swap', 'aria-label', 'swapFiles');
     setAttr('btn-direction-toggle', 'title', 'directionLabel');
+    setAttr('btn-header-apk', 'title', 'downloadApkTitle');
+    setAttr('btn-home-apk', 'title', 'downloadApkTitle');
     setAttr('summary-strip', 'aria-label', 'filterGroupAria');
     setAttr('view-mode-group', 'aria-label', 'viewGroupAria');
     setAttr('diff-minimap', 'aria-label', 'minimapAria');

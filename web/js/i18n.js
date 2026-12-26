@@ -12,6 +12,11 @@ const DICT = {
     navHistory: 'Lịch sử',
     navPresets: 'Quy tắc',
     navSettings: 'Cài đặt',
+    downloadApk: 'Tải APK Android',
+    downloadApkShort: 'APK',
+    downloadApkTitle: 'Tải Dytava Android APK v1.0.0 (ARM64 · 35.5 MB)',
+    settingsAndroidApp: 'Ứng dụng Android (APK)',
+    settingsAndroidDesc: 'v1.0.0 · ARM64 · 35.55 MB · Hỗ trợ quét ảnh OCR ngoại tuyến',
     themeToggleLight: 'Chế độ sáng',
     themeToggleDark: 'Chế độ tối',
 
@@ -264,6 +269,11 @@ const DICT = {
     navHistory: 'History',
     navPresets: 'Presets',
     navSettings: 'Settings',
+    downloadApk: 'Download APK',
+    downloadApkShort: 'APK',
+    downloadApkTitle: 'Download Dytava Android APK v1.0.0 (ARM64 · 35.5 MB)',
+    settingsAndroidApp: 'Android App (APK)',
+    settingsAndroidDesc: 'v1.0.0 · ARM64 · 35.55 MB · Includes offline OCR scanning',
     themeToggleLight: 'Light mode',
     themeToggleDark: 'Dark mode',
 
