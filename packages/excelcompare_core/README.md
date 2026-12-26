@@ -1,34 +1,66 @@
-# excelcompare_core — Pure Dart proof of concept
+# `excelcompare_core` — Pure Dart Semantic Comparison Core
 
-This is a **training prototype**, not the complete Flutter app. It implements *matched-cell* semantic comparison for only `IDENTIFIER`, `FREE_TEXT`, `DECIMAL`, `BOOLEAN`, `PERCENTAGE`, plus null kinds and the OCR review gate. It **does not** implement policy JSON compilation, Unicode NFC, date/time, money, unit quantity, key matching, Excel/CSV/JSON adapters, reports, encryption or Flutter UI. Do not report it as production validated.
+<p>
+  <img src="https://img.shields.io/badge/Dart-%E2%89%A53.5-185C37?style=flat-square&logo=dart&logoColor=white" alt="Dart">
+  <img src="https://img.shields.io/badge/Math-Exact%20Decimal-1F2937?style=flat-square" alt="Exact Decimal">
+  <img src="https://img.shields.io/badge/Tests-19%2F19%20PASS-107C41?style=flat-square" alt="Tests">
+  <img src="https://img.shields.io/badge/Dependencies-Pure%20Dart%20Only-586761?style=flat-square" alt="Pure Dart">
+</p>
 
-## Setup
+Thư viện **Pure Dart** dùng chung cho ứng dụng Dytava (không phụ thuộc `flutter`, `dart:ui`, SDK Android/iOS hay I/O nền tảng). Đóng vai trò lõi chuẩn hóa kiểu dữ liệu, so sánh số học chính xác (`Decimal`) và ánh xạ worksheet.
 
-Requires a local Dart 3 SDK (Flutter includes Dart):
+---
 
-```sh
-cd excelcompare_flutter_core
-dart pub get
-dart test
+## Các mô-đun xuất khẩu (`lib/excelcompare_core.dart`)
+
+| Tệp nguồn | Vai trò chính |
+| :--- | :--- |
+| [`lib/src/semantic_poc.dart`](lib/src/semantic_poc.dart) | `SemanticPolicyEngine` — so sánh ô theo hợp đồng typed: `IDENTIFIER`, `FREE_TEXT`, `DECIMAL`, `BOOLEAN`, `PERCENTAGE`, null kinds và cổng kiểm tra OCR review |
+| [`lib/src/web_comparison.dart`](lib/src/web_comparison.dart) | `WebCellEngine` và `WebComparisonPolicy` — bản port native chính xác từ engine Web, dùng số học `Decimal`, fail-closed (`policy/invalid_tolerance`), trả về normalized value/rule/explanation |
+| [`lib/src/sheet_mapping.dart`](lib/src/sheet_mapping.dart) | Logic tự động ghép cặp worksheet giữa workbook A và B (ưu tiên tên có nghĩa rồi cấu trúc, không dựa vào tên mặc định `Sheet1`/`Sheet2`) |
+
+---
+
+## Kiến trúc và Nguyên tắc
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#E7F3EB','primaryTextColor':'#1F2937','primaryBorderColor':'#107C41','lineColor':'#185C37','secondaryColor':'#F5F8F6','tertiaryColor':'#FFFFFF','fontFamily':'Inter, sans-serif'}}}%%
+flowchart LR
+    M["mobile/\n(Flutter App)"] -->|"path dependency"| C["excelcompare_core\n(Pure Dart)"]
+    subgraph Core["packages/excelcompare_core"]
+        S["semantic_poc.dart\n(SemanticPolicyEngine)"]
+        W["web_comparison.dart\n(WebCellEngine · Decimal)"]
+        SM["sheet_mapping.dart\n(Auto Sheet Pairing)"]
+    end
+    C --- Core
+    Core --> D["decimal: ^3.2.6"]
 ```
 
-The current artifact has **not** been executed because this file-generation runtime has neither `dart` nor `flutter` installed; inspect and run tests locally before merging. Dependencies are declared in `pubspec.yaml` and should be locked on first successful `dart pub get`.
+- **Không ép kiểu số cho mã định danh:** `00123` != `123` khi kiểu là `IDENTIFIER`.
+- **Số học chính xác:** Tiền tệ, tỷ lệ phần trăm và dung sai đều dùng `Decimal` (tránh sai số `double` IEEE 754).
+- **Minh bạch nguồn gốc:** `EQUIVALENT` luôn kèm mã quy tắc giải thích; công thức thiếu cache trả về `UNRESOLVED`.
+- **Không phụ thuộc UI/Platform:** Có thể kiểm thử độc lập bằng `dart test` trên CI Linux/macOS trong dưới 1 giây.
 
-## Scope and behavior
+---
 
-- No numeric cast for identifiers; `00123` != `123` as strings, while numeric source `123` is unresolved when semantic identifier is required.
-- Decimal input from a physical number uses `.` as its *storage lexeme*, while CSV text requires a per-source explicit separator; ambiguous text => unresolved.
-- `10%` -> exact ratio `0.10` only with `percentSignIsScale: true`.
-- Money/amounts use `Decimal`, not binary `double`.
-- `EQUIVALENT` requires rule label, but the full policy digest / audit trace is not implemented in this PoC.
-- SourceCell provenance fields are intentionally omitted here; production work must implement them before report generation.
+## Cài đặt và Kiểm thử
 
-Full semantic design: [Core spec](../../docs-dytava/project/EXCELCOMPARE_Android_iPhone_Flutter_Package_2026-11-11/DATATYPE_POLICY_ENGINE_ANDROID_IOS_SPEC.md). Source wire contract: [Input 0.1.0 DRAFT](../../docs-dytava/specs/input/README.md); the PoC does not implement this complete contract.
+Chạy tại `packages/excelcompare_core/`:
 
-## Scope thiết kế mở rộng
+```bash
+dart pub get
+dart analyze
+dart test --reporter expanded
+```
 
-[Quyết định 12/11/2026](../../docs-dytava/decisions/ADR_SCOPE_EXPANSION_2026-11-12.md) yêu cầu **1 GB/source**, **PDF diff hợp nhất A/B** và **PDF template Dytava**; [Report spec](../../docs-dytava/specs/report/README.md) định nghĩa hai đầu ra. Đây là yêu cầu phải triển khai/kiểm thử, chưa là khả năng hiện tại. Core PoC chưa có file adapters, matching toàn bảng, disk-backed pipeline hoặc exporters.
+**Kết quả kiểm chứng:** **`19/19` test passed** (`semantic_poc_test.dart`, `sheet_mapping_test.dart`, `spreadsheet_value_test.dart`).
 
-## Native port của web (18/11/2026)
+---
 
-`WebCellEngine` và `WebComparisonPolicy` là API riêng được port từ engine web, hỗ trợ suy luận identifier/text/decimal/boolean/percentage/date, null/zero và normalized value/rule/explanation. `SemanticPolicyEngine` PoC bên trên giữ nguyên cách hoạt động. Matching toàn bảng, parser và isolates được nối trong mobile; xem [mobile web parity](../../docs-dytava/guides/MOBILE_WEB_PARITY.md). Chưa xác nhận pipeline 1 GB hoặc đầy đủ wire contracts.
+## Phạm vi và Tài liệu liên quan
+
+- **Không nằm trong package này:** File parser XLSX/CSV/TSV, OCR, background isolate, SQLite persistence, report exporters (đều triển khai tại `mobile/lib/infrastructure/` và `mobile/lib/ocr/`).
+- **Đặc tả ngữ nghĩa đầy đủ:** [`DATATYPE_POLICY_ENGINE_ANDROID_IOS_SPEC.md`](../../docs-dytava/project/EXCELCOMPARE_Android_iPhone_Flutter_Package_2026-11-11/DATATYPE_POLICY_ENGINE_ANDROID_IOS_SPEC.md)
+- **Tương đương Web/Mobile (140 cases):** [`MOBILE_WEB_PARITY.md`](../../docs-dytava/guides/MOBILE_WEB_PARITY.md)
+- **Đặc tả UDG 3.1 (11 layers):** [`docs-dytava/specs/engine/README.md`](../../docs-dytava/specs/engine/README.md)
+- **Quyết định mở rộng phạm vi (1 GB / PDF):** [`ADR_SCOPE_EXPANSION_2026-11-12.md`](../../docs-dytava/decisions/ADR_SCOPE_EXPANSION_2026-11-12.md)

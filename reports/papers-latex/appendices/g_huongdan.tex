@@ -3,7 +3,7 @@
 
 \section{Hướng dẫn cài đặt và thao tác chi tiết}
 
-\begin{enumerate}[label=\arabic*.,leftmargin=*]
+\begin{enumerate}[label=\arabic*.,leftmargin=*,itemsep=1pt,topsep=2pt]
 \item \textbf{Chuẩn bị thiết bị:} thiết bị Android phiên bản 7.0 (API 24) trở
 lên sử dụng kiến trúc ARM64 và còn đủ dung lượng lưu trữ cục bộ. Chuẩn bị
 hai nguồn bảng tính cần đối chiếu, xác định rõ bản gốc làm mốc (nguồn A) và
@@ -13,7 +13,7 @@ bản cập nhật đem đối chiếu (nguồn B).
 bị và cấp quyền cài đặt từ nguồn tin cậy nếu hệ điều hành yêu cầu. Khi cài
 đặt qua máy tính bằng ADB trên thiết bị đã bật gỡ lỗi USB, kiểm tra kết nối
 bằng lệnh \code{adb devices} rồi chạy
-\code{adb install -r "dytava-v1.0.0(1).apk"}.
+\code{adb install -r "dytava-v1.0.0.apk"}.
 
 \item \textbf{Khởi chạy và nhập dữ liệu:} mở ứng dụng Dytava, nhấn nút bắt
 đầu đối chiếu và lần lượt chọn nguồn A, nguồn B thông qua trình chọn tệp hệ
@@ -51,7 +51,7 @@ Dytava 1.0.0 theo đúng trình tự thao tác từ trang chủ, chọn nguồn,
 trang tính, theo dõi tiến trình đối chiếu đến tra cứu kết quả, xem chi tiết
 sai khác và quản lý lưu trữ, quyền riêng tư cục bộ.
 
-\begin{figure}[!htbp]
+\begin{figure}[H]
 \centering
 \begin{subfigure}[t]{0.47\linewidth}\centering
 \includegraphics[width=0.88\linewidth,height=0.36\textheight,keepaspectratio]{figures/hdsd/hdsd_01_home.png}
@@ -74,7 +74,7 @@ sai khác và quản lý lưu trữ, quyền riêng tư cục bộ.
 \caption{Giao diện thao tác thực tế trên ứng dụng Dytava 1.0.0}\label{fig:G.1}
 \end{figure}
 
-\begin{figure}[!htbp]
+\begin{figure}[H]
 \ContinuedFloat
 \centering
 \begin{subfigure}[t]{0.47\linewidth}\centering

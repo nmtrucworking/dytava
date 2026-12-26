@@ -2,16 +2,18 @@
 
 Đề tài đã hoàn thành việc nghiên cứu, phân tích, thiết kế và xây dựng ứng
 dụng di động Dytava 1.0.0 trên nền tảng Android bằng Flutter và Dart nhằm
-giải quyết bài toán đối chiếu dữ liệu bảng tính ngay trên thiết bị cá nhân.
-Ứng dụng cung cấp quy trình khép kín từ tiếp nhận nguồn đa định dạng (XLSX,
-CSV, TSV, TXT, JSON và hình ảnh qua OCR), xem trước, ánh xạ trang tính và
-trường dữ liệu, ghép bản ghi lai (HSRA), chuẩn hóa và so sánh ngữ nghĩa bằng
-số học thập phân, phân loại bốn trạng thái ô tách biệt với thay đổi cấu trúc,
-đến truy vết bằng chứng sai khác, kết xuất bốn định dạng báo cáo (PDF tổng
-hợp, PDF hợp nhất, CSV, JSON) và lưu trữ lịch sử cục bộ trên SQLite.
+giải quyết bài toán đối chiếu dữ liệu bảng tính ngay trên thiết bị cá nhân
+cho sinh viên, nhân viên nghiệp vụ doanh nghiệp và đội ngũ vận hành dự án tại
+các đơn vị dịch vụ (\emph{agency}). Ứng dụng cung cấp quy trình khép kín từ
+tiếp nhận nguồn đa định dạng (XLSX, CSV, TSV, TXT, JSON và hình ảnh qua OCR),
+xem trước, ánh xạ trang tính và trường dữ liệu, ghép bản ghi lai (HSRA),
+chuẩn hóa và so sánh ngữ nghĩa bằng số học thập phân, phân loại bốn trạng
+thái ô tách biệt với thay đổi cấu trúc, đến truy vết bằng chứng sai khác,
+kết xuất bốn định dạng báo cáo (PDF tổng hợp, PDF hợp nhất, CSV, JSON) và lưu
+trữ lịch sử cục bộ có kiểm soát quyền riêng tư trên SQLite.
 
 Về mặt kỹ thuật, kiến trúc phân tầng tách biệt gói lõi
-\code{excelcompare\_core} và mô-đun tái dựng bảng OCR có kiểm soát rủi ro,
+\code{excelcompare_core} và mô-đun tái dựng bảng OCR có kiểm soát rủi ro,
 kết hợp các ngưỡng ngân sách tính toán và biên nhận rà soát SHA-256, giúp hệ
 thống vận hành ổn định trên thiết bị di động mà không suy diễn kết quả khi dữ
 liệu đầu vào mơ hồ. Chất lượng hệ thống đã được kiểm chứng thông qua 237 bài
@@ -19,7 +21,7 @@ kiểm thử tự động đạt trên các mô-đun cốt lõi, đối chứng 
 và kiểm định toàn vẹn gói phát hành APK.
 
 Trong giai đoạn tiếp theo, sản phẩm định hướng mở rộng đóng gói đa kiến trúc
-(bổ sung \code{armeabi-v7a}, \code{x86\_64} và phiên bản iOS), hỗ trợ kết
+(bổ sung \code{armeabi-v7a}, \code{x86_64} và phiên bản iOS), hỗ trợ kết
 xuất sổ tính XLSX đánh dấu màu sai khác trực tiếp, tích hợp mô hình học sâu
 nhận dạng cấu trúc bảng phức tạp ngay trên thiết bị và mở rộng thử nghiệm
 hiệu năng thực địa trên nhiều phân khúc phần cứng khác nhau.

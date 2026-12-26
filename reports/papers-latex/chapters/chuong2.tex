@@ -41,7 +41,7 @@ Flutter là bộ công cụ xây dựng ứng dụng đa nền tảng, gồm fra
 engine và embedder \cite{ref5}. Dart biểu diễn cấu trúc dữ liệu, điều
 khiển luồng và nghiệp vụ; Flutter cung cấp hệ thống widget để xây dựng giao
 diện. Dự án Dytava tận dụng đặc tính này để tách gói thuật toán thuần Dart
-\code{excelcompare\_core} dùng chung với ứng dụng di động \code{mobile} \cite{ref6}.
+\code{excelcompare_core} dùng chung với ứng dụng di động \code{mobile} \cite{ref6}.
 
 Kiến trúc Flutter gồm ba lớp như Hình~\ref{fig:2.1}: framework chứa widget và các
 lớp dựng giao diện; engine cung cấp môi trường thực thi Dart và chức
@@ -50,26 +50,12 @@ Cần phân biệt kiến trúc của bộ công cụ này với kiến trúc ng
 Dytava: tầng giao diện, tầng điều phối và tầng xử lý dữ liệu được phân
 tích riêng tại Chương 3.
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
-\includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{figures/image13.png}
+\includegraphics[width=0.72\linewidth,height=0.28\textheight,keepaspectratio]{figures/image13.png}
 \caption{Các lớp trong kiến trúc Flutter}\label{fig:2.1}
 \figsource{Nguồn: Tác giả vẽ lại từ Flutter architectural overview \cite{ref5}.}
 \end{figure}
-
-\textbf{Cây thành phần giao diện và trạng thái.} Flutter mô tả giao diện
-bằng cây widget; element giữ liên kết với trạng thái và render object
-đảm nhiệm bố trí, vẽ \cite{ref5}. Khi người dùng đổi nguồn A/B, ánh
-xạ cột hoặc dung sai, giao diện cần phản ánh cấu hình mới và tự động vô hiệu hóa kết quả cũ thông qua cơ
-chế thông báo trạng thái tập trung.
-
-\textbf{Quản lý trạng thái ứng dụng.} Tài liệu kiến trúc ứng dụng
-Flutter khuyến nghị tách biệt tầng hiển thị, bộ điều phối trạng thái và các
-lớp truy cập dữ liệu nhằm giảm phụ thuộc và hỗ trợ kiểm thử độc lập
-\cite{ref23}. Dytava hiện thực nguyên lý này thông qua bộ điều phối
-\code{WorkflowController} kế thừa cơ chế thông báo thay đổi của Flutter,
-quản lý xuyên suốt trạng thái phiên đối chiếu và giao tiếp với tầng hạ tầng
-qua các cổng trừu tượng (\emph{ports}).
 
 \textbf{Lập trình bất đồng bộ với Future, Stream và Isolate.} Dart sử
 dụng \code{Future} cho tác vụ bất đồng bộ đơn lẻ, \code{Stream} cho chuỗi
@@ -97,15 +83,16 @@ trúc logic đơn giản hóa. Với bài toán đối chiếu, tên trang và �
 gốc (ví dụ Kho!C2) phải được lưu lại ngay cả khi thứ tự hàng được căn
 chỉnh.
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
-\includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{figures/image14.png}
+\includegraphics[width=0.72\linewidth,height=0.25\textheight,keepaspectratio]{figures/image14.png}
 \caption{Cấu trúc logic sổ tính SpreadsheetML}\label{fig:2.2}
 \figsource{Nguồn: Tác giả vẽ lại theo Microsoft Learn \cite{ref19} và ECMA-376 \cite{ref8}.}
 \end{figure}
 
 \textbf{Cấu trúc định dạng XLSX, CSV, TSV và JSON}
 
+{\small\renewcommand{\arraystretch}{1.10}
 \begin{longtable}{@{}L{0.15}L{0.40}L{0.45}@{}}
 \caption{Đặc điểm các định dạng dữ liệu}\label{tab:2.1}\\
 \toprule
@@ -125,6 +112,7 @@ TSV & Trường phân tách bằng tab & Tab trong dữ liệu, hàng không đ�
 JSON & Đối tượng hoặc mảng giá trị \cite{ref10} & Cấu trúc lồng nhau, trường thiếu, kiểu dữ liệu \\
 JPG/PNG & Ảnh điểm ảnh & Nhận dạng ký tự và khôi phục cấu trúc bảng \\
 \end{longtable}
+}
 
 RFC 4180 mô tả CSV với các trường phân tách bằng dấu phẩy, trường có dấu
 phẩy hoặc xuống dòng cần được bao bằng dấu nháy kép; đặc tả không xác
@@ -213,11 +201,11 @@ phí $O(km)$ khi xem phép chuẩn hóa mỗi ô có chi phí hằng số (hoặ
 \textbf{Công nghệ và thư viện phát triển.} Hệ sinh thái thư viện được lựa
 chọn cho Dytava bao gồm \code{archive}, \code{xml}, \code{excel}, \code{csv}
 cho giải nén và phân tích bảng tính; \code{decimal} cho số học thập phân
-chính xác; \code{image} và \code{google\_mlkit\_text\_recognition} cho tiền
+chính xác; \code{image} và \code{google_mlkit_text_recognition} cho tiền
 xử lý ảnh và OCR; \code{pdf} cho kết xuất báo cáo; \code{crypto} cho băm
 toàn vẹn SHA-256; \code{sqflite} cho cơ sở dữ liệu cục bộ có kích hoạt ràng
-buộc khóa ngoại \cite{ref13}; cùng \code{file\_picker}, \code{image\_picker}
-và \code{flutter\_local\_notifications} cho tương tác hệ thống Android. Danh
+buộc khóa ngoại \cite{ref13}; cùng \code{file_picker}, \code{image_picker}
+và \code{flutter_local_notifications} cho tương tác hệ thống Android. Danh
 sách phiên bản chi tiết được thống kê tại Phụ lục~\ref{app:thuvien}.
 
 \section{Nhận dạng văn bản và tái dựng dữ liệu bảng}
@@ -228,9 +216,9 @@ và symbol; các đơn vị nhận dạng có thể kèm hộp bao, tọa độ 
 tin nhận dạng \cite{ref21}. Hình~\ref{fig:2.3} mô tả các mức tổ chức này. Đầu ra OCR
 không mặc định mang thông tin hàng, cột và ô của bảng tính.
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
-\includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{figures/image15.png}
+\includegraphics[width=0.78\linewidth,height=0.22\textheight,keepaspectratio]{figures/image15.png}
 \caption{Các mức tổ chức kết quả OCR}\label{fig:2.3}
 \figsource{Nguồn: Tác giả vẽ lại theo mục Text structure, Google ML Kit \cite{ref21}.}
 \end{figure}

@@ -1,7 +1,7 @@
 \chapter{Danh sách thư viện, phiên bản và cấu hình}
 \label{app:thuvien}
 
-{\renewcommand{\arraystretch}{1.08}
+{\small\setstretch{1.12}\renewcommand{\arraystretch}{1.02}
 \begin{longtable}{@{}L{0.34}L{0.22}L{0.44}@{}}
 \caption{Danh mục công cụ, thư viện phụ thuộc và phiên bản cấu hình}\label{tab:thuvien}\\
 \toprule
@@ -18,21 +18,21 @@
 Flutter SDK / Dart SDK & 3.47.9 / 3.13.7 & Khung phát triển đa nền tảng (kênh stable) \\
 Gradle / Android Gradle Plugin & 9.3.1 / 9.1.0 & Hệ thống dựng Android (\code{settings.gradle}) \\
 Java Toolchain / Desugar JDK & 17 / 2.1.4 & Biên dịch JVM 17 và tương thích thư viện chuẩn \\
-\code{excelcompare\_\allowbreak{}core} & 0.1.0 (nội bộ) & Gói lõi ánh xạ sheet và so sánh ngữ nghĩa \\
+\code{excelcompare_core} & 0.1.0 (nội bộ) & Gói lõi ánh xạ sheet và so sánh ngữ nghĩa \\
 \code{excel}, \code{archive}, \code{xml} & 4.0.6, 3.6.1, 6.6.1 & Giải nén và phân tích cấu trúc gói XLSX \\
 \code{csv} & 8.0.0 & Phân tích và kết xuất dữ liệu CSV/TSV \\
 \code{decimal} & 3.2.6 & Số học thập phân chính xác cho so sánh số \\
-\code{google\_\allowbreak{}mlkit\_\allowbreak{}text\_\allowbreak{}recognition} & 1.0.3 & Plugin Dart kết nối ML Kit Android (16.0.1) \\
-\code{image}, \code{image\_picker} & 4.3.0, 1.2.4 & Tiền xử lý điểm ảnh và thu nhận ảnh nguồn \\
-\code{file\_picker}, \code{path\_provider} & 13.4.1, 2.1.6 & Truy cập tệp SAF Android và thư mục cục bộ \\
-\code{sqflite}, \code{sqflite\_\allowbreak{}common\_\allowbreak{}ffi} & 2.4.6, 2.4.7 & Lưu trữ SQLite trên thiết bị và môi trường test \\
+\code{google_mlkit_text_recognition} & 1.0.3 & Plugin Dart kết nối ML Kit Android (16.0.1) \\
+\code{image}, \code{image_picker} & 4.3.0, 1.2.4 & Tiền xử lý điểm ảnh và thu nhận ảnh nguồn \\
+\code{file_picker}, \code{path_provider} & 13.4.1, 2.1.6 & Truy cập tệp SAF Android và thư mục cục bộ \\
+\code{sqflite}, \code{sqflite_common_ffi} & 2.4.6, 2.4.7 & Lưu trữ SQLite trên thiết bị và môi trường test \\
 \code{pdf} & 3.12.0 & Kết xuất báo cáo PDF tổng hợp và hợp nhất \\
 \code{crypto} & 3.0.8 & Tính mã băm SHA-256 kiểm tra toàn vẹn \\
-\code{flutter\_svg}, \code{intl} & 2.5.0, 0.20.3 & Hiển thị biểu tượng vector và bản địa hóa \\
-\code{flutter\_\allowbreak{}local\_\allowbreak{}notifications}, \code{timezone} & 19.5.0, 0.10.1 & Thông báo cục bộ nhắc hạn lưu giữ phiên \\
+\code{flutter_svg}, \code{intl} & 2.5.0, 0.20.3 & Hiển thị biểu tượng vector và bản địa hóa \\
+\code{flutter_local_notifications}, \code{timezone} & 19.5.0, 0.10.1 & Thông báo cục bộ nhắc hạn lưu giữ phiên \\
 \end{longtable}
-}
 
-Toàn bộ phiên bản gói Dart được khóa cố định trong tệp \code{mobile/pubspec.lock},
+\noindent Toàn bộ phiên bản gói Dart được khóa cố định trong tệp \code{mobile/pubspec.lock},
 đồng bộ với cấu hình biên dịch Android tại \code{mobile/android/app/build.gradle}
 và \code{gradle-wrapper.properties}.
+}

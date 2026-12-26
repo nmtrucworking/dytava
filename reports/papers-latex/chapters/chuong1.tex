@@ -2,13 +2,19 @@
 
 \section{Lý do chọn đề tài}
 
-Bảng tính được sử dụng để lập danh sách, quản lý số liệu và chuyển giao
-kết quả giữa các cá nhân, bộ phận. Khi nhiều người cùng xử lý một tập dữ
-liệu, các tệp có thể được gửi lại nhiều lần với tên giống nhau nhưng nội
-dung khác nhau. Chẳng hạn, hai tệp danh sách sinh viên có cùng tên nhưng
-một tệp đã cập nhật điểm hoặc bổ sung sinh viên. Tên tệp và ngày sửa đổi
-không cho biết ô nào bị thay đổi, vì vậy người tiếp nhận vẫn phải kiểm
-tra nội dung trước khi sử dụng.
+Bảng tính được sử dụng rộng rãi để lập danh sách, quản lý ngân sách, điều
+phối tiến độ và chuyển giao số liệu giữa các cá nhân, phòng ban hoặc đối
+tác bên ngoài. Khi nhiều bên cùng xử lý một tập dữ liệu, các tệp thường được
+gửi qua lại nhiều lần với tên giống hệt nhau nhưng nội dung bên trong đã
+thay đổi. Chẳng hạn, hai tệp danh sách sinh viên có cùng tên nhưng một tệp
+đã cập nhật điểm; hoặc tại các đơn vị cung ứng dịch vụ (\emph{agency}) về
+truyền thông, marketing và tổ chức sự kiện, nhân sự phụ trách khách hàng
+(\emph{account}, \emph{planner}) liên tục trao đổi nhiều phiên bản báo giá,
+bảng phân bổ ngân sách chiến dịch (\emph{media plan}) và danh mục hạng mục
+thiết bị với khách hàng (\emph{client}) cùng nhà cung cấp (\emph{vendor})
+ngay khi đang di chuyển hoặc làm việc tại hiện trường. Tên tệp và ngày sửa
+đổi không cho biết ô đơn giá, khối lượng hay tiến độ nào vừa bị chỉnh sửa,
+vì vậy người tiếp nhận buộc phải rà soát lại nội dung trước khi phê duyệt.
 
 Panko (1998) tổng hợp các nghiên cứu về sai sót bảng tính và nhận xét
 rằng lỗi có thể xuất hiện ở một vài phần trăm số ô \cite{ref1}. Panko
@@ -27,9 +33,9 @@ minh họa nguyên lý trình bày hai phiên bản và xác định ô thay đ�
 là đối chứng chức năng; Dytava không đặt mục tiêu thay thế toàn bộ chức
 năng Excel.
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
-\includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{figures/image12.png}
+\includegraphics[width=0.86\linewidth,height=0.36\textheight,keepaspectratio]{figures/image12.png}
 \caption{Minh họa đối chiếu hai phiên bản bảng tính}\label{fig:1.1}
 \figsource{Nguồn: Tác giả vẽ lại nguyên lý trình bày hai bảng theo Microsoft Support \cite{ref3}; dữ liệu ví dụ tự tạo.}
 \end{figure}
@@ -118,10 +124,13 @@ năng truy vết dữ liệu lẫn tính toàn vẹn của bản đóng gói ph�
 
 \section{Đối tượng và phạm vi nghiên cứu}
 
-Đối tượng chính là dữ liệu bảng có thể biểu diễn bằng trang tính, hàng,
-cột và ô; quy trình ghép và đối chiếu hai phiên bản; cách trình bày bằng
-chứng sai khác trên thiết bị di động. Đối tượng phần mềm là Dytava
-1.0.0, mã gói app.dytava.mobile, mã phiên bản 2001 \cite{ref6}.
+Đối tượng nghiên cứu chính là dữ liệu bảng có thể biểu diễn bằng trang tính,
+hàng, cột và ô; quy trình ghép và đối chiếu hai phiên bản; cùng phương pháp
+trình bày bằng chứng sai khác trên màn hình di động. Đối tượng sử dụng mục
+tiêu bao gồm sinh viên, nhân viên nghiệp vụ doanh nghiệp, đội ngũ điều phối
+dự án tại các đơn vị dịch vụ (\emph{agency}) và người kiểm duyệt báo cáo.
+Đối tượng phần mềm triển khai là ứng dụng Dytava 1.0.0, mã gói
+\code{app.dytava.mobile}, mã phiên bản 2001 \cite{ref6}.
 
 \textbf{Phạm vi chức năng của ứng dụng.} Phạm vi bao gồm nhập dữ liệu từ
 tệp hoặc ảnh, xem trước, ghép cấu trúc, thiết lập quy tắc, thực hiện đối
@@ -153,21 +162,28 @@ tài liệu chuyên ngành về sai sót bảng tính, chuẩn định dạng d�
 trúc ứng dụng Flutter và nhận dạng bảng OCR
 \cite{ref1,ref2,ref3,ref4,ref5,ref8,ref9,ref10,ref11}; phân tích nghiệp vụ
 và mô hình hóa hệ thống bằng BPMN và UML; thiết kế kiến trúc phân tầng tách
-biệt lõi thuật toán \code{excelcompare\_core} với ứng dụng di động; cài đặt
+biệt lõi thuật toán \code{excelcompare_core} với ứng dụng di động; cài đặt
 các thuật toán ánh xạ lai, so sánh ngữ nghĩa và tái dựng bảng hình học; cuối
 cùng kiểm chứng bằng bộ kiểm thử tự động (unit test, widget test, kiểm thử
 luồng dữ liệu), bộ dữ liệu đối chứng chuẩn và kiểm định gói cài đặt APK.
 
 \section{Ý nghĩa và khả năng ứng dụng thực tiễn}
 
-Dytava hỗ trợ thiết thực cho nhân viên đối soát danh sách hàng hóa, kế toán
-viên kiểm tra bảng tổng hợp, sinh viên rà soát phiên bản dữ liệu và người
-phụ trách kiểm duyệt báo cáo trước khi bàn giao. Việc phân tách tường minh
-sai khác giá trị, thay đổi cấu trúc và bản ghi chưa đủ căn cứ kết luận giúp
-người dùng tập trung vào đúng vị trí biến động thay vì dò thủ công toàn bộ
-sổ tính. Toàn bộ quá trình phân tích tệp, nhận dạng OCR và lưu trữ lịch sử
-đều vận hành cục bộ trên thiết bị mà không tải dữ liệu lên máy chủ bên ngoài,
-đáp ứng yêu cầu bảo mật tài liệu nội bộ \cite{ref6}.
+Dytava hỗ trợ thiết thực cho nhiều nhóm đối tượng: sinh viên rà soát phiên
+bản dữ liệu học tập; nhân viên nghiệp vụ và kế toán viên đối soát danh mục
+hàng hóa, bảng tổng hợp nội bộ; đội ngũ vận hành tại các \emph{agency}
+truyền thông, sự kiện và tư vấn kiểm tra nhanh các bản hiệu đính báo giá,
+kế hoạch phân bổ ngân sách đa trang tính hoặc bảng kê thiết bị chụp trực
+tiếp tại hiện trường với khách hàng và nhà thầu phụ; cùng người phụ trách
+kiểm duyệt báo cáo trước khi nghiệm thu. Việc phân tách tường minh sai khác
+giá trị, thay đổi cấu trúc và bản ghi chưa đủ căn cứ kết luận giúp người
+dùng tập trung ngay vào các hạng mục biến động thay vì dò thủ công toàn bộ
+sổ tính và dễ dàng xuất báo cáo PDF làm biên bản xác nhận thay đổi giữa các
+bên. Toàn bộ quá trình phân tích tệp, nhận dạng OCR và lưu trữ lịch sử đều
+vận hành cục bộ trên thiết bị mà không tải dữ liệu lên máy chủ bên ngoài,
+kết hợp tùy chọn không lưu văn bản ô trong lịch sử, đáp ứng chặt chẽ cam kết
+bảo mật thông tin khách hàng (\emph{NDA}) tại các doanh nghiệp và
+\emph{agency} \cite{ref6}.
 
 \section{Bố cục báo cáo}
 

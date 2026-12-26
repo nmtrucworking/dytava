@@ -2,59 +2,77 @@
 
 \section{Khảo sát và phân tích yêu cầu}
 
-\textbf{Các nhóm người dùng mục tiêu.} Ứng dụng hướng tới ba nhóm người
-dùng chính gồm sinh viên, nhân viên xử lý bảng biểu và người kiểm tra báo
-cáo. Tác nhân tương tác trực tiếp với hệ thống là người thực hiện đối
-chiếu, trong khi người nhận báo cáo là bên thụ hưởng kết quả đầu ra. Hệ
-thống hoạt động độc lập trên thiết bị cá nhân, không yêu cầu tài khoản
-đăng nhập hay máy chủ quản trị trung gian.
+\textbf{Các nhóm người dùng mục tiêu.} Ứng dụng hướng tới bốn nhóm người
+dùng mục tiêu gồm: sinh viên, nhân viên xử lý bảng biểu nội bộ doanh nghiệp,
+nhân sự dự án tại các đơn vị cung ứng dịch vụ (\emph{agency} truyền thông,
+marketing, tổ chức sự kiện, tư vấn) và người kiểm tra hoặc khách hàng nghiệm
+thu báo cáo (Bảng~\ref{tab:3.1}). Tác nhân tương tác trực tiếp với hệ thống
+là người thực hiện đối chiếu, trong khi người kiểm duyệt, quản lý hoặc đối
+tác khách hàng có thể tiếp nhận báo cáo kết xuất đầu ra. Hệ thống hoạt động
+độc lập trên thiết bị cá nhân, không yêu cầu tài khoản đăng nhập hay máy chủ
+trung gian, phù hợp với môi trường tác nghiệp lưu động và yêu cầu bảo mật
+tách biệt dữ liệu từng dự án khách hàng.
 
-\begin{longtable}{@{}L{0.214}L{0.397}L{0.389}@{}}
-\caption{Nhóm người dùng và nhu cầu nghiệp vụ}\label{tab:3.1}\\
+\begin{longtable}{@{}L{0.22}L{0.40}L{0.38}@{}}
+\caption{Nhóm người dùng mục tiêu và nhu cầu nghiệp vụ}\label{tab:3.1}\\
 \toprule
-\textbf{Nhóm} & \textbf{Nhu cầu} & \textbf{Kết quả mong đợi} \\
+\textbf{Nhóm người dùng} & \textbf{Nhu cầu thực tế} & \textbf{Kết quả mong đợi} \\
 \midrule
 \endfirsthead
 \multicolumn{3}{@{}l}{\small\itshape (tiếp theo trang trước)}\\
 \toprule
-\textbf{Nhóm} & \textbf{Nhu cầu} & \textbf{Kết quả mong đợi} \\
+\textbf{Nhóm người dùng} & \textbf{Nhu cầu thực tế} & \textbf{Kết quả mong đợi} \\
 \midrule
 \endhead
 \bottomrule
 \endlastfoot
-Sinh viên & Kiểm tra danh sách, điểm, dữ liệu bài tập & Xác định giá trị đổi và vị trí \\
-Nhân viên nghiệp vụ & Đối soát mã hàng, tồn kho, số liệu & Phân biệt thiếu/thêm với thay đổi giá trị \\
-Người kiểm tra & Xem căn cứ thay đổi và nhận báo cáo & Báo cáo có nguồn, quy tắc và kết quả \\
+Sinh viên & Kiểm tra danh sách, bảng điểm, phiên bản dữ liệu bài tập nhóm & Xác định nhanh giá trị thay đổi và tọa độ ô \\
+Nhân viên nghiệp vụ & Đối soát mã hàng, tồn kho, bảng kê số liệu định kỳ & Phân biệt hàng thêm/bớt với thay đổi số lượng, giá trị \\
+Nhân sự \emph{agency} & Đối soát báo giá, ngân sách chiến dịch, lịch trình và hạng mục thiết bị đa trang giữa khách hàng và nhà cung cấp & Phát hiện biến động đơn giá, chiết khấu, khối lượng; xuất báo cáo xác nhận và bảo mật dữ liệu khách hàng \\
+Người kiểm tra & Rà soát căn cứ thay đổi trước khi phê duyệt hoặc nghiệm thu & Báo cáo thể hiện rõ hai nguồn, quy tắc áp dụng và bằng chứng sai khác \\
 \end{longtable}
 
 \textbf{Các kịch bản sử dụng.} Quy trình thủ công thường bắt đầu bằng mở
 hai tệp, kiểm tra tiêu đề, sắp xếp hàng, dò giá trị và ghi lại các vị
-trí khác nhau. Nếu hai tệp không có cùng thứ tự thì người dùng phải tự
-tìm mã tương ứng. Một thay đổi nhỏ ở tiêu đề hoặc ô trống có thể làm kết
-quả dò bị sai. Dytava chuyển các bước này thành quy trình có cấu hình:
-chọn A/B, kiểm tra dữ liệu, xác nhận ghép, chọn quy tắc, chạy đối chiếu
-và đọc báo cáo.
+trí khác nhau. Nếu hai tệp không có cùng thứ tự hoặc gồm nhiều trang tính
+liên kết nhau thì người dùng phải tự tìm mã hạng mục tương ứng trên từng
+trang; chỉ một thay đổi nhỏ ở tiêu đề, định dạng tiền tệ hoặc dòng chèn thêm
+cũng dễ làm kết quả dò thủ công bị lệch. Dytava chuẩn hóa các thao tác này
+thành luồng có kiểm soát: chọn nguồn A/B, xem trước dữ liệu, xác nhận ghép
+trang và trường, thiết lập quy tắc đối chiếu, thực thi và xuất báo cáo.
 
-Ví dụ nghiệp vụ: bộ phận kho nhận hai danh sách có các trường mã hàng,
-tên và tồn kho. A là báo cáo cuối ngày trước, B là báo cáo hiện tại. Mã
-hàng được dùng làm khóa. Một mã mới ở B được xem là hàng thêm, mã chỉ có
-ở A là hàng bớt theo hướng A → B. Nếu mã tồn tại ở cả hai, số lượng được
-so sánh. Người kiểm tra vẫn cần chứng từ nhập xuất để xác định thay đổi
-có hợp lệ hay không.
+Kịch bản đối soát vận hành nội bộ: bộ phận kho nhận hai danh sách gồm mã
+hàng, tên và tồn kho, trong đó A là báo cáo cuối kỳ trước và B là bản cập
+nhật hiện tại. Mã hàng được chọn làm khóa định danh: mã mới xuất hiện ở B
+được phân loại là hàng thêm, mã chỉ còn ở A là hàng bớt theo chiều $A \to B$,
+còn các mã chung được so sánh trực tiếp số lượng tồn.
 
-\begin{figure}[!htbp]
+Kịch bản tác nghiệp tại \emph{agency}: nhân sự điều phối dự án hoặc tổ chức
+sự kiện nhận bản cập nhật sổ tính kế hoạch nhiều trang tính (gồm dự toán
+ngân sách, danh mục hạng mục thiết bị kèm hình ảnh minh họa, phân công nhân
+sự và tiến độ triển khai) từ nhà cung cấp ngay tại địa điểm khảo sát, hoặc
+chụp trực tiếp bảng báo giá in giấy bằng camera để nhận dạng qua OCR. So với
+bản dự toán gốc đã thống nhất với khách hàng (nguồn A), bản mới (nguồn B) có
+thể đổi thứ tự hạng mục, điều chỉnh tỷ lệ chiết khấu phần trăm, chênh lệch
+làm tròn đơn giá hoặc thay đổi mẫu hình ảnh thiết bị trong ô. Ứng dụng hỗ
+trợ ghép tự động các cặp trang tính, đối chiếu theo mã hạng mục hoặc căn
+chỉnh trình tự, áp dụng dung sai số học cho cột thành tiền và kết xuất báo
+cáo PDF hợp nhất để gửi khách hàng hoặc quản lý dự án xác nhận ngay trên
+thiết bị di động.
+
+Sơ đồ quy trình nghiệp vụ (Hình~\ref{fig:3.1}) phân chia trách nhiệm giữa
+người đối chiếu và ứng dụng. Vòng tròn biểu diễn sự kiện bắt đầu hoặc kết
+thúc; hình thoi có dấu X là điểm rẽ nhánh loại trừ. Người dùng cung cấp và
+xác nhận dữ liệu; Dytava kiểm tra nguồn, cấu hình và xử lý đối chiếu. Nhánh
+lỗi trả người dùng về bước phù hợp hoặc kết thúc tác vụ; chỉ nhánh hoàn tất
+mới cho phép xem, lưu và xuất kết quả. Ký pháp sự kiện, tác vụ và cổng rẽ
+nhánh tuân theo chuẩn BPMN 2.0.2 \cite{ref15}.
+
+\begin{figure}[H]
 \centering
-\includegraphics[width=0.9\linewidth,height=0.66\textheight,keepaspectratio]{figures/image17.pdf}
+\includegraphics[width=0.84\linewidth,height=0.55\textheight,keepaspectratio]{figures/image17.pdf}
 \caption{Sơ đồ quy trình nghiệp vụ đối chiếu theo BPMN}\label{fig:3.1}
 \end{figure}
-
-Sơ đồ phân chia trách nhiệm giữa người đối chiếu và ứng dụng. Vòng tròn
-biểu diễn sự kiện bắt đầu hoặc kết thúc; hình thoi có dấu X là điểm rẽ
-nhánh loại trừ. Người dùng cung cấp và xác nhận dữ liệu; Dytava kiểm tra
-nguồn, cấu hình và xử lý đối chiếu. Nhánh lỗi trả người dùng về bước phù
-hợp hoặc kết thúc tác vụ; chỉ nhánh hoàn tất mới cho phép xem, lưu và
-xuất kết quả. Ký pháp sự kiện, tác vụ và cổng rẽ nhánh tuân theo chuẩn
-BPMN 2.0.2 \cite{ref15}.
 
 \textbf{Yêu cầu chức năng}
 
@@ -86,9 +104,11 @@ FR12 & Thiết lập quy tắc mẫu, thông báo và quyền riêng tư & Bổ 
 \end{longtable}
 
 Các yêu cầu bắt buộc (FR01--FR10) cấu thành chuỗi nghiệp vụ cốt lõi từ
-tiếp nhận nguồn, chuẩn hóa, ánh xạ cấu trúc, ghép bản ghi đến truy vết
-sai khác và xuất báo cáo; hai yêu cầu bổ sung (FR11--FR12) hoàn thiện khả
-năng lưu trữ phiên cục bộ, quản lý quy tắc mẫu và kiểm soát quyền riêng tư.
+tiếp nhận nguồn, chuẩn hóa, ánh xạ sổ tính đa trang, ghép bản ghi đến truy
+vết sai khác và xuất báo cáo gửi các bên liên quan; hai yêu cầu bổ sung
+(FR11--FR12) hoàn thiện khả năng lưu trữ phiên cục bộ, tái sử dụng bộ quy
+tắc mẫu giữa nhiều dự án và bảo vệ quyền riêng tư dữ liệu khách hàng cho
+môi trường doanh nghiệp và \emph{agency}.
 
 \textbf{Yêu cầu phi chức năng}
 
@@ -283,28 +303,10 @@ thể hiện rõ những bước bắt buộc (\guillemotleft include\guillemotr
 và tùy chọn mở rộng (\guillemotleft extend\guillemotright) theo chuẩn
 UML 2.5.1 \cite{ref14}.
 
-\begin{figure}[p]
+\begin{figure}[H]
 \centering
-\includegraphics[width=\linewidth,height=0.90\textheight,keepaspectratio]{figures/use_cases.png}
+\includegraphics[width=\linewidth,height=0.86\textheight,keepaspectratio]{figures/use_cases.png}
 \caption{Sơ đồ trường hợp sử dụng tổng quát của ứng dụng Dytava}\label{fig:3.2}
-\end{figure}
-
-\begin{figure}[!htbp]
-\centering
-\begin{subfigure}{\linewidth}\centering
-\includegraphics[width=0.92\linewidth,height=0.74\textheight,keepaspectratio]{figures/image21.pdf}
-\caption{Luồng thực hiện đối chiếu tổng quát}\label{fig:3.3a}
-\end{subfigure}
-\caption{Sơ đồ hoạt động của chức năng đối chiếu (UC05)}\label{fig:3.3}
-\end{figure}
-\begin{figure}[!htbp]
-\ContinuedFloat
-\centering
-\begin{subfigure}{\linewidth}\centering
-\includegraphics[width=0.92\linewidth,height=0.74\textheight,keepaspectratio]{figures/image23.pdf}
-\caption{Hoạt động con: thực thi kế hoạch đối chiếu}\label{fig:3.3b}
-\end{subfigure}
-\caption[]{Sơ đồ hoạt động của chức năng đối chiếu (UC05) (tiếp theo)}
 \end{figure}
 
 \textbf{Sơ đồ hoạt động.} Sơ đồ hoạt động tại Hình~\ref{fig:3.3} đi sâu vào UC05, khác
@@ -317,6 +319,24 @@ nếu chỉ có một phía, ứng dụng ghi thay đổi cấu trúc. Cặp ô 
 chuẩn hóa và so sánh rồi lưu trạng thái, địa chỉ, lý do. Các nhánh hội
 tụ trước bước tổng hợp. Đây là mô hình luồng xử lý một trường hợp ghép;
 khi triển khai phải lặp qua các đơn vị dữ liệu trong phạm vi đã chọn.
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}{\linewidth}\centering
+\includegraphics[width=0.82\linewidth,height=0.52\textheight,keepaspectratio]{figures/image21.pdf}
+\caption{Luồng thực hiện đối chiếu tổng quát}\label{fig:3.3a}
+\end{subfigure}
+\caption{Sơ đồ hoạt động của chức năng đối chiếu (UC05)}\label{fig:3.3}
+\end{figure}
+\begin{figure}[H]
+\ContinuedFloat
+\centering
+\begin{subfigure}{\linewidth}\centering
+\includegraphics[width=0.78\linewidth,height=0.47\textheight,keepaspectratio]{figures/image23.pdf}
+\caption{Hoạt động con: thực thi kế hoạch đối chiếu}\label{fig:3.3b}
+\end{subfigure}
+\caption[]{Sơ đồ hoạt động của chức năng đối chiếu (UC05) (tiếp theo)}
+\end{figure}
 
 \textbf{Sơ đồ tuần tự}
 
@@ -332,31 +352,36 @@ Trình tự tương tác phản ánh cơ chế phối hợp giữa tầng trình
 
 Trong sơ đồ lớp nghiệp vụ (Hình~\ref{fig:3.5}), phiên đối chiếu tham chiếu hai bảng dữ liệu, có một cấu hình và kết quả đối chiếu tương ứng. Cấu hình chứa danh sách chính sách trường; kết quả tổng hợp các bản ghi sai khác ô, thay đổi cấu trúc và bản ghi chưa xác định. Bảng nhập từ ảnh liên kết với lưới ô nhận dạng kèm thông tin nguồn gốc. Hình thoi đặc biểu diễn quan hệ hợp thành và bội số quy định số lượng đối tượng liên kết giữa các thực thể trung tâm (\code{ComparisonConfiguration}, \code{ComparisonResult}, \code{CellDifference}, \code{FieldPolicy}, \code{OcrCell}) theo chuẩn UML 2.5.1 \cite{ref14}.
 
-\afterpage{%
-\clearpage
-\begin{landscape}
-\begin{figure}[p]
+\begin{figure}[H]
 \centering
-\includegraphics[width=\linewidth,height=0.88\textheight,keepaspectratio]{figures/phien_doi_chieu.pdf}
-\caption{Sơ đồ tuần tự của phiên đối chiếu}\label{fig:3.4}
-\end{figure}
-\clearpage
-\begin{figure}[p]
-\centering
-\includegraphics[width=\linewidth,height=0.88\textheight,keepaspectratio]{figures/image26.pdf}
-\caption{Sơ đồ lớp nghiệp vụ và bội số quan hệ}\label{fig:3.5}
-\end{figure}
-\end{landscape}%
+\rotatebox{90}{%
+  \begin{minipage}{0.91\textheight}
+  \centering
+  \includegraphics[width=\linewidth,height=14.4cm,keepaspectratio]{figures/phien_doi_chieu.pdf}
+  \caption{Sơ đồ tuần tự của phiên đối chiếu}\label{fig:3.4}
+  \end{minipage}%
 }
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\rotatebox{90}{%
+  \begin{minipage}{0.91\textheight}
+  \centering
+  \includegraphics[width=\linewidth,height=14.4cm,keepaspectratio]{figures/image26.pdf}
+  \caption{Sơ đồ lớp nghiệp vụ và bội số quan hệ}\label{fig:3.5}
+  \end{minipage}%
+}
+\end{figure}
 
 \section{Thiết kế kiến trúc phần mềm}
 
 \textbf{Kiến trúc tổng thể ứng dụng bằng Flutter}
 
-Các gói \code{features} và \code{design\_system} đảm nhiệm tầng trình bày (Hình~\ref{fig:3.6});
+Các gói \code{features} và \code{design_system} đảm nhiệm tầng trình bày (Hình~\ref{fig:3.6});
 \code{application} điều phối luồng thao tác; \code{domain} đóng gói mô hình và
 quy tắc nghiệp vụ; \code{infrastructure} cài đặt các cổng nhập liệu, đối chiếu,
-xuất báo cáo và lưu trữ. Mô-đun \code{ocr} và gói lõi \code{excelcompare\_core}
+xuất báo cáo và lưu trữ. Mô-đun \code{ocr} và gói lõi \code{excelcompare_core}
 được tách thành các đơn vị độc lập để dùng chung và kiểm thử đơn vị. Cơ sở
 dữ liệu SQLite, hệ thống tệp cục bộ và các dịch vụ Android được cô lập hoàn
 toàn khỏi tầng giao diện theo nguyên lý kiến trúc phân tầng của Flutter \cite{ref23}.
@@ -364,38 +389,38 @@ toàn khỏi tầng giao diện theo nguyên lý kiến trúc phân tầng của
 \textbf{Phân tách trình bày, nghiệp vụ và dữ liệu.} Tầng trình bày bao gồm
 các màn hình chọn nguồn, xem trước, ánh xạ và thiết lập quy tắc, theo dõi
 tiến trình, khai thác kết quả, quản lý lịch sử, cài đặt và xuất báo cáo.
-Tầng ứng dụng sử dụng \code{workflow\_controller.dart} để quản lý vòng đời
+Tầng ứng dụng sử dụng \code{workflow_controller.dart} để quản lý vòng đời
 phiên. Tầng miền nghiệp vụ gồm \code{workflow.dart},
-\code{workbook\_comparison.dart}, \code{smart\_proposal\_engine.dart},
-\code{text\_difference.dart} và \code{word\_difference.dart}. Tầng hạ tầng
-cung cấp \code{mobile\_input\_port.dart}, \code{mobile\_comparison\_port.dart},
-\code{mobile\_export\_port.dart} cùng nhóm lưu trữ SQLite và các trình xuất tệp.
+\code{workbook_comparison.dart}, \code{smart_proposal_engine.dart},
+\code{text_difference.dart} và \code{word_difference.dart}. Tầng hạ tầng
+cung cấp \code{mobile_input_port.dart}, \code{mobile_comparison_port.dart},
+\code{mobile_export_port.dart} cùng nhóm lưu trữ SQLite và các trình xuất tệp.
 
-\begin{figure}[!htbp]
+\begin{figure}[H]
 \centering
-\includegraphics[width=0.9\linewidth,height=0.52\textheight,keepaspectratio]{figures/kien_truc_tong_the_ung_dung.png}
+\includegraphics[width=0.88\linewidth,height=0.46\textheight,keepaspectratio]{figures/kien_truc_tong_the_ung_dung.png}
 \caption{Sơ đồ kiến trúc phân tầng của ứng dụng Dytava}\label{fig:3.6}
 \end{figure}
 
 \textbf{Kiến trúc bộ máy đối chiếu.} Bộ máy tiếp nhận mô hình bảng chuẩn hóa
 và cấu hình phiên, thực hiện ghép trang, cột và hàng, sau đó so sánh giá trị
 theo chính sách từng trường để kết xuất kết quả. Trách nhiệm này được phân
-chia giữa \code{workbook\_comparison.dart},
-\code{worksheet\_cell\_comparison.dart}, \code{xlsx\_cell\_content.dart} và
-gói \code{excelcompare\_core}. Quá trình tách hàng thêm/bớt và bản ghi chưa
+chia giữa \code{workbook_comparison.dart},
+\code{worksheet_cell_comparison.dart}, \code{xlsx_cell_content.dart} và
+gói \code{excelcompare_core}. Quá trình tách hàng thêm/bớt và bản ghi chưa
 xác định được thực hiện trước bước thống kê ô; đối với vùng ô gộp trong XLSX,
 hệ thống giữ giá trị tại ô góc trên bên trái mà không tự động nhân bản sang
 các ô thành phần.
 
-\begin{figure}[!htbp]
+\begin{figure}[H]
 \centering
-\includegraphics[width=0.9\linewidth,height=0.50\textheight,keepaspectratio]{figures/Thành phần bộ máy đói chiếu.png}
+\includegraphics[width=0.88\linewidth,height=0.44\textheight,keepaspectratio]{figures/Thành phần bộ máy đói chiếu.png}
 \caption{Sơ đồ thành phần của bộ máy đối chiếu}\label{fig:3.7}
 \end{figure}
 
 Bộ điều phối phiên kết nối các thành phần nhập nguồn, đề xuất ánh xạ, mô hình
 nghiệp vụ, đối chiếu, xuất báo cáo và kho lưu trữ phiên. Cổng đối chiếu sử
-dụng gói \code{excelcompare\_core} kết hợp bộ so sánh ô bảng tính để xử lý
+dụng gói \code{excelcompare_core} kết hợp bộ so sánh ô bảng tính để xử lý
 nhất quán cả dữ liệu văn bản phẳng lẫn sổ tính nhiều trang. Mũi tên nét đứt
 biểu thị quan hệ phụ thuộc mô-đun theo ký pháp UML, làm rõ ranh giới trách
 nhiệm khi bảo trì và kiểm thử tích hợp.
@@ -407,9 +432,9 @@ liệu hoặc quy tắc, kết quả đã tạo được xem là cũ. Kết qu�
 đưa vào kho phiên và bộ xuất báo cáo, nhưng dữ liệu thô có thể bị loại
 bỏ theo lựa chọn riêng tư.
 
-\begin{figure}[!htbp]
+\begin{figure}[H]
 \centering
-\includegraphics[width=0.88\linewidth,height=0.52\textheight,keepaspectratio]{figures/image29.png}
+\includegraphics[width=0.86\linewidth,height=0.44\textheight,keepaspectratio]{figures/image29.png}
 \caption{Sơ đồ luồng dữ liệu mức 1}\label{fig:3.8}
 \end{figure}
 
@@ -436,15 +461,15 @@ bản ghi và các ô thành phần. Mỗi ô lưu giữ giá trị thô, kiểu
 sau chuẩn hóa và tọa độ gốc tại nguồn; đối với dữ liệu trích xuất từ OCR, ô
 còn gắn kèm đa giác tọa độ, điểm tin cậy và mã băm biên nhận rà soát.
 
-\textbf{Cấu trúc phiên so sánh.} Bảng \code{comparison\_sessions} lưu thông
-tin định danh và tổng hợp của mỗi phiên với khóa chính \code{session\_id},
-các trường nhãn và định dạng \code{label\_a}, \code{label\_b},
-\code{format\_a}, \code{format\_b}, cấu hình \code{matching\_mode},
-\code{direction}, các bộ đếm \code{total\_cells}, \code{exact\_count},
-\code{equivalent\_count}, \code{different\_count}, \code{unresolved\_count},
-\code{matched\_records}, thời lượng \code{duration\_ms}, mốc tạo
-\code{created\_at}, cờ \code{is\_active}, \code{retention\_extended} và kế
-hoạch phiên tuần tự hóa trong \code{plan\_json}.
+\textbf{Cấu trúc phiên so sánh.} Bảng \code{comparison_sessions} lưu thông
+tin định danh và tổng hợp của mỗi phiên với khóa chính \code{session_id},
+các trường nhãn và định dạng \code{label_a}, \code{label_b},
+\code{format_a}, \code{format_b}, cấu hình \code{matching_mode},
+\code{direction}, các bộ đếm \code{total_cells}, \code{exact_count},
+\code{equivalent_count}, \code{different_count}, \code{unresolved_count},
+\code{matched_records}, thời lượng \code{duration_ms}, mốc tạo
+\code{created_at}, cờ \code{is_active}, \code{retention_extended} và kế
+hoạch phiên tuần tự hóa trong \code{plan_json}.
 
 \textbf{Cấu trúc quy tắc đối chiếu.} Đối tượng \code{FieldPolicy} quy định
 kiểu ngữ nghĩa của từng trường đã ánh xạ, miền định dạng số cho từng phía,
@@ -452,7 +477,7 @@ tùy chọn phân biệt chữ hoa/thường (\code{caseSensitiveIdentifier},
 \code{caseSensitiveText}), xử lý khoảng trắng và ngưỡng dung sai tuyệt đối
 (\code{toleranceAbs}). Các trường đóng vai trò khóa ghép được kiểm soát tách
 biệt để bảo toàn tính định danh, đồng thời mỗi quyết định so sánh đều gắn
-mã quy tắc (\code{rule\_id}) phục vụ truy vết.
+mã quy tắc (\code{rule_id}) phục vụ truy vết.
 
 \textbf{Cấu trúc kết quả và bản ghi sai khác}
 
@@ -478,20 +503,20 @@ Kết luận & status, rule\_id, explanation & Trạng thái, quy tắc, lý do 
 
 \textbf{Thiết kế lưu trữ cục bộ}
 
-\begin{figure}[!htbp]
+\begin{figure}[H]
 \centering
-\includegraphics[width=0.9\linewidth,height=0.50\textheight,keepaspectratio]{figures/image30.png}
+\includegraphics[width=0.88\linewidth,height=0.44\textheight,keepaspectratio]{figures/image30.png}
 \caption{Sơ đồ quan hệ thực thể của cơ sở dữ liệu SQLite}\label{fig:3.9}
 \end{figure}
 
 Sơ đồ thể hiện bảy bảng dữ liệu trong cơ sở dữ liệu cục bộ của ứng dụng.
-Bảng \code{comparison\_sessions} đóng vai trò bảng cha; bốn bảng
-\code{aligned\_rows}, \code{cell\_differences}, \code{structural\_changes}
-và \code{unresolved\_records} liên kết khóa ngoại qua \code{session\_id} với
+Bảng \code{comparison_sessions} đóng vai trò bảng cha; bốn bảng
+\code{aligned_rows}, \code{cell_differences}, \code{structural_changes}
+và \code{unresolved_records} liên kết khóa ngoại qua \code{session_id} với
 cơ chế \code{ON DELETE CASCADE} (được kích hoạt tường minh trên kết nối
 SQLite \cite{ref13}) để bảo đảm xóa sạch dữ liệu con khi dọn phiên. Hai bảng
-độc lập gồm \code{recent\_deletion\_note} lưu thông báo phiên vừa tự động hết
-hạn và \code{app\_preferences} lưu cấu hình ứng dụng của người dùng.
+độc lập gồm \code{recent_deletion_note} lưu thông báo phiên vừa tự động hết
+hạn và \code{app_preferences} lưu cấu hình ứng dụng của người dùng.
 
 \section{Thiết kế giao diện người dùng}
 
@@ -502,9 +527,9 @@ tượng exact, equivalent, different, unresolved, added, removed, filter
 và key. Các thành phần màu sắc, chủ đề, hoạt ảnh và thông báo được tập
 trung trong design\_system.
 
-\begin{figure}[!htbp]
+\begin{figure}[H]
 \centering
-\includegraphics[width=0.9\linewidth,height=0.46\textheight,keepaspectratio]{figures/image32.pdf}
+\includegraphics[width=0.78\linewidth,height=0.38\textheight,keepaspectratio]{figures/image32.pdf}
 \caption{Sơ đồ điều hướng giao diện ứng dụng}\label{fig:3.10}
 \end{figure}
 
@@ -515,18 +540,18 @@ chủ; đường nét đứt biểu thị thao tác mở lại phiên đã lưu 
 
 \textbf{Khung bố cục và thiết kế giao diện}
 
-\begin{figure}[!htbp]
+\begin{figure}[H]
 \centering
-\includegraphics[height=0.38\textheight]{figures/image33.png}\hspace{1cm}
-\includegraphics[height=0.38\textheight]{figures/image34.png}
+\includegraphics[height=0.25\textheight]{figures/image33.png}\hspace{1cm}
+\includegraphics[height=0.25\textheight]{figures/image34.png}
 \caption{Thiết kế khung bố cục màn hình kết quả đối chiếu}\label{fig:3.11}
 \end{figure}
 
 Khung bố cục màn hình kết quả được chia thành ba vùng rõ rệt: thanh thông
 tin hai nguồn và phạm vi trang tính, cụm thẻ thống kê trạng thái và danh
 sách hoặc lưới sai khác chi tiết, được cài đặt tương ứng trong
-\code{results\_and\_detail\_view.dart}, \code{difference\_detail\_view.dart}
-và \code{mobile\_aligned\_grid.dart}. Giao diện thực tế của ứng dụng khi vận
+\code{results_and_detail_view.dart}, \code{difference_detail_view.dart}
+và \code{mobile_aligned_grid.dart}. Giao diện thực tế của ứng dụng khi vận
 hành được trình bày tại Phụ lục~\ref{app:huongdan}.
 
 \textbf{Thiết kế hiển thị bảng trên màn hình nhỏ.} Do bảng tính thường có số
@@ -545,13 +570,13 @@ lại. Không nên hiển thị số 0 như kết quả thành công khi tác v�
 chạy.
 
 Hướng dẫn kiến trúc Flutter phân tách lớp giao diện, lớp dữ liệu và lớp
-nghiệp vụ tùy mức phức tạp \cite{ref23}. Hình~\ref{fig:3.12} là mô hình tham chiếu của
-nền tảng để đối chiếu với Hình~\ref{fig:3.6}, không phải sơ đồ mã nguồn thực tế
-của Dytava.
+nghiệp vụ tùy mức phức tạp \cite{ref23}. Hình~\ref{fig:3.12} trình bày mô hình
+tham chiếu của nền tảng để đối chiếu với kiến trúc phân tầng của Dytava tại
+Hình~\ref{fig:3.6}.
 
-\begin{figure}[!htbp]
+\begin{figure}[H]
 \centering
-\includegraphics[width=0.88\linewidth,height=0.48\textheight,keepaspectratio]{figures/Flutter_Phan_tang_mo_hinh_tham_chieu.png}
+\includegraphics[width=0.74\linewidth,height=0.26\textheight,keepaspectratio]{figures/Flutter_Phan_tang_mo_hinh_tham_chieu.png}
 \caption{Phân tầng ứng dụng Flutter theo mô hình tham chiếu}\label{fig:3.12}
 \figsource{Nguồn: Tác giả vẽ lại theo Flutter, Guide to app architecture \cite{ref23}.}
 \end{figure}

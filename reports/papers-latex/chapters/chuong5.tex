@@ -13,10 +13,10 @@ tạo do ghép đoán.
 \textbf{Phương pháp và môi trường kiểm thử.} Dự án kết hợp ba lớp kiểm chứng
 bổ trợ lẫn nhau: (i) bộ kiểm thử tự động trên môi trường Flutter 3.47.9 /
 Dart 3.13.7 gồm unit test, widget test và kiểm thử tích hợp luồng xử lý cơ
-sở dữ liệu (\code{sqflite\_common\_ffi}); (ii) kiểm thử chức năng và giao
+sở dữ liệu (\code{sqflite_common_ffi}); (ii) kiểm thử chức năng và giao
 diện trên môi trường Android ARM64 với bộ dữ liệu đối chứng chuẩn; và
 (iii) kiểm định cấu trúc nhị phân, manifest và mã băm toàn vẹn SHA-256 của
-gói phát hành \code{dytava-v1.0.0(1).apk}.
+gói phát hành \code{dytava-v1.0.0.apk}.
 
 \textbf{Bộ dữ liệu kiểm thử.} Bộ dữ liệu đối chứng cơ sở được thiết kế tường
 minh, không chứa thông tin cá nhân (chi tiết tại Phụ lục~\ref{app:kiemthu}):
@@ -24,9 +24,11 @@ nguồn A gồm ba mã \code{P01}, \code{P02}, \code{P03}; nguồn B đảo th�
 \code{P02}, \code{P01} và thêm \code{P04}. Cột \emph{Mã} đóng vai trò khóa
 ghép, cột \emph{Tên} áp dụng quy tắc bỏ khoảng trắng biên và không phân biệt
 hoa/thường, cột \emph{Số lượng} đối chiếu chính xác. Bên cạnh bộ mẫu chuẩn,
-kho kiểm thử bao gồm các sổ tính XLSX nhiều trang (có công thức, ô gộp, ảnh
-nhúng), tệp CSV/TSV/JSON, các kịch bản biên về dung sai và bộ mẫu lưới nhận
-dạng OCR tiếng Việt.
+kho kiểm thử bao gồm các sổ tính XLSX nghiệp vụ nhiều trang mô phỏng sát hoạt
+động thực tế tại doanh nghiệp và \emph{agency} (như sổ tính kế hoạch và danh
+mục thiết bị sự kiện đa trang có ô gộp và hình ảnh nhúng, bảng tiến độ dự án
+Gantt, bảng đối soát ngân sách -- tài chính), cùng các tệp CSV/TSV/JSON, kịch
+bản biên về dung sai và bộ mẫu lưới nhận dạng OCR tiếng Việt.
 
 \textbf{Phương pháp xây dựng kết quả chuẩn.} Kết quả chuẩn được xác định
 độc lập bằng cách lập cặp theo mã, ghi vị trí nguồn, so từng trường theo
@@ -212,7 +214,7 @@ ST08 & Xác nhận mã băm định danh gói cài đặt & Đạt (khớp SHA-2
 \endhead
 \bottomrule
 \endlastfoot
-Gói lõi \code{excelcompare\_\allowbreak{}core} & Ánh xạ worksheet, chuẩn hóa ngữ nghĩa, dung sai số học thập phân, băm ảnh & Đạt 19/19 bài kiểm thử tự động \\
+Gói lõi \code{excelcompare_core} & Ánh xạ worksheet, chuẩn hóa ngữ nghĩa, dung sai số học thập phân, băm ảnh & Đạt 19/19 bài kiểm thử tự động \\
 Luồng đối chiếu \& xuất báo cáo & Nhập đa định dạng, HSRA, phân loại 4 trạng thái, lọc trên đĩa, xuất PDF/CSV/JSON & Đạt các bộ kiểm thử luồng và khớp chuẩn Phụ lục~\ref{app:kiemthu} \\
 Mô-đun OCR \& tái dựng bảng & Chia vùng ảnh, tái dựng hình học/đường kẻ, 11 cờ rủi ro, biên nhận SHA-256 & Đạt toàn bộ 4 bộ kiểm thử mô-đun OCR \\
 Lưu trữ SQLite \& giao diện & Lưu/xóa phiên, gia hạn 7--30 ngày, thông báo nhắc hạn, song ngữ, giao diện sáng/tối & Đạt các bộ kiểm thử cơ sở dữ liệu và widget \\
@@ -235,7 +237,7 @@ trợ bốn định dạng xuất báo cáo phục vụ cả đọc duyệt lẫ
 
 \textbf{Hạn chế hiện tại.} Thứ nhất, gói APK phát hành hiện đóng gói riêng
 cho kiến trúc \code{arm64-v8a} nhằm tối ưu dung lượng cài đặt, do đó chưa hỗ
-trợ trực tiếp thiết bị 32-bit cũ hoặc máy ảo \code{x86\_64}. Thứ hai, chất
+trợ trực tiếp thiết bị 32-bit cũ hoặc máy ảo \code{x86_64}. Thứ hai, chất
 lượng nhận dạng OCR trên ảnh chụp nghiêng, thiếu sáng hoặc bảng không có
 đường kẻ phức tạp vẫn phụ thuộc vào bước hiệu chỉnh và xác nhận của người
 dùng. Thứ ba, ứng dụng hiện tập trung so sánh giá trị lưu trữ và chuẩn hóa
@@ -256,9 +258,9 @@ widget test và integration test (Hình~\ref{fig:5.1}), dự án đã tập trun
 tái dựng OCR và truy vấn SQLite, kết hợp widget test cho các màn hình điều
 phối chính và kịch bản kiểm thử nghiệm thu tại Phụ lục~\ref{app:kiemthu}.
 
-\begin{figure}[!htbp]
+\begin{figure}[H]
 \centering
-\includegraphics[width=0.78\linewidth,height=0.38\textheight,keepaspectratio]{figures/Dytava_Thap_kiem_thu_theo_repository.png}
+\includegraphics[width=0.76\linewidth,height=0.35\textheight,keepaspectratio]{figures/Dytava_Thap_kiem_thu_theo_repository.png}
 \caption{Ba cấp kiểm thử ứng dụng Flutter}\label{fig:5.1}
 \figsource{Nguồn: Tác giả vẽ lại theo Flutter, Testing Flutter apps \cite{ref26}.}
 \end{figure}

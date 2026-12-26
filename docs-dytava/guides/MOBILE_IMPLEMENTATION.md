@@ -11,6 +11,8 @@ release_baseline: Android P0; Guided Mobile Workflow + Brand Asset Integration v
 
 # Mobile — nền tảng flow và activity
 
+> **Lưu ý cập nhật (12/2026):** Tài liệu này ghi lại snapshot nền tảng ngày 18/11/2026 (kiến trúc Guided Mobile Workflow & guards trên fixture). Các capability production hiện đã được triển khai và kiểm chứng (XLSX/CSV/TSV, OCR ML Kit offline, SQLite >100k ô, CSV/JSON/2 PDF Unicode) — xem [`mobile/README.md`](../../mobile/README.md) và [`QA_RECHECK_2026-12-08.md`](../../test-results/mobile-validation/QA_RECHECK_2026-12-08.md).
+
 Bản triển khai ngày 18/11/2026 ưu tiên **kiến trúc Guided Mobile Workflow, phân tách mô-đun tầng Presentation và tích hợp toàn diện hệ thống nhận diện Dytava v2.0 (`BrandIcon` & `BrandIllustration`)**, bám sát 8 Activity cốt lõi. Hỗ trợ luồng chuẩn 10 màn hình và luồng thao tác tinh gọn (Fast-Track 1-Tap Actions), nhưng **chưa là ứng dụng nhập/so sánh/xuất tệp production**. Không thay yêu cầu PRD/SRS, không enable capability từ branding hoặc từ test fixture.
 
 Nguồn thiết kế: [PRD §5](../product/PRD.md#5-user-journey-p0-và-tiêu-chí-trải-nghiệm), [UI/UX](../design/UI_UX_SPEC.md), [8 activity](../diagrams/MOBILE_ACTIVITIES.md), [3 state machines](../diagrams/MOBILE_STATES.md), [INP-008](../specs/input/08_import_state_machine.md), [EP-1](../specs/engine/01_execution_plan.md), [ER-1/WP-1](../specs/engine/04_result_runtime.md), [EX-1](../specs/report/STREAMING_EXPORT_CONTRACT.md), [RP-1](../requirements/RESOURCE_PROFILES.md).

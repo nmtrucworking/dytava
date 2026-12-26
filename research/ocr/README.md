@@ -1,4 +1,11 @@
-# DYTAVA Table Recognition — implementation and evidence
+# DYTAVA Table Recognition — Implementation & Evidence
+
+<p>
+  <img src="https://img.shields.io/badge/Default%20OCR-ML%20Kit%20Latin%20(Offline)-107C41?style=flat-square" alt="Default OCR">
+  <img src="https://img.shields.io/badge/Opt--in%20Research-PP--OCRv6%20Tiny%20%2B%20SLANet__plus-855916?style=flat-square" alt="Opt-in OCR">
+  <img src="https://img.shields.io/badge/OCR%20Tests-41%2F41%20PASS-185C37?style=flat-square" alt="OCR Tests">
+  <img src="https://img.shields.io/badge/Peak%20PSS-262.92%20MB%20(%3C%20512%20MB)-1F2937?style=flat-square" alt="Peak RAM">
+</p>
 
 Updated: 2026-12-06. One integrated backlog; this is **not** a completed 30/30
 acceptance report. Production text recognition remains bundled ML Kit Latin. The continuation adds

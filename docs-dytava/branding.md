@@ -1,4 +1,19 @@
-# Nhận diện thương hiệu Dytava — Precision Workspace
+# Nhận diện thương hiệu Dytava — APK Figma 2026 Baseline
+
+> **Nguồn sự thật hiện hành (đang đóng gói trong APK `app.dytava.mobile`):** **Figma 2026 Forest Green Baseline** tại [`mobile/lib/design_system/dytava_colors.dart`](../mobile/lib/design_system/dytava_colors.dart) và [`mobile/assets/dytava/figma/`](../mobile/assets/dytava/figma/).
+>
+> - **App Launcher Icon:** `mobile/assets/dytava/brand/svg/dytava-app.svg` (`#E7F3EB`, `#185C37`, `#107C41`), khớp `android/app/src/main/res/mipmap-*/ic_launcher.png`.
+> - **Brand Marks:** `mobile/assets/dytava/figma/home-logo.svg`, `mobile/assets/dytava/figma/launch-mark.svg`.
+> - **Bảng màu Light:** Primary `#107C41`, Primary Dark `#185C37`, Primary Light `#E7F3EB`, Background `#F5F8F6`, Surface `#FFFFFF`, Border `#DCE3DC`, Text Primary `#1F2937`, Text Secondary `#586761`.
+> - **Bảng màu Dark:** Primary `#1E9E57`, Primary Accent `#34D399`, Primary Container `#153224`, Background `#0F1A1C`, Surface `#172325`, Surface Elevated `#1F2E31`, Border `#29393B`, Text Primary `#F2F6F4`, Text Secondary `#9EB0A8`.
+> - **4 Trạng thái so sánh (Light / Dark):** `EXACT` (`#107C41` / `#34D399`), `EQUIVALENT` (`#107C41` / `#86EFAC`), `DIFFERENT` (`#A74238` / `#F87171`), `UNRESOLVED` (`#F59E0B` / `#FBBF24`).
+> - **3 Loại thay đổi (Light / Dark):** `Modified` (`#855916` / `#FBBF24`), `Added` (`#107C41` / `#4ADE80`), `Removed` (`#A74238` / `#F87171`), `Same` (`#9CA3AF` / `#94A3B8`).
+> - **Typography:** `Inter` (UI/data), `Be Vietnam Pro` (PDF Unicode / fallback), `IBM Plex Mono` (code/hashes).
+> - **Lưu ý:** Nội dung **Precision Workspace v3.2 (Lime `#C8FF4A` / Coral `#E97965`)** bên dưới là **tài liệu thiết kế lịch sử (archive)**, không phải bảng màu đang chạy trong bản APK phát hành hiện hành.
+
+---
+
+## Tài liệu lịch sử — Precision Workspace v3.2
 
 ![[system-branding.png]]
 
@@ -85,7 +100,7 @@ Theo UI Mockup Set của Precision Workspace:
    - Hình khối: Bo góc tròn hoàn toàn dạng viên con nhộng (**Pill**, `border-radius: 9999px`).
    - Nền: **Lime Primary (`#C8FF4A`)**.
    - Văn bản: **Graphite (`#0F1A1C`)**, font Manrope Bold.
-   - Đi kèm biểu tượng điều hướng: mũi tên phải `→` hoặc dấu kiểm `✓`.
+   - Đi kèm biểu tượng điều hướng: mũi tên phải `→` hoặc dấu kiểm (`check`).
 2. **Nút phụ (Secondary Action):**
    - Hình khối: Pill bo tròn.
    - Nền: **Warm Surface (`#EDEBE4`)** hoặc viền mảnh Graphite.

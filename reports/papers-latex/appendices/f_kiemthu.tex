@@ -54,6 +54,7 @@ Theo công thức tham chiếu \eqref{eq:ty-le}:
 Nếu tính thêm cột khóa của hai hàng ghép, $N = 6$, $E = 4$, $Q = 1$, $D = 1$, $U = 0$
 và tỷ lệ đồng thuận là $\frac{4+1}{6}\times 100\% \approx 83{,}33\%$. Đây là kết quả chuẩn xác định độc lập để đối chứng với đầu ra của bộ máy đối chiếu.
 
+{\small\setstretch{1.15}\renewcommand{\arraystretch}{1.04}
 \begin{longtable}{@{}L{0.10}L{0.45}L{0.45}@{}}
 \caption{Danh mục kịch bản kiểm thử chức năng và tiêu chí đạt}\label{tab:cakiemthu}\\
 \toprule
@@ -94,9 +95,10 @@ D24 & Chế độ máy bay; từ chối quyền & Xử lý rõ ràng; không tre
 D25 & 100--10.000 hàng, 10 cột & Ghi thời gian, bộ nhớ, giới hạn \\
 D26 & ARM64, API 24/36 và trung gian & Cài và kiểm tra luồng chính \\
 \end{longtable}
+}
 
 Các kịch bản D01--D24 được bao phủ trực tiếp bởi hệ thống 33 bộ kiểm thử tự
-động trong kho mã nguồn (\code{packages/excelcompare\_core/test} và
+động trong kho mã nguồn (\code{packages/excelcompare_core/test} và
 \code{mobile/test}, đạt 237/237 bài kiểm thử) kết hợp kiểm chứng giao diện
 trên môi trường Android ARM64; hai nhóm D25--D26 định nghĩa chuẩn đo kiểm
 mở rộng khi triển khai đánh giá hiệu năng trên tập thiết bị vật lý đa cấu hình.

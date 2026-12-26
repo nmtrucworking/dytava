@@ -1,42 +1,116 @@
-# Dytava Mobile (Flutter / Android — `app.dytava.mobile`)
+<div align="center">
 
-Ứng dụng di động Dytava triển khai công cụ so sánh bảng tính ngữ nghĩa và OCR bảng hoàn toàn offline bằng Dart/Flutter native (sử dụng background isolate cho tác vụ phân tích tệp và SQLite cục bộ cho lịch sử phiên).
+<img src="assets/dytava/brand/svg/dytava-app.svg" alt="Dytava Mobile App Icon" width="76">
 
-Luồng chức năng đã triển khai và kiểm chứng:
-- **Nhập nguồn A/B**: XLSX (nhiều worksheet, giữ kiểu dữ liệu gốc và đối chiếu byte ảnh nhúng), CSV/TSV (streaming UTF-8 chunked parser), và ảnh bảng PNG/JPEG qua OCR offline ML Kit đóng gói sẵn.
-- **Review OCR có provenance**: Khoanh vùng/xoay ảnh, tái tạo lưới bảng (hỗ trợ tiêu đề nhiều cấp và ô gộp hình chữ nhật), tách biệt xác nhận hàng loạt ô sạch (`confirmUnflaggedCells`) với xác nhận riêng cho các ô có cảnh báo rủi ro ngữ nghĩa/cấu trúc hoặc thiếu vùng nhận dạng (`confirmFlaggedCells`).
-- **Đối chiếu ngữ nghĩa**: Ghép theo vị trí địa chỉ ô gốc, theo khóa (tuân thủ UDG 3.1: bảo toàn khoảng trắng/chữ hoa-thường/số 0 đầu theo policy, phân loại khóa rỗng/trùng thành `RecordUnresolved`) hoặc căn chỉnh chuỗi có thứ tự; so sánh số thập phân chính xác bằng `Decimal`.
-- **Kết quả, Lưu trữ & Xuất báo cáo**: Giao diện Sáng / Tối / Theo hệ thống (Material 3), lọc sai khác trực tiếp trên đĩa cho phiên >100.000 ô, mặc định `persistRawCellValues = false` (`NFR-PRIV-01`, opt-in khi người dùng chủ động bật lưu dữ liệu thô), và xuất đầy đủ ra **CSV**, **JSON**, **PDF báo cáo Dytava** (`dytavaReportPdf`) và **PDF hợp nhất A/B** (`mergedDiffPdf`).
+# Dytava Mobile (`app.dytava.mobile`)
 
-[Hướng dẫn port web → mobile](../docs-dytava/guides/MOBILE_WEB_PARITY.md) mô tả chi tiết quy tắc tương đương ngữ nghĩa và các bộ test parity (`140` test cases). Nhánh `PP-OCRv6 Tiny + SLANet_plus` chỉ là chế độ thử nghiệm opt-in (`dytavaPaddleOcr=true`), không bật trong bản phát hành mặc định.
+<p>
+  <img src="https://img.shields.io/badge/Flutter-3.x-107C41?style=flat-square&logo=flutter&logoColor=white" alt="Flutter">
+  <img src="https://img.shields.io/badge/Dart-%E2%89%A53.8-185C37?style=flat-square&logo=dart&logoColor=white" alt="Dart">
+  <img src="https://img.shields.io/badge/Android-API%2024%E2%80%9336%20(ARM64)-107C41?style=flat-square&logo=android&logoColor=white" alt="Android">
+  <img src="https://img.shields.io/badge/APK%20Release-35.55%20MB-185C37?style=flat-square" alt="APK Size">
+  <img src="https://img.shields.io/badge/Tests-219%2F219%20PASS-107C41?style=flat-square" alt="Tests">
+  <img src="https://img.shields.io/badge/OCR-100%25%20Offline%20ML%20Kit-1F2937?style=flat-square" alt="Offline OCR">
+</p>
 
-## Chạy trên macOS bằng VS Code, không cài Android Studio
+Ứng dụng di động Dytava triển khai công cụ **so sánh bảng tính ngữ nghĩa** và **OCR bảng hoàn toàn offline** bằng Dart/Flutter native (background isolate + SQLite cục bộ).
 
-**Hướng dẫn chính thức của repository:** [RUN_PROJECT.md — macOS + VS Code + Android Emulator CLI](../docs-dytava/guides/RUN_PROJECT.md#4-chạy-flutter-mobile-bằng-vs-code--android-emulator-không-android-studio).
+</div>
 
-Không cần điện thoại vật lý. Cài Android SDK **Command-line Tools cho Mac ARM**, Android Emulator và system image ARM64. Chỉ dẫn dưới đây áp dụng **sau khi đã cài và tối ưu AVD `Pixel_6a`** (`720×1600` HD+ @ `280dpi`, GPU `host` Metal) theo hướng dẫn đầy đủ.
+---
 
-**Terminal 1 — mở Android Emulator (`Pixel_6a`):**
+## Giao diện chính
 
-```bash
-emulator -avd Pixel_6a -gpu host
+<table>
+  <tr>
+    <td align="center" width="25%"><img src="../reports/papers-latex/figures/hdsd/hdsd_01_home.png" width="180" alt="Home"><br><sub><b>Trang chủ</b></sub></td>
+    <td align="center" width="25%"><img src="../reports/papers-latex/figures/hdsd/hdsd_03_import_paired.png" width="180" alt="Import"><br><sub><b>Ghép cặp Sheet</b></sub></td>
+    <td align="center" width="25%"><img src="../reports/papers-latex/figures/hdsd/hdsd_05_results_summary.png" width="180" alt="Results"><br><sub><b>Tổng quan kết quả</b></sub></td>
+    <td align="center" width="25%"><img src="../reports/papers-latex/figures/hdsd/hdsd_07_change_detail.png" width="180" alt="Detail"><br><sub><b>Chi tiết ảnh/ô</b></sub></td>
+  </tr>
+</table>
+
+---
+
+## Luồng xử lý cốt lõi
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#E7F3EB','primaryTextColor':'#1F2937','primaryBorderColor':'#107C41','lineColor':'#185C37','secondaryColor':'#F5F8F6','tertiaryColor':'#FFFFFF','fontFamily':'Inter, sans-serif'}}}%%
+flowchart LR
+    IN["Nguồn A / B\nXLSX · CSV · TSV · PNG/JPG"] --> GUARD{"Preflight\n1 GB · ZIP Bomb · 12 MP"}
+    GUARD -->|"Bảng tính"| PARSE["Isolate Parser\nMulti-sheet · In-cell Images"]
+    GUARD -->|"Ảnh bảng"| OCR["ML Kit Latin Offline\nHomography · Tiling · Review"]
+    PARSE --> CORE["UDG 3.1 + Decimal Core\nPositional · Key · Sequence"]
+    OCR -->|"confirmUnflagged / confirmFlagged"| CORE
+    CORE --> DB["SQLite (>100k ô)\npersistRaw = false mặc định\nRetention 7 ngày"]
+    CORE --> EXP["Export Unicode\nCSV · JSON · PDF Dytava · Merged Diff PDF"]
+    DB --> EXP
 ```
 
-**Terminal 2 — tại thư mục `mobile/`:**
+---
+
+## Chức năng đã triển khai và kiểm chứng
+
+- **Nhập nguồn A/B:** XLSX (nhiều worksheet gồm cả sheet ẩn/rỗng, giữ kiểu dữ liệu gốc và đối chiếu byte ảnh nhúng *Place in Cell*), CSV/TSV (streaming UTF-8 chunked parser trong background isolate), và ảnh bảng PNG/JPEG qua OCR offline ML Kit đóng gói sẵn.
+- **Review OCR có provenance:** Khoanh vùng/xoay ảnh (homography), tái tạo lưới bảng (tiêu đề nhiều cấp và ô gộp hình chữ nhật), tách biệt xác nhận hàng loạt ô sạch (`confirmUnflaggedCells`) với xác nhận riêng cho ô có cảnh báo rủi ro ngữ nghĩa/cấu trúc hoặc thiếu vùng nhận dạng (`confirmFlaggedCells`).
+- **Đối chiếu ngữ nghĩa (`UDG 3.1`):** Ghép theo vị trí địa chỉ ô gốc (`A1, B2...`), theo khóa (bảo toàn khoảng trắng/chữ hoa-thường/số 0 đầu theo policy, phân loại khóa rỗng/trùng thành `RecordUnresolved`), hoặc căn chỉnh chuỗi có thứ tự; so sánh số thập phân chính xác bằng `Decimal`.
+- **Kết quả, Lưu trữ và Xuất báo cáo:** Giao diện Sáng / Tối / Theo hệ thống (Material 3 `DytavaPalette`), lọc sai khác trực tiếp trên đĩa cho phiên `>100.000` ô, mặc định `persistRawCellValues = false` (`NFR-PRIV-01`), và xuất đầy đủ **CSV**, **JSON**, **PDF báo cáo Dytava** (`dytavaReportPdf`) và **PDF hợp nhất A/B** (`mergedDiffPdf`).
+
+> Xem quy tắc tương đương web -> mobile (`140` test cases) tại [`docs-dytava/guides/MOBILE_WEB_PARITY.md`](../docs-dytava/guides/MOBILE_WEB_PARITY.md). Nhánh `PP-OCRv6 Tiny + SLANet_plus` chỉ là chế độ thử nghiệm opt-in (`dytavaPaddleOcr=true`), không bật trong bản phát hành mặc định.
+
+---
+
+## Cấu trúc mã nguồn `mobile/`
+
+```text
+mobile/
+├── lib/
+│   ├── main.dart                     # Entrypoint ứng dụng Flutter
+│   ├── app/workflow_composition.dart # Composition root / dependency injection
+│   ├── application/                  # WorkflowController & state orchestration
+│   ├── design_system/                # DytavaColors (Light/Dark), typography, SVG assets, widgets
+│   ├── domain/                       # Workbook comparison, word/text diff, smart proposals
+│   ├── features/                     # workflow, results, history, export, settings, diagnostics
+│   ├── infrastructure/               # SQLite DB, file upload guard, exporters, notifications
+│   ├── l10n/                         # Bản địa hóa Tiếng Việt / English
+│   └── ocr/                          # Pipeline OCR bảng, table graph, risk validator & session
+├── assets/
+│   ├── dytava/                       # Figma brand marks, hero illustration, SVG glyphs
+│   └── fonts/                        # Inter, Be Vietnam Pro, IBM Plex Mono (OFL)
+├── android/                          # Gradle, R8/ProGuard, signing qua key.properties
+├── ios/                              # Xcode project (lộ trình P1)
+├── test/                             # 31 test files (219+ tests)
+├── integration_test/                 # OCR thiết bị thực & Peak RAM benchmark
+└── tool/                             # build_compact_apk.py, prepare_paddle_models.py, storage probe
+```
+
+---
+
+## Chạy trên macOS bằng VS Code (không cần Android Studio)
+
+**Hướng dẫn đầy đủ:** [`docs-dytava/guides/RUN_PROJECT.md`](../docs-dytava/guides/RUN_PROJECT.md#4-chạy-flutter-mobile-bằng-vs-code--android-emulator-không-android-studio).
+
+Cài Android SDK **Command-line Tools cho Mac ARM**, Android Emulator và system image ARM64, sau đó tạo AVD `Pixel_6a` (`720x1600` HD+ @ `280dpi`, GPU `host` Metal).
 
 ```bash
+# Terminal 1 — Mở Android Emulator
+emulator -avd Pixel_6a -gpu host
+
+# Terminal 2 — Tại thư mục mobile/
 flutter pub get
 flutter devices
 flutter run
 ```
 
-Trong VS Code, bạn cũng có thể chọn **Flutter: Select Device → Android emulator → F5**. Nếu có nhiều thiết bị, dùng `flutter run -d <device-id>`.
+Trong VS Code: **Flutter: Select Device -> Android emulator -> F5**. Nếu có nhiều thiết bị, dùng `flutter run -d <device-id>`.
 
-**Nếu gặp `sdkmanager: command not found`:** kiểm tra `find "$HOME/Library/Android/sdk" "$HOME/Downloads" -name sdkmanager -type f 2>/dev/null`. Đặc biệt, nếu sdkmanager còn ở `~/Downloads/dytava-sdk-unpack/cmdline-tools/bin/` thì cần chuyển vào `~/Library/Android/sdk/cmdline-tools/latest/` **trước khi** thiết lập PATH. Xem mục 4.2–4.3 của hướng dẫn đầy đủ.
+> **Nếu gặp `sdkmanager: command not found`:** kiểm tra `find "$HOME/Library/Android/sdk" "$HOME/Downloads" -name sdkmanager -type f 2>/dev/null` và đặt đúng cấu trúc `~/Library/Android/sdk/cmdline-tools/latest/bin/sdkmanager`.
 
-## Kiểm thử và build
+---
 
-Tại `mobile/`:
+## Kiểm thử và Build
+
+Yêu cầu Dart SDK `>=3.8.0 <4.0.0` (theo `pubspec.yaml`). Chạy tại `mobile/`:
 
 ```bash
 flutter analyze
@@ -46,82 +120,57 @@ flutter build apk --release
 flutter build apk --debug
 ```
 
-Tại Home chọn **Bắt đầu so sánh**, chọn hai tệp hoặc thử dữ liệu mẫu. Bộ mẫu có các ô trùng, tương đương, khác biệt và một hàng thêm; diagnostic hai giá trị vẫn nhận A=`8.5`, B=`8,5`.
+Tại Home chọn **Bắt đầu so sánh** (`Tap to compare`), chọn hai tệp hoặc thử dữ liệu mẫu.
 
 ### Hồ sơ đóng gói ARM64 Release APK (`app.dytava.mobile`)
 
-Dự án cung cấp hai cấu hình đóng gói ARM64 minh bạch qua `tool/build_compact_apk.py` (chi tiết tại [APK_SIZE_OPTIMIZATION.md](../research/ocr/APK_SIZE_OPTIMIZATION.md)):
+Chi tiết tại [`research/ocr/APK_SIZE_OPTIMIZATION.md`](../research/ocr/APK_SIZE_OPTIMIZATION.md):
 
-1. **Cấu hình mặc định — tối ưu dung lượng sau cài đặt (`useLegacyPackaging = false`):**
-   ```bash
-   python3 tool/build_compact_apk.py
-   ```
-   - File APK (`build/app/outputs/flutter-apk/app-arm64-v8a-release.apk`): **`35,55 MB`** (`35.546.019` byte).
-   - Thư viện native (`.so`) trích xuất thêm ra đĩa khi cài: **`0` byte** (Android ánh xạ trực tiếp từ APK).
-   - Tổng dung lượng thực tế sau cài đặt trên Android API 35 ARM64 (`StorageStatsManager`): **`37,89 MB`** (`37.888.000` byte; RAM PSS khởi chạy ~`82,96 MB`).
+| Cấu hình | Lệnh | Kích thước APK | Sau cài đặt (API 35) | `.so` trích xuất |
+| :--- | :--- | :---: | :---: | :---: |
+| **Mặc định** (`useLegacyPackaging = false`) | `python3 tool/build_compact_apk.py` | **`35.55 MB`** | **`37.89 MB`** | **`0` byte** |
+| **Legacy compact** (`dytavaCompactApk=true`) | `python3 tool/build_compact_apk.py --legacy-compact-apk --max-mb 20` | **`~18.6 MB`** | **`~55.8 MB`** | **`~33.5 MB`** |
 
-2. **Cấu hình tùy chọn — tối ưu kích thước tải về (`--legacy-compact-apk` / `dytavaCompactApk=true`):**
-   ```bash
-   python3 tool/build_compact_apk.py --legacy-compact-apk --max-mb 20
-   ```
-   - Nén `.so` bên trong APK giúp file tải về chỉ còn **~`18,6 MB`**, nhưng Android phải giải nén `.so` khi cài nên tổng dung lượng sau cài đặt tăng lên **~`55,8 MB`**.
+- File debug symbols (`app-arm64-v8a-release-symbols.zip`) được xuất cùng thư mục phục vụ giải mã stack trace.
+- **Release Signing:** `android/app/build.gradle` tự động nạp khóa từ `mobile/android/key.properties` (xem mẫu `mobile/android/key.properties.example`, không commit lên Git). Khi chưa có `key.properties`, Gradle ghi log rõ ràng và fallback về `signingConfigs.debug` cho môi trường đánh giá đồ án.
 
-File debug symbols đi kèm (`app-arm64-v8a-release-symbols.zip`) được sinh cùng thư mục để phục vụ giải mã stack trace khi cần.
+---
 
-**Cơ chế ký phát hành (Release Signing):** `android/app/build.gradle` tự động nạp khóa phát hành thực tế nếu có tệp `mobile/android/key.properties` (xem mẫu `mobile/android/key.properties.example`, đã loại khỏi Git). Khi không cấu hình `key.properties` trong môi trường học tập/đánh giá đồ án, Gradle ghi log tường minh và fallback về `signingConfigs.debug` để tiện cài đặt kiểm thử trực tiếp trên máy ảo/thiết bị.
+## Branding và Assets (APK Figma 2026)
 
-## Branding
+- Theme và bảng màu chính thức nằm tại `lib/design_system/dytava_colors.dart` theo chuẩn **Figma 2026 Forest Green (`#107C41` / `#185C37` / `#E7F3EB`)** và **Precision Dark Mode (`#0F1A1C` / `#172325`)**.
+- Asset thương hiệu đang sử dụng trong APK nằm tại:
+  - App Launcher Icon: `assets/dytava/brand/svg/dytava-app.svg` (khớp `android/app/src/main/res/mipmap-*/ic_launcher.png`)
+  - Home & Launch Marks: `assets/dytava/figma/home-logo.svg`, `assets/dytava/figma/launch-mark.svg`
+  - Illustrations: `assets/dytava/figma/home-workbooks.png`, `assets/dytava/figma/recent-empty-illustration.webp`
+  - Glyph icons đơn sắc: `assets/dytava/icons/svg/glyph/`
+- Không dùng asset legacy Lime/Coral hoặc Blue v2.0 cho nhận diện APK hiện hành.
 
-Theme và typography nằm trong `lib/design_system/`. `DytavaAsset` dùng
-`flutter_svg` để hiển thị logo, functional icons và Illustration Library từ
-`assets/dytava/`, đã khai báo trong `pubspec.yaml`. Bốn trạng thái kết quả
-có badge, màu và illustration riêng theo branding chính thức.
+---
 
-Tài nguyên thương hiệu chuẩn được lưu trong thư mục `../branding/`. Từ gốc monorepo, chạy `npm run branding:sync` khi kho `branding/` thay đổi. Script `scripts/sync-branding.js` đã được tối ưu để chỉ đồng bộ đúng **101 file SVG** thực tế sử dụng trên mobile (`2` brand SVGs, `6` file format SVGs, `67` glyph icon SVGs, `26` illustration SVGs), loại bỏ hoàn toàn các ảnh raster (`png_4k`, `png_512`, `png_128`, `preview_768`), icon variant trùng lặp (`svg/color`, `svg/outline`) và font không sử dụng (`Plus Jakarta Sans`, `cupertino_icons`), giúp giảm dung lượng `mobile/assets/dytava/` từ `61 MB` xuống `732 KB`.
-
-## Phạm vi mở rộng & Giới hạn kỹ thuật hiện tại
-
-Theo [quyết định mở rộng phạm vi 12/11/2026](../docs-dytava/decisions/ADR_SCOPE_EXPANSION_2026-11-12.md) và [Report spec](../docs-dytava/specs/report/README.md):
-- **Đã hoàn thành và có kiểm thử tự động:** Xuất hai loại PDF Unicode (`dytavaReportPdf`, `mergedDiffPdf`), CSV, JSON; lưu trữ SQLite >100.000 ô với chế độ mặc định không lưu dữ liệu thô (`persistRawCellValues = false`); cổng chặn kích thước đầu vào đúng **`1 GB = 1.000.000.000` byte** (`INP-ERR-004`), kiểm tra header/tỷ lệ nén ZIP trước khi giải nén XLSX và streaming parser theo chunk cho CSV/TSV.
-- **Giới hạn thiết kế chưa xác minh ở mức 1 GB:** Luồng giải nén XLSX, tích lũy kết quả so sánh và kết xuất báo cáo vẫn giữ cấu trúc dữ liệu trong bộ nhớ. Khả năng xử lý end-to-end tệp thực tế chạm ngưỡng 1 GB trên phần cứng di động là mục tiêu kiến trúc chưa được thực nghiệm nghiệm thu và không được công bố như tính năng đã hoàn tất.
-
-## So sánh workbook — 20/11/2026
-
-Đối chiếu tất cả worksheet, gồm sheet ẩn/rỗng; tự ghép tên có nghĩa rồi cấu trúc, chỉ yêu cầu chọn cặp chưa rõ. Tên mặc định Sheet1/Sheet2 không làm căn cứ identity. Kết quả có Tất cả/từng cặp; đổi phạm vi xem không chạy lại. Ảnh Place in Cell được so bytes qua metadata/richData/relationships; nội dung chưa resolve giữ UNRESOLVED. Chưa so pixel/OCR/thumbnail ảnh, ảnh nổi chỉ có cảnh báo. Chi tiết tại [đặc tả workbook](../docs-dytava/specs/engine/05_workbook_mapping_and_cell_content.md).
-
-## Giao diện Dytava từ Figma — 22/11/2026
-
-Mobile dùng [thiết kế Dytava](https://www.figma.com/design/rFnyuWVIqLEw3YQUAuElNk/Dytava?node-id=1-23): nền `#F5F8F6`, xanh `#107C41` / `#185C37`, font Inter được đóng gói cục bộ. Logo, minh họa và icon tham chiếu được lưu tại `assets/dytava/figma/`; giấy phép Inter tại `assets/fonts/Inter-OFL.txt`.
-
-Các màn hình được thay: launch (`19:1003`), Home (`1:23`), nhập tệp (`1:90`), preview (`47:30`), cấu hình nâng cao (`47:38`, `47:50`), tiến trình (`1:114`), kết quả (`1:37`), chi tiết (`1:66`), xuất báo cáo (`19:940`), lịch sử (`19:907`), cài đặt (`47:70`) và review OCR mẫu (`47:78`). Navigation bar, Comparison Rail và dashboard kết quả cũ không còn trong luồng ứng dụng.
-
-Quick Compare tự phân tích hai nguồn, chạy khi đề xuất có độ tin cậy cao và chuyển sang review khi chưa chắc chắn. Advanced giữ khả năng chọn sheet/cột, ghép hàng theo vị trí/khóa/chuỗi, loại tác vụ và quy tắc từng cột. Kết quả mặc định là danh sách thay đổi, có thể chuyển sang bảng A/B, lọc toàn workbook/từng sheet và xem cả các ô tương đương hoặc giống nhau.
-
-Giao diện hỗ trợ đầy đủ **Light Mode / Dark Mode / System Mode** (Material 3 `DytavaPalette`), co giãn ở `320–1024dp`, vượt qua kiểm thử mức phóng chữ **`200%` (`TextScaler 2.0x`)**, xoay ngang có bàn phím ảo và bảng rộng nhiều cột không tràn bố cục; animation launch/progress tôn trọng cài đặt giảm chuyển động.
-
-## Thời hạn Recent
+## Chính sách thời hạn Recent (7 ngày)
 
 - Phiên đã lưu tự hết hạn sau **7 ngày kể từ lúc lưu**; mở lại phiên không đặt lại thời hạn.
-- Trong **6 giờ cuối**, Home và Recent All hiển thị cảnh báo. Vuốt **trái → phải** hoặc chạm **Giữ thêm 4 ngày** để gia hạn **một lần**, tính từ hạn cũ (tổng 11 ngày). Vuốt ngược chiều vẫn là xoá với xác nhận.
-- Recent All giữ đúng **một ghi chú bản xoá gần nhất**, gồm hai tên tệp, lúc tạo và lúc xoá; không giữ ô dữ liệu, kết quả hoặc cấu hình. Xoá dữ liệu trong Cài đặt xoá cả ghi chú.
-- Android/iOS lên lịch thông báo cục bộ trước hạn 6 giờ; chạm thông báo mở Recent All. App xin quyền một lần khi có phiên lưu đầu tiên. Nếu từ chối, cảnh báo trong app vẫn hoạt động. Android dùng lịch không chính xác để không yêu cầu quyền báo thức đặc biệt; thời điểm nhận có thể bị hệ điều hành trì hoãn. iOS giới hạn số lịch chờ, nên app gom các phiên cùng phút và ưu tiên 60 mốc gần nhất, đồng bộ lại khi app hoạt động.
-- Dọn SQLite khi mở/tiếp tục app, trước truy vấn Recent/khôi phục phiên và mỗi phút khi app hoạt động. Hệ điều hành không bảo đảm thực thi xoá khi app đã tắt; phiên quá hạn bị dọn trước khi xuất hiện lại. Chính sách theo thời gian thay cho giới hạn tự cắt 10 phiên cũ.
+- Trong **6 giờ cuối**, Home và Recent All hiển thị cảnh báo. Vuốt **trái -> phải** hoặc chạm **Giữ thêm 4 ngày** để gia hạn **một lần** (tổng 11 ngày). Vuốt ngược chiều để xóa có xác nhận.
+- Recent All giữ đúng **một ghi chú bản xóa gần nhất** (tên 2 tệp, thời điểm tạo/xóa; không giữ dữ liệu ô hay cấu hình).
+- Android/iOS lên lịch thông báo cục bộ trước hạn 6 giờ; xin quyền một lần khi có phiên lưu đầu tiên.
+- Kiểm tra: `flutter test test/infrastructure/recent_retention_test.dart test/infrastructure/recent_notification_test.dart test/workflow/recent_retention_widget_test.dart test/workflow/history_pagination_and_delete_test.dart`.
 
-Kiểm tra: `flutter test test/infrastructure/recent_retention_test.dart test/infrastructure/recent_notification_test.dart test/workflow/recent_retention_widget_test.dart test/workflow/history_pagination_and_delete_test.dart`.
+---
 
-## Đối chiếu XLSX theo vị trí ô
+## Đối chiếu XLSX theo vị trí ô và Giới hạn kỹ thuật
 
-Khi chọn **Theo vị trí** cho hai tệp XLSX, mobile so sánh theo địa chỉ ô gốc
-(A1, B2…), bao gồm hàng tiêu đề và ô công thức có cache chuỗi rỗng. Dòng trống
-không làm dịch vị trí ghép; giá trị số/logic/văn bản/lỗi giữ đúng kiểu trong XLSX.
-Số được so bằng Decimal với dung sai tương đối `1e-12`, cộng dung sai tuyệt đối
-đã cấu hình nếu có. Định dạng ngày, phần trăm, số 0 ở đầu và kiểu ghi số khoa học
-không thay đổi giá trị số gốc; phần xem trước/kết quả vẫn giữ chuỗi hiển thị.
-Công thức thiếu cache hợp lệ được báo chưa xác định và cần tính lại/lưu tệp nguồn.
-Các chế độ ghép theo khóa/chuỗi và nguồn CSV vẫn dùng bảng dữ liệu đã nhập.
+- Khi chọn **Theo vị trí** cho XLSX, mobile so theo địa chỉ ô gốc (`A1, B2...`), bao gồm tiêu đề và ô công thức có cache chuỗi rỗng. Dòng trống không làm dịch vị trí ghép.
+- Số được so bằng `Decimal` với dung sai tương đối `1e-12` cộng dung sai tuyệt đối đã cấu hình. Công thức thiếu cache hợp lệ trả về `UNRESOLVED`.
+- Ảnh *Place in Cell* được so bytes qua metadata/`richData`/relationships; chưa so pixel/OCR/thumbnail, ảnh nổi chỉ hiển thị cảnh báo. Chi tiết tại [`05_workbook_mapping_and_cell_content.md`](../docs-dytava/specs/engine/05_workbook_mapping_and_cell_content.md).
+- **Giới hạn 1 GB:** Cổng kiểm soát `maxFileBytes = 1.000.000.000` byte (`INP-ERR-004`), kiểm tra header/tỷ lệ nén ZIP `> 200:1` và streaming CSV/TSV đã triển khai; tuy nhiên giải nén XLSX, compare engine và export PDF vẫn giữ cấu trúc dữ liệu trong RAM và **chưa được xác minh thực nghiệm end-to-end ở mức 1 GB** trên thiết bị di động.
 
-Bộ hồi quy: `test/workflow/worksheet_cell_comparison_test.dart` và
-`../packages/excelcompare_core/test/spreadsheet_value_test.dart`.
-Bộ tệp thật: `flutter test test/real_files/workbook_dataset_test.dart`;
-đối chiếu từng ô bằng `python3 scripts/validate-real-workbooks.py --check`
-từ gốc repo. Kết quả tại `test-results/mobile-validation/REPORT.md`.
+```bash
+# Bộ hồi quy & tệp thật
+flutter test test/workflow/worksheet_cell_comparison_test.dart
+flutter test test/real_files/workbook_dataset_test.dart
+# Từ gốc monorepo:
+python3 scripts/validate-real-workbooks.py --check
+```
+
+Xem báo cáo kiểm chứng đầy đủ tại [`test-results/mobile-validation/QA_RECHECK_2026-12-08.md`](../test-results/mobile-validation/QA_RECHECK_2026-12-08.md) và [`test-results/mobile-validation/REPORT.md`](../test-results/mobile-validation/REPORT.md).

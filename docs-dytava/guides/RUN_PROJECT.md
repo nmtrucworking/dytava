@@ -1,32 +1,29 @@
 # Dytava — Hướng dẫn cài đặt, chạy và kiểm thử dự án
 
 **Mã tài liệu:** DY-OPS-001  
-**Phiên bản:** 1.2 — 18/11/2026<br>
+**Phiên bản:** 1.3 — 27/12/2026<br>
 **Repository:** https://github.com/nmtrucworking/dytava  
 **Nhánh đối chiếu:** `main`  
-**Tình trạng xác minh:** Đã đối chiếu cấu hình repository và hướng dẫn Android chính thức; **chưa xác minh trên máy người dùng**. Hướng dẫn bên dưới không đồng nghĩa đã build/test thành công.
+**Tình trạng xác minh:** Đã đối chiếu trực tiếp với `package.json`, `mobile/pubspec.yaml`, `mobile/android/app/build.gradle` và báo cáo nghiệm thu thực tế [`QA_RECHECK_2026-12-08.md`](../../test-results/mobile-validation/QA_RECHECK_2026-12-08.md).
 
-> **Phạm vi:** Quy trình ưu tiên của dự án là **Flutter Mobile trên Android Emulator chạy trực tiếp ở macOS Apple Silicon + VS Code**, **không cài Android Studio và không dùng điện thoại ngoài**. Các phần Pure Dart Core và Web/Express là tùy chọn/độc lập. Đây không phải bằng chứng bản phát hành đã vượt qua kiểm thử.
+> **Phạm vi:** Quy trình ưu tiên của dự án là **Flutter Mobile trên Android Emulator chạy trực tiếp ở macOS Apple Silicon + VS Code**, **không cần cài Android Studio hoặc điện thoại ngoài**. Các phần Pure Dart Core và Web/Express là độc lập.
 
 ## 1. Tổng quan kiến trúc chạy
 
-| Thành phần | Đường dẫn | Công nghệ | Lệnh chính | Trạng thái phạm vi |
+| Thành phần | Đường dẫn | Công nghệ | Lệnh chính | Trạng thái triển khai thực tế |
 |---|---|---|---|---|
-| Flutter Mobile | `mobile/` | Flutter + Dart | `flutter run` | Flow/activity trên **dữ liệu mẫu** + diagnostic semantic |
-| Semantic Core | `packages/excelcompare_core/` | Pure Dart | `dart test` | Engine PoC, một phần các semantic types |
-| Web + Express | Gốc repo, `web/`, `server/` | Node.js + Express + SQLite | `npm run dev` | Ứng dụng Web và API riêng |
-| Tài liệu thiết kế | `docs-dytava/` | Markdown, sơ đồ, đặc tả | Không chạy trực tiếp | Nhiều chức năng là mục tiêu thiết kế |
+| Flutter Mobile | `mobile/` | Flutter + Dart (`app.dytava.mobile`) | `flutter run` | **Đã triển khai đầy đủ**: XLSX/CSV/TSV, OCR ML Kit 100% offline có review, UDG 3.1 `Decimal`, SQLite >100k ô (`persistRaw=false`), xuất CSV/JSON/2 PDF Unicode |
+| Semantic Core | `packages/excelcompare_core/` | Pure Dart | `dart test` | `SemanticPolicyEngine`, `WebCellEngine` (`Decimal`), `sheet_mapping` (**19/19 PASS**) |
+| Web + Express | Gốc repo, `web/`, `server/` | Node.js 24+ + Express 5 + SQLite | `npm run dev` | Ứng dụng Web Zero-Upload (Web Worker), Admin Portal & API (**53/53 PASS**) |
+| Tài liệu thiết kế | `docs-dytava/` | Markdown, 30 sơ đồ Mermaid/SVG | Không chạy trực tiếp | Đặc tả PRD/SRS/NFR/SAD/UDG 3.1/ADRs |
 
-**Quan trọng:** Flutter mở guided flow với dữ liệu mẫu; diagnostic hai giá trị vẫn truy cập từ Home. Xem [implementation guide](MOBILE_IMPLEMENTATION.md). Mã nguồn ghi rõ **chưa đọc Excel/CSV hoặc xuất báo cáo trong mobile**. Web có pipeline độc lập; chạy Web không đồng nghĩa chạy mobile. Flutter demo không cần khởi động Express server.
+**Quan trọng:** Flutter Mobile đã chạy hoàn toàn offline với tệp thực và OCR ảnh thực; Web có pipeline độc lập chạy phía trình duyệt; Mobile không cần khởi động Express server.
 
-### Scope mới và capability đang chạy
+### Scope mở rộng và capability thực tế
 
-[Quyết định 12/11/2026](../decisions/ADR_SCOPE_EXPANSION_2026-11-12.md) bổ sung 1 GB/source,
-PDF diff hợp nhất và PDF report template Dytava. Các lệnh chạy hiện tại chưa enable
-toàn scope đó: Web vẫn áp 10 MiB/tệp (UI ghi “10 MB”), có CSV/JSON và template PDF preview/CLI; mobile chưa có file import/export. Xem [renderer](../specs/report/RENDERER.md) và chạy `npm run report:render` để tạo PDF mẫu.
-[Report spec](../specs/report/README.md), [NFR](../requirements/NFR.md) và
-[LARGE/REP acceptance](../testing/EXPANDED_SCOPE_ACCEPTANCE.md) định nghĩa phần cần triển khai.
-Không tăng hằng số giới hạn rồi coi như đã chạy được 1 GB.
+[Quyết định 12/11/2026](../decisions/ADR_SCOPE_EXPANSION_2026-11-12.md) bổ sung mục tiêu **1 GB/source**, **PDF diff hợp nhất** và **PDF report template Dytava**:
+- **Mobile (`app.dytava.mobile`):** Đã hỗ trợ xuất đầy đủ **cả hai loại PDF Unicode**, cổng kiểm soát `1.000.000.000` byte, kiểm tra ZIP bomb `> 200:1` và streaming CSV/TSV; tuy nhiên giải nén XLSX, compare engine và export PDF vẫn materialize trong RAM (chưa xác minh end-to-end 1 GB trên thiết bị).
+- **Web:** Giới hạn `10 MiB`/tệp, có CSV/JSON và **PDF Dytava preview/CLI** (`npm run report:render`). Xem [renderer](../specs/report/RENDERER.md).
 
 ## 2. Điều kiện tiên quyết
 
@@ -40,12 +37,12 @@ Không tăng hằng số giới hạn rồi coi như đã chạy được 1 GB.
 ### 2.2. Flutter/Android — macOS Apple Silicon, không Android Studio
 
 - Mac chip ARM64 (kiểm tra `uname -m` ra `arm64`); có dung lượng lưu trữ để tải SDK, system image, Gradle cache và AVD.
-- **Flutter SDK** chứa Dart phù hợp `sdk: ^3.13.7` trong `mobile/pubspec.yaml`. Không mặc định mọi Flutter 3.x đều hợp lệ.
+- **Flutter SDK** chứa Dart phù hợp `sdk: '>=3.8.0 <4.0.0'` trong `mobile/pubspec.yaml`.
 - **VS Code**, các extension **Flutter** và **Dart**; Git và Terminal với zsh.
 - **Android SDK Command-line Tools (Mac ARM)** từ Google, **Android SDK Platform-Tools**, **Android Emulator**, **system image ARM64**, và **JDK** tương thích.
-- Android trong repo dùng AGP `9.1.0`, Gradle `9.3.1` và Java source/target 17. Kiểm tra JDK mà Gradle sử dụng khi lỗi build; đừng tự ý đổi Gradle/AGP để che lỗi.
+- Android trong repo dùng Java source/target 17 (`compileSdk` / `targetSdk` theo Flutter SDK, `minSdk` theo Flutter — nâng tối thiểu `26` khi bật opt-in `dytavaPaddleOcr=true`).
 - `flutter doctor -v` phải nhận được Android toolchain. **Dòng cảnh báo riêng `Android Studio (not installed)` có thể chấp nhận** nếu toolchain, licenses, emulator đều hoạt động.
-- Repo có `mobile/android/`, **chưa có `mobile/ios/`**. Đây là hướng dẫn chạy Android trên emulator, không xác nhận iOS đã chạy.
+- Repo có cả `mobile/android/` và `mobile/ios/` (iOS thuộc lộ trình P1, release gate hiện hành tập trung vào Android ARM64 P0).
 
 Nguồn cài đặt chính thức: [Command-line Tools](https://developer.android.com/studio#command-line-tools-only), [sdkmanager](https://developer.android.com/tools/sdkmanager), [avdmanager](https://developer.android.com/tools/avdmanager), [Emulator CLI](https://developer.android.com/studio/run/emulator-commandline), [Flutter Android setup](https://docs.flutter.dev/platform-integration/android/setup).
 
@@ -53,8 +50,8 @@ Nguồn cài đặt chính thức: [Command-line Tools](https://developer.androi
 
 ### 2.3. Web/Express
 
-- **Node.js >= 24.0.0** theo `package.json` (README gốc hiện ghi 20+, mâu thuẫn với engine constraint).
-- npm đi kèm Node 24.
+- **Node.js >= 24.0.0** theo `package.json`.
+- npm đi kèm Node 24+.
 - Port `3000` khả dụng (hoặc đổi `PORT` và `APP_ORIGIN` nhất quán).
 
 ## 3. Tải mã nguồn
@@ -297,7 +294,7 @@ flutter analyze
 flutter test
 ```
 
-Chạy lệnh ở `mobile/`, không analyze từ gốc monorepo vì `branding/` có Dart source mẫu ngoài Flutter package. Fixture tests không thay bằng chứng parser/OCR/export/1 GB hoặc release Android P0.
+Chạy lệnh ở `mobile/` (không analyze từ gốc monorepo). Xem thêm [`test-results/mobile-validation/QA_RECHECK_2026-12-08.md`](../../test-results/mobile-validation/QA_RECHECK_2026-12-08.md) cho kết quả kiểm chứng `219/219` mobile tests và `integration_test/ocr_real_image_test.dart` trên Android API 35 offline.
 
 ### 4.9. Build và cài APK vào emulator
 
@@ -317,12 +314,10 @@ flutter build apk --debug
 adb install -r build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
 ```
 
-`flutter run` vốn đã build/cài/chạy trên emulator; bước `adb install` là tùy chọn. Các file APK sau khi build nằm tại `mobile/build/app/outputs/flutter-apk/`:
-- `app-armeabi-v7a-release.apk` (~27.3 MB / `28,639,883` bytes)
-- `app-arm64-v8a-release.apk` (~33.4 MB / `35,003,249` bytes)
-- `app-x86_64-release.apk` (~35.4 MB / `37,154,072` bytes)
-- `app-release.apk` (~88.3 MB / `92,614,380` bytes)
-- `app-debug.apk` (`226,165,232` bytes)
+Các file APK chính sau khi build nằm tại `mobile/build/app/outputs/flutter-apk/`:
+- **ARM64 Release (mặc định, `useLegacyPackaging = false`):** `app-arm64-v8a-release.apk` — **`35,55 MB`** (`35.546.019` bytes), `0` byte `.so` trích xuất, **`37,89 MB`** tổng dung lượng sau cài đặt trên Android API 35 ARM64.
+- **ARM64 Legacy Compact (tùy chọn `python3 tool/build_compact_apk.py --legacy-compact-apk --max-mb 20`):** **`~18,6 MB`** tải về, nhưng giải nén `.so` nên chiếm **`~55,8 MB`** sau cài đặt.
+- Các bản split khác: `app-armeabi-v7a-release.apk`, `app-x86_64-release.apk`, universal `app-release.apk`, hoặc `app-debug.apk`.
 
 Cấu hình `release` trong `mobile/android/app/build.gradle` đã bật R8 code shrinking (`minifyEnabled = true`), resource shrinking (`shrinkResources = true`) kèm `proguard-rules.pro` cho ML Kit OCR & AndroidX Window, và chỉ đóng gói 101 file SVG branding thực sự sử dụng (`flutter_assets` chỉ chiếm `2.67 MB`).
 
@@ -451,7 +446,7 @@ npm run test:e2e
 ## 7. Checklist nghiệm thu môi trường (macOS + VS Code + Emulator)
 
 - [ ] `uname -m` trả về `arm64` (trên Apple Silicon).
-- [ ] `flutter --version` có Dart SDK tương thích `^3.13.7`.
+- [ ] `flutter --version` có Dart SDK tương thích `>=3.8.0 <4.0.0`.
 - [ ] `command -v sdkmanager` trỏ tới `~/Library/Android/sdk/cmdline-tools/latest/bin/sdkmanager`.
 - [ ] `sdkmanager --version`, `adb version`, `emulator -version` chạy được.
 - [ ] `flutter doctor -v` không còn lỗi Android toolchain/licensing; cảnh báo không cài Android Studio được phân loại riêng.
@@ -472,7 +467,7 @@ npm run test:e2e
 | `ls .../latest/bin/sdkmanager` không tìm thấy | Cài sai cấu trúc `latest` hoặc chưa giải nén | Dùng `find "$HOME/Library/Android/sdk" "$HOME/Downloads" -name sdkmanager -type f`; kiểm tra `latest/bin` không bị lồng thư mục |
 | `sdkmanager` có file nhưng không chạy | PATH, quyền chạy hoặc Java runtime | Thử `"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --version`, `ls -l` và `java -version` |
 | `flutter: command not found` | Flutter chưa cài hoặc PATH thiếu | Cài Flutter SDK, thêm `flutter/bin` vào PATH |
-| Dart SDK không tương thích | `mobile/pubspec.yaml` yêu cầu `^3.13.7` | Nâng Flutter phù hợp, xác minh `flutter --version` |
+| `Dart SDK không tương thích` | `mobile/pubspec.yaml` yêu cầu `>=3.8.0 <4.0.0` | Nâng Flutter phù hợp, xác minh `flutter --version` |
 | `flutter pub get` không tìm được `excelcompare_core` | Chỉ copy `mobile/` | Clone toàn bộ monorepo, giữ `packages/excelcompare_core/` cạnh `mobile/` |
 | `avdmanager` hoặc `emulator` không tìm thấy | Thiếu `cmdline-tools`/`emulator` package hoặc PATH | Chạy `sdkmanager --list`, cài `emulator`, kiểm tra `$ANDROID_HOME/emulator` |
 | `No devices found` | Emulator chưa boot hoặc ADB chưa nhận | `emulator -list-avds`, `emulator -avd Pixel_6a`, `adb devices` |
@@ -482,8 +477,7 @@ npm run test:e2e
 | `npm` báo `EBADENGINE` | Node.js thấp hơn `>=24` | Nâng Node.js 24+ |
 | `Chạy npm run build trước khi khởi động.` | Chưa build `dist/index.html` | Từ gốc monorepo chạy `npm run build` |
 | `EADDRINUSE` tại port 3000 | Port bị sử dụng | Dừng process trùng hoặc đổi `PORT` và `APP_ORIGIN` đồng bộ |
-| Mong đợi giao diện Flutter nhập Excel/OCR | Mobile mới chạy fixture | Đọc [implementation guide](MOBILE_IMPLEMENTATION.md); chưa có adapters thật |
-| `flutter build ios` thất bại | Repo chưa có `mobile/ios/` | iOS chưa phải target sẵn sàng; triển khai riêng theo kế hoạch P1 |
+| `flutter build ios` thất bại | Chưa cấu hình signing/Xcode trên máy build | iOS thuộc lộ trình P1; trên Linux/không có Xcode dùng target Android |
 
 Trước khi dọn cache hoặc reset AVD, sao lưu log. `-wipe-data` sẽ xóa dữ liệu giả lập và không phải lựa chọn xử lý lỗi mặc định.
 

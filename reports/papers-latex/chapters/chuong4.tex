@@ -6,7 +6,7 @@
 triển và biên dịch trên môi trường Flutter SDK 3.47.9 (kênh stable) đi kèm
 Dart SDK 3.13.7, kết hợp chuỗi công cụ Android sử dụng Gradle Wrapper 9.3.1,
 Android Gradle Plugin 9.1.0 và mục tiêu biên dịch Java 17 (bật
-\code{coreLibraryDesugaring} với \code{desugar\_jdk\_libs 2.1.4}). Các ràng
+\code{coreLibraryDesugaring} với \code{desugar_jdk_libs 2.1.4}). Các ràng
 buộc phiên bản được cố định trong \code{pubspec.lock} và
 \code{gradle-wrapper.properties} nhằm bảo đảm khả năng tái lập bản dựng nhất
 quán theo quy trình phát hành của Flutter \cite{ref25}.
@@ -39,20 +39,20 @@ trình phát triển và kiểm thử sử dụng thiết bị và máy ảo ARM
 \bottomrule
 \endlastfoot
 Tên ứng dụng / Mã gói & Dytava / \code{app.dytava.mobile} \\
-Phiên bản / Mã phiên bản & 1.0.0 / 2001 \\
+Phiên bản & 1.0.0 \\
 SDK phát triển & Flutter 3.47.9 (stable) $\cdot$ Dart 3.13.7 $\cdot$ Java 17 \\
 Hệ thống dựng Android & Gradle 9.3.1 $\cdot$ Android Gradle Plugin 9.1.0 \\
 API tối thiểu / mục tiêu / biên dịch & 24 / 36 / 36 \\
 Kiến trúc bộ xử lý & \code{arm64-v8a} (bật R8 rút gọn mã và tài nguyên) \\
 Kích thước gói APK & 35.546.259 byte (khoảng 33,90 MiB) \\
-Thành phần nhị phân chính & \code{classes.dex}, \code{classes2.dex}, \code{libapp.so}, \code{libflutter.so}, \code{libdartjni.so}, \code{libmlkit\_google\_ocr\_pipeline.so} \\
+Thành phần nhị phân chính & \code{classes.dex}, \code{classes2.dex}, \code{libapp.so}, \code{libflutter.so}, \code{libdartjni.so}, \code{libmlkit_google_ocr_pipeline.so} \\
 \end{longtable}
 
 \section{Tổ chức mã nguồn}
 
 \textbf{Cấu trúc thư mục dự án.} Kho mã nguồn được tổ chức theo mô hình đa
 gói (\emph{monorepo}), tách biệt gói thuật toán lõi thuần Dart tại
-\code{packages/excelcompare\_core} và ứng dụng di động Flutter tại
+\code{packages/excelcompare_core} và ứng dụng di động Flutter tại
 \code{mobile/lib} như tổng hợp ở Bảng~\ref{tab:4.2}.
 
 \begin{longtable}{@{}L{0.27}L{0.50}L{0.23}@{}}
@@ -89,17 +89,17 @@ cho phép thay thế hoặc nâng cấp trình đọc tệp và bộ xuất báo
 ảnh hưởng tới tầng giao diện và mô hình miền nghiệp vụ.
 
 \textbf{Tổ chức các thành phần dùng chung.} Hệ thống thiết kế tập trung tại
-\code{dytava\_colors.dart}, \code{dytava\_theme.dart},
-\code{dytava\_components.dart} và \code{dytava\_asset.dart} định nghĩa thống
+\code{dytava_colors.dart}, \code{dytava_theme.dart},
+\code{dytava_components.dart} và \code{dytava_asset.dart} định nghĩa thống
 nhất bảng màu sáng/tối, kiểu chữ, nhãn trạng thái, thẻ quy tắc, hộp thoại và
 thông báo phản hồi dùng chung trên toàn bộ màn hình.
 
 \section{Xây dựng các chức năng của ứng dụng}
 
-\textbf{Màn hình trang chủ.} Trang chủ (\code{home\_screen\_view.dart},
-\code{launch\_screen.dart}) cung cấp điểm khởi tạo phiên đối chiếu mới và
+\textbf{Màn hình trang chủ.} Trang chủ (\code{home_screen_view.dart},
+\code{launch_screen.dart}) cung cấp điểm khởi tạo phiên đối chiếu mới và
 danh sách thẻ truy cập nhanh các phiên gần đây
-(\code{recent\_comparison\_card.dart}); khi lịch sử trống, màn hình hiển thị
+(\code{recent_comparison_card.dart}); khi lịch sử trống, màn hình hiển thị
 minh họa trạng thái rỗng trực quan kèm nút bắt đầu phiên mới.
 
 \textbf{Chọn và nhập tệp dữ liệu.} Màn hình chọn nguồn phân biệt rõ bản gốc
@@ -110,7 +110,7 @@ khi tiếp tục, đồng thời tự động chuyển hướng sang luồng OCR
 là hình ảnh.
 
 \textbf{Phân tích và hiển thị nội dung tệp.} Sau khi nạp nguồn, màn hình
-\code{preview\_and\_ocr\_view.dart} kết hợp \code{xlsx\_cell\_content.dart}
+\code{preview_and_ocr_view.dart} kết hợp \code{xlsx_cell_content.dart}
 và các bộ phân tích \code{archive}, \code{xml}, \code{excel}, \code{csv} để
 hiển thị danh sách trang tính, kích thước bảng và hàng tiêu đề. Khi giải mã
 gói XLSX \cite{ref8}, hệ thống xử lý bảng chuỗi dùng chung (\emph{shared
@@ -118,8 +118,8 @@ strings}), kiểu ô vật lý, ảnh nhúng và vùng ô gộp theo quy tắc g
 tại ô góc trên bên trái mà không tự điền nhân bản xuống các ô thành phần.
 
 \textbf{Ánh xạ cấu trúc bảng tính.} Các mô-đun
-\code{smart\_proposal\_engine.dart}, \code{sheet\_mapping.dart},
-\code{sheet\_mapping\_review.dart} và \code{mapping\_and\_policy\_view.dart}
+\code{smart_proposal_engine.dart}, \code{sheet_mapping.dart},
+\code{sheet_mapping_review.dart} và \code{mapping_and_policy_view.dart}
 tự động đề xuất và cho phép người dùng xác nhận cặp ghép trang tính cũng như
 cặp trường dữ liệu. Các trang hoặc cột chỉ tồn tại ở một phía được đánh dấu
 tường minh để ghi nhận thay đổi cấu trúc, ngăn chặn tình trạng so sánh nhầm
@@ -127,34 +127,35 @@ hai cột khác ý nghĩa chỉ vì trùng chỉ số cột.
 
 \textbf{Thiết lập quy tắc và kiểu dữ liệu.} Bộ thiết lập quy tắc cung cấp
 các bộ mẫu (\emph{presets}) cùng tùy chọn chi tiết cho so sánh nghiêm ngặt,
-chuẩn hóa văn bản và so sánh số có dung sai. Hệ thống kiểm tra ràng buộc
-ngưỡng dung sai không âm và khóa tùy chọn dung sai đối với trường định danh,
-giúp xử lý linh hoạt sai số làm tròn tiền tệ mà vẫn bảo toàn tính chính xác
-tuyệt đối cho mã nghiệp vụ.
+chuẩn hóa văn bản và so sánh số thập phân hoặc tỷ lệ phần trăm có dung sai.
+Hệ thống kiểm tra ràng buộc ngưỡng dung sai không âm và khóa tùy chọn dung
+sai đối với trường định danh, giúp xử lý linh hoạt sai số làm tròn đơn giá,
+thuế suất hay chiết khấu trong các báo giá doanh nghiệp và \emph{agency} mà
+vẫn bảo toàn tính chính xác tuyệt đối cho mã hạng mục.
 
 \textbf{Xử lý và so sánh dữ liệu.} Bộ điều phối đóng băng cấu hình thành kế
 hoạch \code{FrozenPlan} và chuyển cho \code{MobileComparisonPort} thực thi
-trên nền \code{workbook\_comparison.dart},
-\code{worksheet\_cell\_comparison.dart} và \code{excelcompare\_core}. Màn
-hình \code{progress\_view.dart} hiển thị tiến độ theo từng giai đoạn, đồng
+trên nền \code{workbook_comparison.dart},
+\code{worksheet_cell_comparison.dart} và \code{excelcompare_core}. Màn
+hình \code{progress_view.dart} hiển thị tiến độ theo từng giai đoạn, đồng
 thời khóa thao tác xuất báo cáo nếu cấu hình bị chỉnh sửa sau khi chạy.
 
 \textbf{Thống kê và hiển thị sai khác.} Kết quả phiên tách bạch tổng số ô đã
 đối chiếu cùng bốn bộ đếm trạng thái (\code{EXACT}, \code{EQUIVALENT},
 \code{DIFFERENT}, \code{UNRESOLVED}) khỏi bảng sự kiện cấu trúc
-\code{structural\_changes}, đảm bảo các hàng hoặc cột thêm/bớt không bị trộn
+\code{structural_changes}, đảm bảo các hàng hoặc cột thêm/bớt không bị trộn
 lẫn vào số lượng ô thay đổi giá trị.
 
 \textbf{Xem chi tiết sai khác.} Màn hình chi tiết hiển thị song song giá trị
 gốc, giá trị chuẩn hóa, tọa độ nguồn A/B độc lập, mã quy tắc và lời giải
-thích. Các mô-đun \code{text\_difference.dart}, \code{word\_difference.dart}
-và \code{text\_difference\_evidence.dart} trích xuất bằng chứng khác biệt
+thích. Các mô-đun \code{text_difference.dart}, \code{word_difference.dart}
+và \code{text_difference_evidence.dart} trích xuất bằng chứng khác biệt
 cấp ký tự và từ; đối với chuỗi văn bản vượt ngưỡng hiển thị, giao diện rút
 gọn vùng tô sáng nhưng bảo toàn nguyên vẹn kết luận đối chiếu.
 
 \textbf{Xuất và chia sẻ báo cáo.} Bốn bộ kết xuất gồm
-\code{pdf\_report\_exporter.dart}, \code{merged\_diff\_pdf\_exporter.dart},
-\code{csv\_exporter.dart} và \code{json\_exporter.dart} hỗ trợ đầy đủ nhu cầu
+\code{pdf_report_exporter.dart}, \code{merged_diff_pdf_exporter.dart},
+\code{csv_exporter.dart} và \code{json_exporter.dart} hỗ trợ đầy đủ nhu cầu
 lưu trữ văn bản in ấn có phông Unicode tiếng Việt lẫn trao đổi dữ liệu có
 cấu trúc, gắn chặt với phạm vi lọc và phiên kết quả hợp lệ hiện hành.
 
@@ -163,23 +164,24 @@ cấu trúc, gắn chặt với phạm vi lọc và phiên kết quả hợp l�
 \code{ResultQueryRepository} cung cấp truy vấn phân trang và lọc trực tiếp
 trên đĩa, còn \code{SessionSerializer} tuần tự hóa cấu hình phiên. Hệ thống
 tích hợp thông báo cục bộ nhắc trước khi phiên hết hạn, tùy chọn tắt lưu văn
-bản ô để bảo vệ dữ liệu nhạy cảm và thao tác dọn sạch toàn bộ phiên đã lưu.
+bản ô để bảo vệ số liệu nhạy cảm của các dự án khách hàng khác nhau và thao
+tác dọn sạch toàn bộ phiên đã lưu.
 
 \textbf{Xử lý dữ liệu từ ảnh}
 
-\begin{figure}[!htbp]
+\begin{figure}[H]
 \centering
-\includegraphics[width=0.82\linewidth,height=0.52\textheight,keepaspectratio]{figures/Quy trình nhận dạng và rà soát dữ liệu ảnh.png}
+\includegraphics[width=0.80\linewidth,height=0.46\textheight,keepaspectratio]{figures/Quy trình nhận dạng và rà soát dữ liệu ảnh.png}
 \caption{Quy trình nhận dạng và rà soát dữ liệu ảnh}\label{fig:4.1}
 \end{figure}
 
 Quy trình OCR được tổ chức thành chuỗi tiếp nhận ảnh, tiền xử lý và hiệu
-chỉnh phối cảnh, chia vùng thích ứng (\code{adaptive\_tiling.dart}), nhận
+chỉnh phối cảnh, chia vùng thích ứng (\code{adaptive_tiling.dart}), nhận
 dạng chữ Latin ngoại tuyến bằng ML Kit
-(\code{libmlkit\_google\_ocr\_pipeline.so}), phát hiện lưới đường kẻ
-(\code{geometric\_structure\_adapter.dart}), tái dựng bảng
-(\code{ocr\_table\_reconstructor.dart}) và gán ô (\code{cell\_assignment.dart})
-dưới sự kiểm soát của \code{resource\_budget.dart}.
+(\code{libmlkit_google_ocr_pipeline.so}), phát hiện lưới đường kẻ
+(\code{geometric_structure_adapter.dart}), tái dựng bảng
+(\code{ocr_table_reconstructor.dart}) và gán ô (\code{cell_assignment.dart})
+dưới sự kiểm soát của \code{resource_budget.dart}.
 
 Các thực thể \code{OcrCell}, \code{OcrGrid}, \code{CellProvenance} và
 \code{ConfidenceModel} lưu vết từng ô nhận dạng kèm đa giác tọa độ và điểm
@@ -193,30 +195,32 @@ chiếu.
 
 Bộ máy đối chiếu dữ liệu của Dytava được xây dựng theo kiến trúc xử lý nhiều giai đoạn, bao gồm ánh xạ cấu trúc, căn chỉnh bản ghi, chuẩn hóa dữ liệu, so sánh giá trị, phân loại sai khác và tổng hợp kết quả. Đối với nguồn dữ liệu hình ảnh, hệ thống thực hiện thêm quá trình nhận dạng ký tự và tái dựng cấu trúc bảng trước khi chuyển dữ liệu vào bộ máy đối chiếu (Hình~\ref{fig:4.pipeline}). Các thuật toán được tổ chức thành những thành phần độc lập nhằm hỗ trợ nhiều cấu trúc dữ liệu, duy trì khả năng truy vết, kiểm soát các trường hợp không đủ căn cứ kết luận và đáp ứng các ràng buộc tài nguyên tính toán trên thiết bị di động.
 
-\begin{figure}[!htbp]
+Về phạm vi phương pháp, HSRA, cơ chế so sánh ngữ nghĩa và pipeline OCR là các kiến trúc tích hợp kỹ thuật được triển khai trong Dytava trên nền các thuật toán cơ sở đã công bố (như LIS, Needleman--Wunsch, LCS, Levenshtein, Homography và Disjoint Set Union). Nội dung đặc tả phản ánh trực tiếp mã nguồn phiên bản phát hành trên nhánh \code{main} (cấu hình đóng gói chuẩn kích hoạt Google ML Kit v2 kết hợp bộ tái dựng hình học và lưới đường kẻ; nhánh biên dịch tùy chọn \code{dytavaPaddleOcr} cho mô hình SLANet được tắt theo mặc định để tối ưu kích thước gói cài đặt). Để đảm bảo tính cô đọng của báo cáo chính, mục này trình bày mô hình hóa cốt lõi và các nguyên lý quyết định chính; toàn bộ hệ thống công thức chi tiết, bảng quy tắc biên, sáu mã giả thuật toán và phân tích độ phức tạp đầy đủ được trình bày tại Phụ lục~\ref{app:thuattoan} theo cấu trúc ở Bảng~\ref{tab:4.alg-map}.
+
+\begin{figure}[H]
 \centering
 \begin{tikzpicture}[
-  node distance=5mm and 6mm,
+  node distance=3.5mm and 6mm,
   font=\small,
-  box/.style={draw, rounded corners=2pt, align=center, minimum height=9mm, inner xsep=5pt, fill=gray!6},
-  optbox/.style={draw, dashed, rounded corners=2pt, align=center, minimum height=9mm, inner xsep=5pt, fill=white},
+  box/.style={draw, rounded corners=2pt, align=center, minimum height=7.8mm, inner xsep=5pt, inner ysep=2.5pt, fill=gray!6},
+  optbox/.style={draw, dashed, rounded corners=2pt, align=center, minimum height=7.8mm, inner xsep=5pt, inner ysep=2.5pt, fill=white},
   arr/.style={-{Stealth[length=2.2mm]}, semithick}
 ]
   \node[box] (in) {Nguồn dữ liệu A, B\\{\footnotesize (XLSX, CSV, TSV, JSON)}};
   \node[optbox, right=8mm of in] (ocr) {Tiền xử lý \& tái dựng bảng OCR\\{\footnotesize (Ảnh $\to$ Lưới đã rà soát $G$)}};
-  \node[box, below=6mm of $(in.south)!0.5!(ocr.south)$, text width=11.0cm] (hsra)
+  \node[box, below=4.5mm of $(in.south)!0.5!(ocr.south)$, text width=11.0cm] (hsra)
     {\textbf{1. Ánh xạ cấu trúc \& ghép bản ghi lai (HSRA)}\\{\footnotesize Ghép worksheet $\cdot$ Ánh xạ trường $M$ $\cdot$ Khóa băm / Trình tự (Anchor + LIS + NW) / Vị trí}};
-  \node[box, below=5mm of hsra, text width=11.0cm] (norm)
+  \node[box, below=3.5mm of hsra, text width=11.0cm] (norm)
     {\textbf{2. Chuẩn hóa \& so sánh ngữ nghĩa}\\{\footnotesize \texttt{WebCellEngine} $\cdot$ \texttt{SemanticPolicyEngine} $\cdot$ \texttt{compareSpreadsheetValues}}};
-  \node[box, below=5mm of norm.south west, anchor=north west, text width=5.0cm, minimum height=14mm] (cls)
+  \node[box, below=3.5mm of norm.south west, anchor=north west, text width=5.0cm, minimum height=11.5mm] (cls)
     {\textbf{3. Phân loại sai khác đa cấp}\\{\footnotesize Ô ($\mathcal{S}$) $\cdot$ Cấu trúc ($\mathcal{E}$) $\cdot$ Bất định ($\mathcal{U}$)}};
-  \node[box, below=5mm of norm.south east, anchor=north east, text width=5.0cm, minimum height=14mm] (txt)
+  \node[box, below=3.5mm of norm.south east, anchor=north east, text width=5.0cm, minimum height=11.5mm] (txt)
     {\textbf{4. Bằng chứng văn bản}\\{\footnotesize Prefix--Suffix $\cdot$ LCS $\cdot$ Levenshtein}};
-  \node[box, below=6mm of $(cls.south)!0.5!(txt.south)$, text width=11.0cm] (agg)
+  \node[box, below=4mm of $(cls.south)!0.5!(txt.south)$, text width=11.0cm] (agg)
     {\textbf{5. Thống kê \& tổng hợp đa worksheet}\\{\footnotesize Bảo toàn tổng ô $N$, tỷ lệ giống $R_{\mathrm{exact}}$, tỷ lệ đồng thuận $R_{\mathrm{agreement}}$ $\to$ Báo cáo \& SQLite}};
 
-  \draw[arr] (in.south) |- ([yshift=2.5mm]hsra.north) -- (hsra.north);
-  \draw[arr] (ocr.south) |- ([yshift=2.5mm]hsra.north);
+  \draw[arr] (in.south) |- ([yshift=2.2mm]hsra.north) -- (hsra.north);
+  \draw[arr] (ocr.south) |- ([yshift=2.2mm]hsra.north);
   \draw[arr] (hsra) -- (norm);
   \draw[arr] (norm.south -| cls.north) -- (cls.north);
   \draw[arr] (cls.east) -- (txt.west);
@@ -225,8 +229,6 @@ Bộ máy đối chiếu dữ liệu của Dytava được xây dựng theo ki�
 \end{tikzpicture}
 \caption{Kiến trúc xử lý nhiều giai đoạn của các thuật toán cốt lõi trong Dytava}\label{fig:4.pipeline}
 \end{figure}
-
-Về phạm vi phương pháp, HSRA, cơ chế so sánh ngữ nghĩa và pipeline OCR là các kiến trúc tích hợp kỹ thuật được triển khai trong Dytava trên nền các thuật toán cơ sở đã công bố (như LIS, Needleman--Wunsch, LCS, Levenshtein, Homography và Disjoint Set Union). Nội dung đặc tả phản ánh trực tiếp mã nguồn phiên bản phát hành trên nhánh \code{main} (cấu hình đóng gói chuẩn kích hoạt Google ML Kit v2 kết hợp bộ tái dựng hình học và lưới đường kẻ; nhánh biên dịch tùy chọn \code{dytavaPaddleOcr} cho mô hình SLANet được tắt theo mặc định để tối ưu kích thước gói cài đặt). Để đảm bảo tính cô đọng của báo cáo chính, mục này trình bày mô hình hóa cốt lõi và các nguyên lý quyết định chính; toàn bộ hệ thống công thức chi tiết, bảng quy tắc biên, sáu mã giả thuật toán và phân tích độ phức tạp đầy đủ được trình bày tại Phụ lục~\ref{app:thuattoan} theo cấu trúc ở Bảng~\ref{tab:4.alg-map}.
 
 \begin{longtable}{@{}L{0.11}L{0.59}L{0.30}@{}}
 \caption{Tổ chức các nhóm thuật toán cốt lõi và tham chiếu phụ lục}\label{tab:4.alg-map}\\
@@ -305,7 +307,7 @@ Kết quả đối chiếu được phân loại tách biệt ở cấp giá tr�
 \end{cases}
 \end{equation}
 
-\begin{figure}[!htbp]
+\begin{figure}[H]
 \centering
 \begin{tikzpicture}[
   font=\small,
@@ -384,7 +386,7 @@ Bảng~\ref{tab:4.complexity-core} tóm tắt độ phức tạp thời gian, b�
 \endlastfoot
 Ánh xạ trường dữ liệu & $O(pq)$ thời gian; $O(p)$ bộ nhớ & Giới hạn theo số cột thực tế của bảng \\
 Ghép khóa định danh (\code{KEY}) & $O\bigl(p + (n+m)d + t\log t\bigr)$ kỳ vọng; bộ nhớ $O\bigl(p+(n+m)d\bigr)$ & Tra cứu băm hằng số kỳ vọng; tách riêng khóa trùng/lỗi \\
-Ghép trình tự (\code{ORDERED\_SEQ.}) & $O\bigl((n+m)(c+1) + h\log h + \sum_{l\in\Qacc} n_l m_l \max(1,c)\bigr)$ & Chia đoạn bằng LIS; ngân sách $\sum n_l m_l \max(1,c) \le 400\,000$ \\
+Ghép trình tự (\code{ORDERED_SEQ.}) & $O\bigl((n+m)(c+1) + h\log h + \sum_{l\in\Qacc} n_l m_l \max(1,c)\bigr)$ & Chia đoạn bằng LIS; ngân sách $\sum n_l m_l \max(1,c) \le 400\,000$ \\
 Ghép vị trí / địa chỉ ô XLSX & $O(\max(n,m))$ hoặc $O(u\log u)$ & Duyệt tuyến tính hoặc sắp xếp tọa độ ô có dữ liệu \\
 Phân tích sai khác văn bản & Prefix--Suffix $O(L_A+L_B)$; LCS $O(ab)$; Levenshtein $O(L_A L_B)$ & Ngân sách LCS $ab \le 250\,000$; Levenshtein $L_A L_B \le 10^6$ \\
 Thống kê \& tổng hợp kết quả & $O(N)$ thời gian & Duyệt một lượt trên các đơn vị worksheet \\
@@ -396,23 +398,23 @@ Tái dựng bảng OCR & Duyệt ảnh $O(HW)$; gom hàng $O(T^2)$; gán ô $O(T
 \textbf{Xử lý dữ liệu không đồng bộ.} Các tác vụ nặng như giải mã tệp bảng
 tính, nhận dạng OCR, đối chiếu nhiều trang và kết xuất PDF nhiều trang được
 thực thi bất đồng bộ theo cơ chế của Dart và Flutter \cite{ref12}, kết hợp
-phát sự kiện tiến trình theo từng bước lên \code{progress\_view.dart} để giữ
+phát sự kiện tiến trình theo từng bước lên \code{progress_view.dart} để giữ
 giao diện phản hồi mượt trong suốt quá trình chạy.
 
 \textbf{Quản lý bộ nhớ khi đọc tệp lớn và ảnh độ phân giải cao.} Gói XLSX
 khi giải nén và ảnh chụp camera có thể tiêu tốn bộ nhớ gấp nhiều lần kích
 thước tệp trên đĩa. Hệ thống kiểm soát đỉnh bộ nhớ thông qua mô-đun
-\code{resource\_budget.dart} và \code{adaptive\_tiling.dart} (giới hạn ảnh
+\code{resource_budget.dart} và \code{adaptive_tiling.dart} (giới hạn ảnh
 12~MP, 40~MiB, chia tối đa 64 vùng 2.048~px, tối đa 30.000 token và 20.000
 ô), đồng thời áp đặt ngân sách cứng cho các ma trận quy hoạch động trong
 căn chỉnh chuỗi và so sánh văn bản.
 
 \textbf{Phân trang và lọc kết quả trên đĩa.} Thay vì giữ toàn bộ tập chi tiết
 sai khác trong bộ nhớ giao diện đối với các sổ tính hàng chục nghìn ô,
-\code{result\_query\_repository.dart} thực hiện lọc theo trạng thái, trang
+\code{result_query_repository.dart} thực hiện lọc theo trạng thái, trang
 tính, từ khóa tìm kiếm và phân trang trực tiếp bằng truy vấn SQLite có đánh
 chỉ mục, chỉ nạp lô bản ghi đang hiển thị lên danh sách hoặc lưới
-\code{mobile\_aligned\_grid.dart}.
+\code{mobile_aligned_grid.dart}.
 
 \textbf{Xử lý tiến trình và hủy tác vụ.} Bộ điều phối kiểm tra cờ hủy tại
 ranh giới từng giai đoạn đọc tệp, căn chỉnh trang tính và kết xuất báo cáo.
@@ -439,23 +441,23 @@ nội bộ chỉ cấp quyền URI tạm thời cho tác vụ chọn ảnh và c
 toàn bộ luồng phân tích bảng tính và OCR hoạt động hoàn toàn cục bộ trên
 thiết bị.
 
-\begin{figure}[!htbp]
+\begin{figure}[H]
 \centering
-\includegraphics[width=0.82\linewidth,height=0.52\textheight,keepaspectratio]{figures/image95.pdf}
+\includegraphics[width=0.80\linewidth,height=0.46\textheight,keepaspectratio]{figures/image95.pdf}
 \caption{Sơ đồ triển khai trên thiết bị Android}\label{fig:4.3}
 \end{figure}
 
 Thiết bị Android ARM64 đóng vai trò nút triển khai độc lập, chứa môi trường
 thực thi Android và Flutter Engine. Gói APK 1.0.0 tích hợp sẵn mã ứng dụng
 biên dịch AOT (\code{libapp.so}), nhân Flutter (\code{libflutter.so}) và bộ
-nhận dạng chữ Latin của ML Kit (\code{libmlkit\_google\_ocr\_pipeline.so}),
+nhận dạng chữ Latin của ML Kit (\code{libmlkit_google_ocr_pipeline.so}),
 giao tiếp trực tiếp với kho phiên SQLite và hệ thống tệp cục bộ mà không phụ
 thuộc máy chủ nghiệp vụ bên ngoài.
 
 \textbf{Quy trình tạo tệp APK.} Bản phát hành được kiểm tra và đóng gói từ
 thư mục \code{mobile} thông qua chuỗi lệnh tiêu chuẩn của Flutter \cite{ref25}:
 \code{flutter pub get}, \code{flutter analyze}, \code{flutter test} và
-\code{flutter build apk -\/-release -\/-target-platform android-arm64}, sinh
+\code{flutter build apk --release --target-platform android-arm64}, sinh
 tệp cài đặt đầu ra tại
 \code{build/app/outputs/flutter-apk/app-release.apk}.
 
@@ -465,9 +467,9 @@ Android ARM64 (Android 7.0 trở lên) trực tiếp qua trình quản lý tệp
 triển khai Android của Flutter \cite{ref25}. Hình~\ref{fig:4.4} khái quát
 chuỗi bước từ mã nguồn Dart/Flutter đến gói APK cài đặt trên thiết bị.
 
-\begin{figure}[!htbp]
+\begin{figure}[H]
 \centering
-\includegraphics[width=0.88\linewidth,height=0.45\textheight,keepaspectratio]{figures/Quy trình tạo và triển khai bản APK của Dytava.png}
+\includegraphics[width=0.86\linewidth,height=0.42\textheight,keepaspectratio]{figures/Quy trình tạo và triển khai bản APK của Dytava.png}
 \caption{Quy trình tạo và triển khai bản APK}\label{fig:4.4}
 \figsource{Nguồn: Tác giả vẽ lại theo Flutter, Build and release an Android app \cite{ref25}.}
 \end{figure}

@@ -105,6 +105,7 @@
 
 % ---------------- Hình ảnh ----------------
 \usepackage{graphicx}
+\usepackage{qrcode}
 \usepackage{float}
 \usepackage{placeins}
 \usepackage{pdflscape}
@@ -160,9 +161,11 @@
 \titleformat{\chapter}[display]
   {\centering\bfseries\fontsize{16}{20}\selectfont}
   {CHƯƠNG \thechapter}{4pt}{\MakeUppercase}
-\titlespacing*{\chapter}{0pt}{0pt}{18pt}
+\titlespacing*{\chapter}{0pt}{0pt}{14pt}
 \titleformat{\section}{\bfseries\fontsize{14}{17}\selectfont}{\thesection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{11pt plus 3pt minus 2pt}{5pt plus 1pt minus 1pt}
 \titleformat{\subsection}{\bfseries\fontsize{13}{16}\selectfont}{\thesubsection.}{0.5em}{}
+\titlespacing*{\subsection}{0pt}{9pt plus 2pt minus 2pt}{4pt plus 1pt minus 1pt}
 \titleformat{\subsubsection}{\bfseries\itshape}{\thesubsubsection.}{0.5em}{}
 \titleformat{\paragraph}[runin]{\bfseries\itshape}{}{0pt}{}[.]
 \setcounter{secnumdepth}{3}
@@ -232,7 +235,15 @@
             pdfauthor={Nguyễn Minh Trúc}}
 
 % ---------------- Lệnh tiện ích ----------------
-\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\ExplSyntaxOn
+\NewDocumentCommand{\code}{m}
+ {
+  \tl_set:Nx \l_tmpa_tl { \tl_to_str:n {#1} }
+  \tl_replace_all:NVn \l_tmpa_tl \c_underscore_str { \c_underscore_str \allowbreak }
+  \tl_replace_all:Nnn \l_tmpa_tl { / } { / \allowbreak }
+  \texttt{\l_tmpa_tl}
+ }
+\ExplSyntaxOff
 \DeclareUrlCommand\codepath{\urlstyle{tt}}
 \DeclareMathOperator{\JSONEncode}{JSONEncode}
 \DeclareMathOperator{\Match}{Match}
